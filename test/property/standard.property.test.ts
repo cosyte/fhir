@@ -27,13 +27,20 @@
  *    What is accepted then validates, reads for safety and renders an `OperationOutcome` without
  *    throwing, and a writer either writes it or refuses with a `SERIALIZE_ERROR_CODES` code.
  *
- * Each runs 100 cases by default from a fresh seed; `COSYTE_PROPERTY_RUNS` sets the depth, and a
- * failure prints the seed and path that replay it (the shared runner in `@cosyte/test-utils`).
+ * Each runs through the shared invariant runners in `@cosyte/test-utils` (`roundTripProperty`,
+ * `idempotentNormalizeProperty`, `lenientNeverThrowsProperty`), or `assertProperty` where a check
+ * does not fit one, at 100 cases by default from a fresh seed; `COSYTE_PROPERTY_RUNS` sets the
+ * depth, and a failure prints the seed and path that replay it.
  */
 
 import assert from "node:assert/strict";
 
-import { assertProperty } from "@cosyte/test-utils";
+import {
+  assertProperty,
+  idempotentNormalizeProperty,
+  lenientNeverThrowsProperty,
+  roundTripProperty,
+} from "@cosyte/test-utils";
 import fc from "fast-check";
 import { describe, it } from "vitest";
 
@@ -55,6 +62,7 @@ import {
   serializeResourceXml,
   validateResource,
   type FhirComplex,
+  type FhirIssue,
   type FhirNode,
   type ReadResult,
 } from "../../src/index.js";
@@ -83,6 +91,13 @@ function repairs(read: ReadResult): string[] {
   return read.issues
     .map((i) => i.code)
     .filter((code) => code !== ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
+}
+
+/** Read JSON the writer wrote: the model, after checking the read repaired nothing. */
+function parseClean(raw: string): FhirComplex {
+  const read = parseResource(raw);
+  assert.deepStrictEqual(repairs(read), []);
+  return read.resource;
 }
 
 /** Read JSON leniently: the result, or `undefined` when the reader refused with a documented fatal. */
@@ -145,17 +160,7 @@ describe("property: round trip", () => {
   it(
     "JSON: parse(serialize(m)) deep-equals m for any generated resource, and writing again changes nothing",
     () => {
-      assertProperty(
-        "round trip (JSON)",
-        fc.property(resource(), (m) => {
-          const once = serializeResource(m);
-          const back = parseResource(once);
-          assert.deepStrictEqual(repairs(back), []);
-          assert.deepStrictEqual(back.resource, m);
-          assert.equal(serializeResource(back.resource), once);
-        }),
-        {},
-      );
+      roundTripProperty({ arbitrary: resource(), serialize: serializeResource, parse: parseClean });
     },
     TIMEOUT,
   );
@@ -163,17 +168,7 @@ describe("property: round trip", () => {
   it(
     "JSON: the same holds for any generated Bundle",
     () => {
-      assertProperty(
-        "round trip (Bundle)",
-        fc.property(bundle(), (m) => {
-          const once = serializeResource(m);
-          const back = parseResource(once);
-          assert.deepStrictEqual(repairs(back), []);
-          assert.deepStrictEqual(back.resource, m);
-          assert.equal(serializeResource(back.resource), once);
-        }),
-        {},
-      );
+      roundTripProperty({ arbitrary: bundle(), serialize: serializeResource, parse: parseClean });
     },
     TIMEOUT,
   );
@@ -181,17 +176,16 @@ describe("property: round trip", () => {
   it(
     "XML: the model read back from serializeResourceXml(m) is nodesEquivalent to m, and writing again changes nothing",
     () => {
-      assertProperty(
-        "round trip (XML)",
-        fc.property(resource(), (m) => {
-          const once = serializeResourceXml(m);
-          const back = parseResourceXml(once);
-          assert.deepStrictEqual(back.issues, []);
-          assert.ok(nodesEquivalent(back.resource, m), "the XML read is not equivalent");
-          assert.equal(serializeResourceXml(back.resource), once);
-        }),
-        {},
-      );
+      roundTripProperty({
+        arbitrary: resource(),
+        serialize: serializeResourceXml,
+        parse: (raw) => {
+          const read = parseResourceXml(raw);
+          assert.deepStrictEqual(read.issues, []);
+          return read.resource;
+        },
+        equals: nodesEquivalent,
+      });
     },
     TIMEOUT,
   );
@@ -233,15 +227,14 @@ describe("property: idempotent normalize", () => {
   it(
     "JSON: serialize(parse(raw)) is a fixed point for messy JSON",
     () => {
-      assertProperty(
-        "idempotent normalize (messy JSON)",
-        fc.property(resourceJson(), (raw) => {
+      idempotentNormalizeProperty({
+        arbitrary: resourceJson(),
+        normalize: (raw) => {
           const once = normalizeJson(raw);
           assert.ok(once !== undefined, "messy JSON was refused");
-          assert.equal(normalizeJson(once), once);
-        }),
-        {},
-      );
+          return once;
+        },
+      });
     },
     TIMEOUT,
   );
@@ -249,15 +242,12 @@ describe("property: idempotent normalize", () => {
   it(
     "JSON: serialize(parse(raw)) is a fixed point for any hostile input the reader and writer accept",
     () => {
-      assertProperty(
-        "idempotent normalize (hostile JSON)",
-        fc.property(hostileInput({ format: "json" }), (raw) => {
-          const once = normalizeJson(raw);
-          if (once === undefined) return;
-          assert.equal(normalizeJson(once), once);
-        }),
-        {},
-      );
+      // Input the reader refuses, or a model the writer refuses, is left as it is, so it is its
+      // own fixed point and the property is about what is accepted.
+      idempotentNormalizeProperty({
+        arbitrary: hostileInput({ format: "json" }),
+        normalize: (raw) => normalizeJson(raw) ?? raw,
+      });
     },
     TIMEOUT,
   );
@@ -265,19 +255,18 @@ describe("property: idempotent normalize", () => {
   it(
     "XML: serialize(parse(raw)) is a fixed point for messy XML, and reads equivalent to the clean spelling",
     () => {
-      assertProperty(
-        "idempotent normalize (messy XML)",
-        fc.property(resourceXml(), (raw) => {
+      idempotentNormalizeProperty({
+        arbitrary: resourceXml(),
+        normalize: (raw) => {
           const once = normalizeXml(raw);
           assert.ok(once !== undefined, "messy XML was refused");
-          assert.equal(normalizeXml(once), once);
           assert.ok(
             nodesEquivalent(parseResourceXml(raw).resource, parseResourceXml(once).resource),
             "the messy spelling reads differently from its normal form",
           );
-        }),
-        {},
-      );
+          return once;
+        },
+      });
     },
     TIMEOUT,
   );
@@ -308,16 +297,21 @@ describe("property: never throws in lenient mode", () => {
   it(
     "any hostile input reads from JSON with registered issues, or is refused with a documented fatal, and what is read is usable",
     () => {
-      assertProperty(
-        "never throws in lenient mode (JSON)",
-        fc.property(hostileInput(), (raw) => {
-          const read = readJson(raw);
-          if (read !== undefined) assertUsable(read);
+      lenientNeverThrowsProperty({
+        arbitrary: hostileInput(),
+        parse: (raw) => {
+          // The NDJSON line reader takes the same text first, since it never throws.
           const line = parseNdjsonLine(raw);
           if (line.error !== undefined) assert.ok(NDJSON.has(line.error.code));
-        }),
-        {},
-      );
+          const read = parseResource(raw);
+          assertUsable(read);
+          return read;
+        },
+        isFatal: (err) => err instanceof FhirCodecError && JSON_FATAL.has(err.code),
+        getWarnings: (read) => (read as ReadResult).issues,
+        isKnownCode: (code) => ISSUES.has(code),
+        hasPositionalContext: (warning) => typeof (warning as FhirIssue).expression === "string",
+      });
     },
     TIMEOUT,
   );
@@ -325,14 +319,18 @@ describe("property: never throws in lenient mode", () => {
   it(
     "any hostile input reads from XML with registered issues, or is refused with a documented fatal, and what is read is usable",
     () => {
-      assertProperty(
-        "never throws in lenient mode (XML)",
-        fc.property(hostileInput(), (raw) => {
-          const read = readXml(raw);
-          if (read !== undefined) assertUsable(read);
-        }),
-        {},
-      );
+      lenientNeverThrowsProperty({
+        arbitrary: hostileInput(),
+        parse: (raw) => {
+          const read = parseResourceXml(raw);
+          assertUsable(read);
+          return read;
+        },
+        isFatal: (err) => err instanceof FhirXmlError && XML_FATAL.has(err.code),
+        getWarnings: (read) => (read as ReadResult).issues,
+        isKnownCode: (code) => ISSUES.has(code),
+        hasPositionalContext: (warning) => typeof (warning as FhirIssue).expression === "string",
+      });
     },
     TIMEOUT,
   );
