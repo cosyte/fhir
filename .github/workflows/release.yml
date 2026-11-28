@@ -30,4 +30,10 @@ jobs:
     uses: cosyte/.github/.github/workflows/release.yml@c0db8d8e5927269820de4401b3b5ad6141854b76 # workflows-2026-11-08-c0db8d8e5927
     with:
       package-name: "@cosyte/fhir"
+      # Before the publish, pack the package, check that every declared file and `exports` entry is
+      # in the tarball, install it into a clean directory, and load each entry point.
+      run-package-checks: true
+      # Before the publish, run every docs sample under docs-content/ against that tarball, installed
+      # into a clean directory with its optional peer, fast-check.
+      run-tarball-samples: true
     secrets: inherit
