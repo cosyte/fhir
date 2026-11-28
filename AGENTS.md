@@ -25,10 +25,13 @@ pnpm test
 
 ## The gate
 
-Run these from the repository root, in this order, before you push. CI runs them on Node.js 22, 24,
-and 26, on Linux, Windows and macOS, and runs the suite again under Bun and Deno.
+Run these from the repository root before you push, in the order CI runs them: the required
+`ci / verify` job first, then the jobs beside it. CI runs `verify` on Node.js 22, 24, and 26, on
+Linux, Windows and macOS, and the suite again under Bun and Deno. Read which checks are required
+with `gh api repos/cosyte/fhir/rules/branches/main`.
 
 ```sh
+# ci / verify
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
@@ -36,71 +39,57 @@ pnpm format:check
 pnpm phi-scan
 pnpm test
 pnpm test:coverage
-pnpm quality:check --base origin/main
 pnpm build
 pnpm attw
+# ci / coverage-ratchet and ci / mutation
+pnpm quality:check --base origin/main
+MUTATE_CHANGED_LINES_BASE=origin/main pnpm mutate changed --base origin/main
+pnpm quality:mutation --base origin/main
+# ci / scaling-gate
+pnpm test:perf
+# fuzz
 FUZZ_RUNS=20000 pnpm vitest run test/fuzz.test.ts test/phi-leak.test.ts \
   test/safety-not-assessed.test.ts test/safety-resource-slots.test.ts \
   test/safety-stray-resource-type.test.ts test/safety-undefined-element.test.ts
+# definitions (fetches the pinned R4 and R4B definition files)
+pnpm definitions:check
+# examples
 pnpm typecheck:examples
 pnpm lint:examples
 pnpm examples
 pnpm phi-scan:examples
+# cold-import
+pnpm check:cold-import
+# standards
 pnpm check:readme
 pnpm check:claude-card
 pnpm check:catalog
 pnpm check:process
 pnpm check:docs-content
 pnpm check:docs-reference
+# no-emdash and no-internal-refs
 pnpm check:no-emdash
 pnpm check:no-internal-refs
+# differential (needs java, and the pinned validator_cli.jar at VALIDATOR_CLI_JAR)
+pnpm corpus:fetch
+pnpm differential
+pnpm differential:determinism
 ```
 
-`docs-content/api/` is generated from the TSDoc of both entry points, `@cosyte/fhir` and
-`@cosyte/fhir/arbitraries`. After a change to an export or its comment, run `pnpm docs:reference`
-and commit the pages with it: `pnpm check:docs-reference` fails on a stale page or an export with no
-TSDoc summary. The `version` script regenerates the pages, so a release carries its own version.
+## Rules
 
-CI also runs the differential against the HL7 reference validator (`pnpm corpus:fetch`, then
-`pnpm differential` and `pnpm differential:determinism`), which needs `java` and the pinned
-`validator_cli.jar` at `VALIDATOR_CLI_JAR`.
-
-CI also fetches the FHIR R4 and R4B definition files at a pinned commit and re-derives
-`test/__data__/fhir-element-definitions.json` from them (`pnpm definitions:check`); the test suite
-holds the safety readout's element table and resource positions to that file. After a change to
-either, run `pnpm definitions:derive` (it fetches) and commit what it writes.
-
-## The testing standard
-
-`quality-floor.json` holds the coverage and the mutation score CI measures, and they only rise.
-`vitest.config.ts` reads its coverage floor from that file. `pnpm quality:check` holds coverage to
-it (after `pnpm test:coverage`); with `--base origin/main` every changed line coverage counts must
-also have run, and no floor may be lowered. On a pull request CI's shared `ci / mutation` job tests the mutants in
-the changed lines with `stryker.config.mjs` (`pnpm exec cosyte-mutate changed --base origin/main`,
-then the ratchet) and every one of them must be killed. Locally, run
-`MUTATE_CHANGED_LINES_BASE=origin/main pnpm mutate changed --base origin/main`, then
-`pnpm quality:mutation --base origin/main`. With that variable set, or on a pull request in GitHub
-Actions, the `changed-lines` ignorer in `scripts/stryker-changed-lines.mjs` ignores every mutant
-of the changed files whose lines touch no changed line, so a small change to a large file tests
-only its own mutants.
-`.github/workflows/weekly-mutation.yml` runs the full run (`pnpm mutate:full`) twice a week, in
-sixteen shards, and holds its score to the floor. To raise a floor, run `pnpm quality:raise` after a
-full run and open a pull request. Mutation runs the suite of `vitest.mutation.config.ts`, which
-leaves out the tests of this repository's own tooling. StrykerJS rewrites `src/` before that suite
-runs, so a test that reads `src/` as text skips itself there through `SOURCE_IS_INSTRUMENTED` in
-`test/_runtime.ts`; `test/mutation-suite.test.ts` fails on one that does not.
-
-Every property takes its count and seed from `propertyRun` in `test/_property-run.ts`, or from
-`assertProperty` in `@cosyte/test-utils`, so `COSYTE_PROPERTY_RUNS` and `COSYTE_PROPERTY_SEED` reach
-it; `test/property-depth.test.ts` fails on one that does not, and on a `v8 ignore` comment with no
-reason. `.github/workflows/nightly-properties.yml` runs the suite each night at 10,000 cases a
-property from a seed it prints first. A test that cannot run on Windows, Bun or Deno is skipped
-there by name, with its reason, through the checks in `test/_runtime.ts`.
-
-## Data
-
-Synthetic data only: real patient data never enters this repository, in a fixture, a test, an
-example, an issue, or a log.
+- Explanation of how something works belongs in `docs-content/`, not in this file. How we test,
+  the floors and the mutation and property runs included, is in `docs-content/testing-and-quality.md`.
+- After a change to an export or its TSDoc, run `pnpm docs:reference` and commit the pages in
+  `docs-content/api/` with it: `pnpm check:docs-reference` fails on a stale page or an export with
+  no TSDoc summary.
+- After a change to the safety readout's element table or resource positions, run
+  `pnpm definitions:derive` (it fetches) and commit what it writes to
+  `test/__data__/fhir-element-definitions.json`.
+- A floor in `quality-floor.json` only rises. Raise it with `pnpm quality:raise` after a full
+  mutation run, in a pull request of its own.
+- Synthetic data only: real patient data never enters this repository, in a fixture, a test, an
+  example, an issue, or a log.
 
 ## Contributing
 
