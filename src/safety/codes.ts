@@ -670,7 +670,7 @@ function pushCoding(
   out: Coded[],
 ): void {
   if (!isComplex(item)) return;
-  // FHIR-CODING-SCALAR-WRAPPER. These read through an array wrapper, but ONLY a single-position
+  // A Coding's scalar elements wrapped in an array. These read through an array wrapper, but ONLY a single-position
   // one, and the restriction is the whole safety argument rather than caution. `Coding.system` and
   // `Coding.code` feed the `system` x `code` CROSS-PRODUCT below, so a rule yielding more than one
   // value on either side manufactures a pair the sender never wrote, and one pair matched
@@ -980,6 +980,30 @@ export function isNearMissCode(value: string, code: string): boolean {
   return folded !== value && folded === code;
 }
 
+/** One negation read: the element it looks under, its codes, and how it reads them. @internal */
+interface NegationCodeRead {
+  /** The property name the read looks under. */
+  readonly element: string;
+  /** The codes matched exactly at that element. */
+  readonly codes: readonly string[];
+  /** The values the negation read sees at that element, in document order. */
+  readonly values: (node: FhirNode) => readonly string[];
+  /**
+   * Whether the element holds content at a position `values` cannot take anything from, so a code
+   * inside it is invisible to the read. Absent where the shape complement is not settled; see the
+   * `verificationStatus` entry.
+   */
+  readonly unread?: (node: FhirNode) => boolean;
+  /**
+   * Whether `values` resolves the code out of a `Coding` through {@link safetyCodingsOf}, so an
+   * array wrapper at `Coding.system` / `Coding.code` under this element is a shape the read either
+   * went **through** (a single array position) or **refused** (more than one). Either way the
+   * wrapper decided what the read returned, so it is reported at this element's own window
+   * ({@link ./status.js} `checkNegations`) and not only at the type-scoped cardinality table's.
+   */
+  readonly codings?: boolean;
+}
+
 /**
  * The `code`-valued elements the negation read looks at, the codes it matches on each **exactly**,
  * and the reader it sees them through. One entry per element, not per code, because the reader is a
@@ -1015,38 +1039,19 @@ export function isNearMissCode(value: string, code: string): boolean {
  *
  * @internal
  */
-export const NEGATION_CODE_READS: readonly {
-  /** The property name the read looks under. */
-  readonly element: string;
-  /** The codes matched exactly at that element. */
-  readonly codes: readonly string[];
-  /** The values the negation read sees at that element, in document order. */
-  readonly values: (node: FhirNode) => readonly string[];
-  /**
-   * Whether the element holds content at a position `values` cannot take anything from, so a code
-   * inside it is invisible to the read. Absent where the shape complement is not settled; see the
-   * `verificationStatus` entry.
-   */
-  readonly unread?: (node: FhirNode) => boolean;
-  /**
-   * Whether `values` resolves the code out of a `Coding` through {@link safetyCodingsOf}, so an
-   * array wrapper at `Coding.system` / `Coding.code` under this element is a shape the read either
-   * went **through** (a single array position) or **refused** (more than one). Either way the
-   * wrapper decided what the read returned, so it is reported at this element's own window
-   * ({@link ./status.js} `checkNegations`) and not only at the type-scoped cardinality table's.
-   */
-  readonly codings?: boolean;
-}[] = [
+// Stryker disable next-line ArrayDeclaration: a table built once at module load, and a mutant of it is run only against the tests that call its functions, without a reload, so none can see it; test/negation-code-spelling.test.ts pins the table
+export const NEGATION_CODE_READS: readonly NegationCodeRead[] = [
   {
     element: "status",
     codes: [ENTERED_IN_ERROR, NOT_TAKEN, NOT_DONE],
     values: (node) => primitiveStrings(node),
     unread: hasUnreadableCode,
   },
+  // Stryker disable next-line ObjectLiteral: built at load, as above
   {
     // No `unread` here, and it is a declared limit rather than an oversight. The shape complement of
     // a `CodeableConcept` read is a *primitive* at the element, and `Condition.verificationStatus`
-    // **is** a `code` in DSTU2, which ADR 0004 says this library reads tolerantly, so the same
+    // **is** a `code` in DSTU2, which this library reads tolerantly, so the same
     // predicate that reports a non-conformant R4 document would report a conformant DSTU2 one.
     // Deciding that needs a version this reader does not have. Filed, and pinned in both directions,
     // rather than taken here on the strength of the R4 half.
