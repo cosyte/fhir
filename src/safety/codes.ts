@@ -1047,11 +1047,11 @@ export const NEGATION_CODE_READS: readonly NegationCodeRead[] = [
     values: (node) => primitiveStrings(node),
     unread: hasUnreadableCode,
   },
-  // Stryker disable next-line ObjectLiteral: an entry of the same table, built once at module load; test/negation-code-spelling.test.ts pins it
+  // Stryker disable next-line ObjectLiteral: built at load, as above
   {
     // No `unread` here, and it is a declared limit rather than an oversight. The shape complement of
     // a `CodeableConcept` read is a *primitive* at the element, and `Condition.verificationStatus`
-    // **is** a `code` in DSTU2, which this library reads tolerantly by design, so the same
+    // **is** a `code` in DSTU2, which this library reads tolerantly, so the same
     // predicate that reports a non-conformant R4 document would report a conformant DSTU2 one.
     // Deciding that needs a version this reader does not have. Filed, and pinned in both directions,
     // rather than taken here on the strength of the R4 half.
