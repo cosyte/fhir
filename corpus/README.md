@@ -3,12 +3,12 @@
 `corpus/corpus.json` is the declaration the `validator_cli.jar` differential runs over. It is not
 ten in-tree fixtures any more. It is **four corpora, and only the first was written here**:
 
-| corpus                      | version                                  | licence      | authored    | declared | compared |
-| --------------------------- | ---------------------------------------- | ------------ | ----------- | -------- | -------- |
-| `cosyte-fhir-fixtures`      | in-tree at the commit under test         | `MIT`        | this repo   | 12       | 12       |
-| `fhir-test-cases`           | tag `1.7.67` (`0d7196d7`)                | `Apache-2.0` | third party | 73       | 43       |
-| `hl7-fhir-r4-examples`      | FHIR R4 `4.0.1`                          | `CC0-1.0`    | third party | 206      | 147      |
-| `hl7-fhir-us-core-examples` | US Core `6.1.0` and `9.0.0` (by sha256)  | `CC0-1.0`    | third party | 34       | 34       |
+| corpus                      | version                                 | licence      | authored    | declared | compared |
+| --------------------------- | --------------------------------------- | ------------ | ----------- | -------- | -------- |
+| `cosyte-fhir-fixtures`      | in-tree at the commit under test        | `MIT`        | this repo   | 12       | 12       |
+| `fhir-test-cases`           | tag `1.7.67` (`0d7196d7`)               | `Apache-2.0` | third party | 73       | 43       |
+| `hl7-fhir-r4-examples`      | FHIR R4 `4.0.1`                         | `CC0-1.0`    | third party | 206      | 147      |
+| `hl7-fhir-us-core-examples` | US Core `6.1.0` and `9.0.0` (by sha256) | `CC0-1.0`    | third party | 34       | 34       |
 
 **325 declared, 236 compared, 89 excluded**, and 224 of the 236 are third party, so the floor of one
 hundred clears without counting a single document written here. Every declared document records
@@ -122,7 +122,7 @@ revert does not reach. If any terminology question would remain answerable over 
 declared inputs cannot be honoured exactly, the run compares nothing, names the condition and exits
 non-zero. It never substitutes another terminology source.
 
-`pnpm differential:determinism` then MEASURES it: two comparisons of the declared subset
+`pnpm conformance:determinism` then MEASURES it: two comparisons of the declared subset
 (`determinismSubset` in `corpus/corpus.json`) against the same artifact under the same inputs, passing
 only when the two run records are byte-identical. A run record carries the oracle identity, the
 terminology inputs, the corpus and one line per document, and no wall-clock time, no staging path and
@@ -152,7 +152,7 @@ and `phi-scan-overrides.md` are byte-identical to what they were before this cor
 Edit `corpus/corpus.json`. A document needs `id`, `corpus`, `path`, `bytes` and `sha256`; a document
 that is declared but must not be compared needs an `exclude` string saying **why**, which is printed
 on every run and never counts toward the compared count. A label is refused; the reason has to be a
-reason. `determinismSubset` names the documents `pnpm differential:determinism` repeats, and every id
+reason. `determinismSubset` names the documents `pnpm conformance:determinism` repeats, and every id
 on it must be a document the differential compares. `test/differential-corpus.test.ts` grades the
 declaration's shape, its provenance, its floor and that subset.
 

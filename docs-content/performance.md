@@ -31,14 +31,14 @@ built `dist/index.mjs`, the entry a consumer imports. It times `parseResource`, 
 (every layer it runs with no profile and no terminology service) and `serializeResource` on six
 shapes, each at the size real traffic has and at a size well past it:
 
-| Shape                        | Sizes                                    |
-| ---------------------------- | ---------------------------------------- |
-| Observation, vital signs     | 1.3 KiB                                  |
+| Shape                        | Sizes                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| Observation, vital signs     | 1.3 KiB                                                |
 | transaction Bundle           | 100 entries (89 KiB), 1,000 (0.9 MiB), 5,000 (4.4 MiB) |
-| searchset Bundle             | 50 matches (60 KiB), 1,000 (1 MiB)       |
-| Patient, deep and wide       | 30 contained (53 KiB), 300 (0.4 MiB)     |
-| DiagnosticReport, base64 PDF | 64 KiB PDF (86 KiB), 4 MiB PDF (5.3 MiB) |
-| Binary, base64 PDF           | 64 KiB PDF (85 KiB), 8 MiB PDF (10.7 MiB) |
+| searchset Bundle             | 50 matches (60 KiB), 1,000 (1 MiB)                     |
+| Patient, deep and wide       | 30 contained (53 KiB), 300 (0.4 MiB)                   |
+| DiagnosticReport, base64 PDF | 64 KiB PDF (86 KiB), 4 MiB PDF (5.3 MiB)               |
+| Binary, base64 PDF           | 64 KiB PDF (85 KiB), 8 MiB PDF (10.7 MiB)              |
 
 Two more benchmarks validate the Observation against caller schemas, once merging them on every
 call and once with a registry built once, so a reading shows what
@@ -124,17 +124,17 @@ with their method. They are not the release's numbers, which are in
   rank; peak memory is one call's peak of the V8 heap and external memory together, above what was
   in use before it. Where the two runs differ, the table gives both as a range, lower first.
 
-| Benchmark           | Input                              | Time a call, median | p50                  | p95                 | p99                  | Peak memory     |
-| ------------------- | ---------------------------------- | ------------------- | -------------------- | ------------------- | -------------------- | --------------- |
-| `parseResource`     | Observation, 1.3 KiB               | 7.89 to 10.84 us    | 8.44 to 10.19 us     | 12.22 to 12.59 us   | 21.96 to 22 us       | 44.6 KiB        |
-| `validateResource`  | Observation, 1.3 KiB               | 15.57 to 21.18 us   | 14.75 to 20.66 us    | 22.74 to 23.06 us   | 32.81 to 38.69 us    | 48.3 to 48.4 KiB |
-| `serializeResource` | Observation, 1.3 KiB               | 9.67 to 13.05 us    | 9.66 to 12.53 us     | 10.34 to 14.06 us   | 22.75 to 28.13 us    | 34.6 KiB        |
-| `parseResource`     | transaction Bundle, 100 entries    | 0.53 to 0.72 ms     | 0.50 to 0.68 ms      | 0.76 to 1.07 ms     | 0.81 to 1.15 ms      | 1.59 to 1.6 MiB |
-| `validateResource`  | transaction Bundle, 100 entries    | 0.82 to 1.13 ms     | 0.82 to 1.1 ms       | 0.99 to 1.28 ms     | 1.34 to 1.59 ms      | 1.11 MiB        |
-| `serializeResource` | transaction Bundle, 100 entries    | 0.71 to 0.93 ms     | 0.68 to 0.90 ms      | 0.82 to 1.05 ms     | 0.91 to 1.09 ms      | 1.56 MiB        |
-| `parseResource`     | transaction Bundle, 5,000 entries  | 56.2 to 66.6 ms     | 56.8 to 60.3 ms      | not measured        | not measured         | 40.09 to 42.03 MiB |
-| `validateResource`  | transaction Bundle, 5,000 entries  | 99.5 to 106.6 ms    | 98.6 to 104.4 ms     | not measured        | not measured         | 18.35 to 18.36 MiB |
-| `serializeResource` | transaction Bundle, 5,000 entries  | 59.8 to 64.6 ms     | 58.3 to 63.0 ms      | not measured        | not measured         | 18.53 MiB       |
+| Benchmark           | Input                             | Time a call, median | p50               | p95               | p99               | Peak memory        |
+| ------------------- | --------------------------------- | ------------------- | ----------------- | ----------------- | ----------------- | ------------------ |
+| `parseResource`     | Observation, 1.3 KiB              | 7.89 to 10.84 us    | 8.44 to 10.19 us  | 12.22 to 12.59 us | 21.96 to 22 us    | 44.6 KiB           |
+| `validateResource`  | Observation, 1.3 KiB              | 15.57 to 21.18 us   | 14.75 to 20.66 us | 22.74 to 23.06 us | 32.81 to 38.69 us | 48.3 to 48.4 KiB   |
+| `serializeResource` | Observation, 1.3 KiB              | 9.67 to 13.05 us    | 9.66 to 12.53 us  | 10.34 to 14.06 us | 22.75 to 28.13 us | 34.6 KiB           |
+| `parseResource`     | transaction Bundle, 100 entries   | 0.53 to 0.72 ms     | 0.50 to 0.68 ms   | 0.76 to 1.07 ms   | 0.81 to 1.15 ms   | 1.59 to 1.6 MiB    |
+| `validateResource`  | transaction Bundle, 100 entries   | 0.82 to 1.13 ms     | 0.82 to 1.1 ms    | 0.99 to 1.28 ms   | 1.34 to 1.59 ms   | 1.11 MiB           |
+| `serializeResource` | transaction Bundle, 100 entries   | 0.71 to 0.93 ms     | 0.68 to 0.90 ms   | 0.82 to 1.05 ms   | 0.91 to 1.09 ms   | 1.56 MiB           |
+| `parseResource`     | transaction Bundle, 5,000 entries | 56.2 to 66.6 ms     | 56.8 to 60.3 ms   | not measured      | not measured      | 40.09 to 42.03 MiB |
+| `validateResource`  | transaction Bundle, 5,000 entries | 99.5 to 106.6 ms    | 98.6 to 104.4 ms  | not measured      | not measured      | 18.35 to 18.36 MiB |
+| `serializeResource` | transaction Bundle, 5,000 entries | 59.8 to 64.6 ms     | 58.3 to 63.0 ms   | not measured      | not measured      | 18.53 MiB          |
 
 A call to the 5,000 entry Bundle outlasts a batch of the standard warmup, so `@cosyte/bench` reads it
 under its large-case plan, which takes too few calls for a p95 or a p99.
@@ -159,12 +159,12 @@ What the two readings found against the budgets:
 The scaling gates in the CI workflow's `scaling-gate` job, on the pushes of the same two commits,
 read these ratios, against the band of 1.5 to 8:
 
-| Gate                                | Count axis     | Size axis      |
-| ----------------------------------- | -------------- | -------------- |
-| `parseResource`                     | 3.925 to 3.929 | 4.136 to 4.436 |
-| `parseResource` on a long string    | 4.018 to 4.030 | 3.954 to 4.003 |
-| `validateResource`                  | 3.917 to 4.571 | 4.572 to 5.234 |
-| `serializeResource`                 | 4.079 to 4.533 | 4.478 to 5.428 |
+| Gate                             | Count axis     | Size axis      |
+| -------------------------------- | -------------- | -------------- |
+| `parseResource`                  | 3.925 to 3.929 | 4.136 to 4.436 |
+| `parseResource` on a long string | 4.018 to 4.030 | 3.954 to 4.003 |
+| `validateResource`               | 3.917 to 4.571 | 4.572 to 5.234 |
+| `serializeResource`              | 4.079 to 4.533 | 4.478 to 5.428 |
 
 The cold import gate in the same two CI runs read medians of 8.77 and 5.77 ms, each over twenty
 fresh processes, within its 10 ms budget.
@@ -180,13 +180,13 @@ and of the change on its pull request at commits `f7786cf`, `9d6d139`, `005acb6`
 the same code. Where the six runs of the change differ, the
 table gives the range:
 
-| Benchmark                                         | Before | After  | Budget |
-| ------------------------------------------------- | ------ | ------ | ------ |
-| `parseResource`                                   | 25.3x  | 11.2x to 13.3x | 20x    |
-| `validateResource`                                | 42.1x  | 24.3x to 24.4x | 20x    |
-| `validateResource`, caller schemas on each call   | 44.6x  | 26.8x to 27.1x | 20x    |
-| `validateResource`, a registry built once         | 42.1x  | 24.2x to 24.5x | 20x    |
-| `serializeResource`                               | 17.9x  | 17.9x  | 20x    |
+| Benchmark                                       | Before | After          | Budget |
+| ----------------------------------------------- | ------ | -------------- | ------ |
+| `parseResource`                                 | 25.3x  | 11.2x to 13.3x | 20x    |
+| `validateResource`                              | 42.1x  | 24.3x to 24.4x | 20x    |
+| `validateResource`, caller schemas on each call | 44.6x  | 26.8x to 27.1x | 20x    |
+| `validateResource`, a registry built once       | 42.1x  | 24.2x to 24.5x | 20x    |
+| `serializeResource`                             | 17.9x  | 17.9x          | 20x    |
 
 The read is now within its budget. Validation is not yet: the walks of its layers still make a
 list or an object at most of the elements they pass. `test/perf/small-resource-heap.perf.ts` holds

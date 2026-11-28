@@ -213,21 +213,19 @@ const TREE = fc.letrec<{
   list: fc
     .array(tie("node"), { minLength: 2, maxLength: 2 })
     .map((items): Recipe => ({ list: items })),
-  resource: fc.tuple(TYPE, fc.array(fc.tuple(PROPERTY, tie("node")), { maxLength: 2 })).map(
-    ([type, properties]): Recipe => ({
+  resource: fc
+    .tuple(TYPE, fc.array(fc.tuple(PROPERTY, tie("node")), { maxLength: 2 }))
+    .map(([type, properties]): Recipe => ({
       complex: [["resourceType", { primitive: type }], ...properties],
-    }),
-  ),
+    })),
 }));
 
 /** A generated root: a resource whose type is drawn, holding up to three drawn properties. */
 const ROOT = fc
   .tuple(TYPE, fc.array(fc.tuple(PROPERTY, TREE.node), { minLength: 1, maxLength: 3 }))
-  .map(
-    ([type, properties]): Recipe => ({
-      complex: [["resourceType", { primitive: type }], ...properties],
-    }),
-  );
+  .map(([type, properties]): Recipe => ({
+    complex: [["resourceType", { primitive: type }], ...properties],
+  }));
 
 /** One recorded entry of a named set: the model and both writers' outcomes. */
 interface NamedEntry {

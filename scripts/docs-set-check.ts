@@ -577,7 +577,8 @@ interface PackageFacts {
 /** Read the installation facts off a `package.json`. */
 function packageFacts(path: string): PackageFacts {
   const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
-  const pkg = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
+  const pkg =
+    typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
   const engines = pkg["engines"];
   const nodeRange =
     typeof engines === "object" && engines !== null
@@ -593,7 +594,8 @@ function packageFacts(path: string): PackageFacts {
     name: typeof pkg["name"] === "string" ? pkg["name"] : "",
     version,
     isEsm: pkg["type"] === "module",
-    hasCjs: typeof dot === "object" && dot !== null && "require" in (dot as Record<string, unknown>),
+    hasCjs:
+      typeof dot === "object" && dot !== null && "require" in (dot as Record<string, unknown>),
     engines: typeof nodeRange === "string" ? nodeRange : "",
     isPrivate: pkg["private"] === true,
     // WHY THE VERSION LADDER DECIDES THIS, AND WHAT IT COSTS.
@@ -635,7 +637,9 @@ function checkPackageAgreement(pages: readonly DocPage[], packageJsonPath: strin
     say(`the installation page never names the package (package.json name is "${facts.name}")`);
   }
   if (facts.isEsm && !/\bESM\b/.test(page.text)) {
-    say('package.json sets "type": "module" but the installation page never says the package is ESM');
+    say(
+      'package.json sets "type": "module" but the installation page never says the package is ESM',
+    );
   }
   if (facts.hasCjs && !/\bCommonJS\b/.test(page.text)) {
     say("the exports map offers a require condition but the page never mentions CommonJS");
@@ -852,7 +856,8 @@ function literalValue(node: ts.Node): unknown {
   if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
   if (node.kind === ts.SyntaxKind.NullKeyword) return null;
   if (ts.isParenthesizedExpression(node)) return literalValue(node.expression);
-  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return literalValue(node.expression);
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node))
+    return literalValue(node.expression);
   if (ts.isNonNullExpression(node)) return literalValue(node.expression);
   return undefined;
 }
@@ -1252,7 +1257,11 @@ const REQUIRED_PAGES: readonly RequiredPage[] = [
       { topic: "no bundled profile content", needle: "profile", caseInsensitive: true },
       { topic: "US Core is caller-supplied", needle: "US Core" },
       { topic: "caller-supplied profiles", needle: "caller-supplied", caseInsensitive: true },
-      { topic: "no typed per-resource models", needle: "typed per-resource", caseInsensitive: true },
+      {
+        topic: "no typed per-resource models",
+        needle: "typed per-resource",
+        caseInsensitive: true,
+      },
       { topic: "the unchecked invariant verdict", needle: "INVARIANT_UNCHECKED" },
       { topic: "the unchecked slice verdict", needle: "PROFILE_SLICE_UNCHECKED" },
     ],
@@ -1298,7 +1307,9 @@ function checkCoverage(pages: readonly DocPage[]): Finding[] {
     for (const requirement of required.requires) {
       const haystack = requirement.caseInsensitive === true ? page.text.toLowerCase() : page.text;
       const needle =
-        requirement.caseInsensitive === true ? requirement.needle.toLowerCase() : requirement.needle;
+        requirement.caseInsensitive === true
+          ? requirement.needle.toLowerCase()
+          : requirement.needle;
       if (haystack.includes(needle)) continue;
       findings.push({
         arm: "coverage",
@@ -1427,7 +1438,8 @@ function collectSamples(pages: readonly DocPage[]): Sample[] {
   let open = false;
   for (const page of pages) {
     for (const line of page.lines) {
-      const isTsFence = line.inFence && (line.fenceLang === "ts" || line.fenceLang === "typescript");
+      const isTsFence =
+        line.inFence && (line.fenceLang === "ts" || line.fenceLang === "typescript");
       if (isTsFence) {
         if (!open) {
           open = true;

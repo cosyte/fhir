@@ -53,11 +53,7 @@
     "ASTM-E\\d+"
   ],
   "$surface": "What a consumer reads: README.md, LICENSE, and docs-content/ (docs.cosyte.com). CHANGELOG.md is where identifiers belong, and the eight dist/ files (the main entry point and the arbitraries subpath) are built from src/, whose doc comments and string literals are scanned below.",
-  "surfacePaths": [
-    "README.md",
-    "LICENSE",
-    "docs-content"
-  ],
+  "surfacePaths": ["README.md", "LICENSE", "docs-content"],
   "accountedTarballFiles": [
     "CHANGELOG.md",
     "dist",
@@ -72,17 +68,11 @@
   ],
   "sourceDocComments": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "sourceStringLiterals": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "extraSamples": {
     "internal-identifier": {
@@ -101,9 +91,7 @@
         "Ratified in docs/adr/0001-decimal.md",
         "Behaviour fixed by ADR 0001, recorded in docs/adr/0001-x.md"
       ],
-      "negatives": [
-        "ADR is not a segment identifier, and 0015 alone is a value"
-      ]
+      "negatives": ["ADR is not a segment identifier, and 0015 alone is a value"]
     },
     "internal-repo-path": {
       "positives": [

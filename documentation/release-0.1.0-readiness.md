@@ -29,11 +29,11 @@ classification rule scores as breaks, both declared `patch`.** See
 
 `.changeset/` on this tree:
 
-| file | is a changeset | declared level | rule level | justification |
-| --- | --- | --- | --- | --- |
-| `README.md` | no | n/a | n/a | one of the two files in the directory that are not changesets |
-| `config.json` | no | n/a | n/a | the Changesets configuration |
-| `olive-comets-teach.md` | yes | `patch` | `patch` | "**No runtime change: nothing under `src/` was touched and the public API is unchanged.**" What it does change is the documentation set under `docs-content/` and the test-run gate over it, and neither reaches the published artifact: `package.json`'s `files` allow list publishes `dist`, `README.md`, `LICENSE` and `CHANGELOG.md` and nothing else. Every public observable is identical, which is the rule's `patch` arm. Not a break candidate: nothing is withdrawn or narrowed. |
+| file                    | is a changeset | declared level | rule level | justification                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `README.md`             | no             | n/a            | n/a        | one of the two files in the directory that are not changesets                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `config.json`           | no             | n/a            | n/a        | the Changesets configuration                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `olive-comets-teach.md` | yes            | `patch`        | `patch`    | "**No runtime change: nothing under `src/` was touched and the public API is unchanged.**" What it does change is the documentation set under `docs-content/` and the test-run gate over it, and neither reaches the published artifact: `package.json`'s `files` allow list publishes `dist`, `README.md`, `LICENSE` and `CHANGELOG.md` and nothing else. Every public observable is identical, which is the rule's `patch` arm. Not a break candidate: nothing is withdrawn or narrowed. |
 
 **One pending changeset.** The table above is complete: there is no file in `.changeset/` other than
 those three. The declared level and the rule's level agree, so **no changeset needed correcting** and
@@ -90,8 +90,8 @@ name a break an author declared too low.
 **Channel (b): the audit's classification register**, `test/__data__/changeset-classification.json`.
 This document writes it and the check reads it, keyed by file name inside `.changeset/`, each entry
 carrying the level, whether it is a break candidate, the observable a consumer would see, and the
-reason. It exists because the criterion this audit answers to speaks of *a changeset the audit
-classifies as a break candidate*, and a check whose only authority is its own keyword list gives
+reason. It exists because the criterion this audit answers to speaks of _a changeset the audit
+classifies as a break candidate_, and a check whose only authority is its own keyword list gives
 that phrase no input at all. An entry may raise a level and name a break; it can never lower a level
 the changeset's own text established, nor clear a break that text described, so the effective level
 is the higher of the two readings and an entry cannot talk a break down into a fix. A register entry
@@ -196,14 +196,14 @@ withdrawal is `minor` at minimum because on a `0.x` package the minor position i
 break can be signalled. The full rule is restated in the header of `test/release-readiness.test.ts`,
 where the check applies it.
 
-| changeset | declared | rule | break candidate | justification, from its own text |
-| --- | --- | --- | --- | --- |
-| `brave-pandas-refuse.md` | `patch` | **`minor`** | **yes** | "**This withdraws an XML round trip from a document that reads `valid: true`**". It also adds the `isForeignRoot` export and the `UNSERIALIZABLE_FOREIGN_ROOT` code, so it is `minor` on the capability arm too. |
-| `quick-moons-listen.md` | `patch` | **`minor`** | **yes** | Six resource types "each gain a complete direct-element table", where before "a caller ... got an informational note ... and no structural check of that resource's own elements at all". It says the change "closes in the direction that only ever adds a finding", which is a widened finding set that can turn a previously `valid` document invalid. |
-| `olive-donkeys-declare.md` | `patch` | **`minor`** | no | "`CodeValidationResult` now carries an optional `systemVersion`", plus the new `CODE_SYSTEM_VERSION_RECORD_CODES` and `CODE_SYSTEM_VERSION_RECORD_SYSTEM` exports. Its own word for itself is "**Additive throughout**": new public capability, nothing withdrawn. |
-| `lucky-moons-repeat.md` | `patch` | `patch` | no | "**No library code changed, ... and nothing here ships in the published artifact.**" |
-| `tidy-cranes-measure.md` | `patch` | `patch` | no | "**No library code changed; nothing here ships in the published artifact.**" |
-| `restore-tarball-documentation.md` | `patch` | `patch` | no | Restores `README.md` and `CHANGELOG.md` to the tarball's `files`. It changes what the tarball carries, adds nothing to the API and withdraws nothing; every public observable of the library is identical. |
+| changeset                          | declared | rule        | break candidate | justification, from its own text                                                                                                                                                                                                                                                                                                                          |
+| ---------------------------------- | -------- | ----------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brave-pandas-refuse.md`           | `patch`  | **`minor`** | **yes**         | "**This withdraws an XML round trip from a document that reads `valid: true`**". It also adds the `isForeignRoot` export and the `UNSERIALIZABLE_FOREIGN_ROOT` code, so it is `minor` on the capability arm too.                                                                                                                                          |
+| `quick-moons-listen.md`            | `patch`  | **`minor`** | **yes**         | Six resource types "each gain a complete direct-element table", where before "a caller ... got an informational note ... and no structural check of that resource's own elements at all". It says the change "closes in the direction that only ever adds a finding", which is a widened finding set that can turn a previously `valid` document invalid. |
+| `olive-donkeys-declare.md`         | `patch`  | **`minor`** | no              | "`CodeValidationResult` now carries an optional `systemVersion`", plus the new `CODE_SYSTEM_VERSION_RECORD_CODES` and `CODE_SYSTEM_VERSION_RECORD_SYSTEM` exports. Its own word for itself is "**Additive throughout**": new public capability, nothing withdrawn.                                                                                        |
+| `lucky-moons-repeat.md`            | `patch`  | `patch`     | no              | "**No library code changed, ... and nothing here ships in the published artifact.**"                                                                                                                                                                                                                                                                      |
+| `tidy-cranes-measure.md`           | `patch`  | `patch`     | no              | "**No library code changed; nothing here ships in the published artifact.**"                                                                                                                                                                                                                                                                              |
+| `restore-tarball-documentation.md` | `patch`  | `patch`     | no              | Restores `README.md` and `CHANGELOG.md` to the tarball's `files`. It changes what the tarball carries, adds nothing to the API and withdraws nothing; every public observable of the library is identical.                                                                                                                                                |
 
 **Had the rule been applied at pin `18ee8bae`, the highest level in the set would have been `minor`,
 and Changesets would have derived `0.1.0` from `0.0.10` exactly.** The `0.1.0` this batch is asking
@@ -266,11 +266,11 @@ owed on that count either; what is stale is the entries above it that `0.0.11` c
 on: every name the entry point exports, split by whether it survives to runtime or is erased by the
 type system, plus the subpaths `package.json` publishes. Counts as measured:
 
-| | count |
-| --- | --- |
-| runtime value exports | 170 |
-| type-only exports | 102 |
-| `exports` subpaths | 2 (`.` and `./package.json`) |
+|                       | count                        |
+| --------------------- | ---------------------------- |
+| runtime value exports | 170                          |
+| type-only exports     | 102                          |
+| `exports` subpaths    | 2 (`.` and `./package.json`) |
 
 `test/release-readiness.test.ts` compares the inventory against the entry point in both directions,
 so neither a removal nor an uncertified addition passes silently, and it compares export KINDS as
@@ -286,17 +286,17 @@ these are the results for the checkout a landing merge produces rather than for 
 apart from it. These are observed results, not expectations. `pnpm test` ran with `dist/` absent, no
 JVM, no network and no npm credentials.
 
-| command | observed |
-| --- | --- |
-| `pnpm typecheck` | pass, exit 0, no diagnostics |
-| `pnpm lint` | pass, exit 0, no errors or warnings |
-| `pnpm test` | pass, exit 0. **90 files, 2481 tests**, run with `dist/` absent |
-| `pnpm build` | pass, exit 0. ESM 250.99 KB, CJS 255.50 KB, `index.d.ts` 392.74 KB |
-| `pnpm attw` | pass, exit 0. "No problems found", green on node10, node16 CJS, node16 ESM and bundler |
-| `pnpm pack:docs` | pass, exit 0. Produced **both** `dist-artifacts/docs-content.tar.gz` and `dist-artifacts/source.tar.gz` |
-| `pnpm phi-scan` | pass, exit 0, "OK, no hits", with no new overrides entry and no new allow-list token |
-| `pnpm check:no-emdash` | pass, exit 0 |
-| `pnpm check:no-internal-refs` | pass, exit 0 |
+| command                       | observed                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`              | pass, exit 0, no diagnostics                                                                            |
+| `pnpm lint`                   | pass, exit 0, no errors or warnings                                                                     |
+| `pnpm test`                   | pass, exit 0. **90 files, 2481 tests**, run with `dist/` absent                                         |
+| `pnpm build`                  | pass, exit 0. ESM 250.99 KB, CJS 255.50 KB, `index.d.ts` 392.74 KB                                      |
+| `pnpm attw`                   | pass, exit 0. "No problems found", green on node10, node16 CJS, node16 ESM and bundler                  |
+| `pnpm pack:docs`              | pass, exit 0. Produced **both** `dist-artifacts/docs-content.tar.gz` and `dist-artifacts/source.tar.gz` |
+| `pnpm phi-scan`               | pass, exit 0, "OK, no hits", with no new overrides entry and no new allow-list token                    |
+| `pnpm check:no-emdash`        | pass, exit 0                                                                                            |
+| `pnpm check:no-internal-refs` | pass, exit 0                                                                                            |
 
 The `validator_cli.jar` differential gates are **not run here**. They are CI-only and need a JVM this
 container does not have. Two of the six changesets classified above are about those gates, and both
@@ -308,10 +308,10 @@ were classified from their own text, which is what the rule asks for.
 `docs-content/sidebars.json`, `src/`, `package.json` and `tsconfig.json`. Both of its guards were
 exercised by withholding an input and running the real script. Observed:
 
-| input withheld | observed exit | observed message |
-| --- | --- | --- |
-| `docs-content/intro.md` | **1** | `error: docs-content/ must contain intro.md and sidebars.json` |
-| `tsconfig.json` | **1** | `error: source bundle requires src/, package.json, and tsconfig.json at the package root` |
+| input withheld          | observed exit | observed message                                                                          |
+| ----------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| `docs-content/intro.md` | **1**         | `error: docs-content/ must contain intro.md and sidebars.json`                            |
+| `tsconfig.json`         | **1**         | `error: source bundle requires src/, package.json, and tsconfig.json at the package root` |
 
 In both cases **no artifact was reported built** and the run stopped before `tar` was reached. The
 first was observed with `dist-artifacts/` deleted beforehand, and the directory **did not exist**

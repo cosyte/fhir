@@ -11,11 +11,11 @@ R4 has no element for a patient's species. A veterinary Patient carries it in th
 `patient-animal` extension, `http://hl7.org/fhir/StructureDefinition/patient-animal`, which holds
 three parts, each a `CodeableConcept`:
 
-| Part           | Cardinality | Binding                        |
-| -------------- | ----------- | ------------------------------ |
-| `species`      | `1..1`      | `AnimalSpecies`, example       |
-| `breed`        | `0..1`      | `AnimalBreed`, example         |
-| `genderStatus` | `0..1`      | `AnimalGenderStatus`, example  |
+| Part           | Cardinality | Binding                       |
+| -------------- | ----------- | ----------------------------- |
+| `species`      | `1..1`      | `AnimalSpecies`, example      |
+| `breed`        | `0..1`      | `AnimalBreed`, example        |
+| `genderStatus` | `0..1`      | `AnimalGenderStatus`, example |
 
 Know what the extension is before you build on it. It is **draft**, at maturity level **1**, so a
 later FHIR release may change it. Its three bindings are **example** bindings only: they suggest

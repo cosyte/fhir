@@ -50,7 +50,7 @@ export interface DocumentRecord {
 export interface Declaration {
   readonly schemaVersion: 1;
   readonly comparedFloor: number;
-  /** The document ids `pnpm differential:determinism` compares twice, declared not derived. */
+  /** The document ids `pnpm conformance:determinism` compares twice, declared not derived. */
   readonly determinismSubset?: readonly string[];
   readonly corpora: readonly CorpusRecord[];
   readonly documents: readonly DocumentRecord[];

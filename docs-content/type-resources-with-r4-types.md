@@ -118,7 +118,14 @@ Use the typed copy for the elements a number does not reach, and read every numb
 model, where a decimal is a `FhirDecimal` that keeps the sender's text:
 
 ```ts runnable
-import { FhirDecimal, getProperty, isComplex, isList, isPrimitive, parseResource } from "@cosyte/fhir";
+import {
+  FhirDecimal,
+  getProperty,
+  isComplex,
+  isList,
+  isPrimitive,
+  parseResource,
+} from "@cosyte/fhir";
 
 const { resource } = parseResource(
   '{"resourceType":"Patient","id":"syn-0002","extension":[{"url":"http://example.com/fhir/StructureDefinition/synthetic-score","valueDecimal":0.010}]}',
@@ -126,7 +133,8 @@ const { resource } = parseResource(
 
 const extensions = getProperty(resource, "extension");
 const first = extensions !== undefined && isList(extensions) ? extensions.items[0] : undefined;
-const score = first !== undefined && isComplex(first) ? getProperty(first, "valueDecimal") : undefined;
+const score =
+  first !== undefined && isComplex(first) ? getProperty(first, "valueDecimal") : undefined;
 const value = score !== undefined && isPrimitive(score) ? score.value : undefined;
 
 value instanceof FhirDecimal ? value.raw : undefined; // => "0.010"

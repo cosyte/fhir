@@ -13,7 +13,7 @@ FHIR expresses two things in **FHIRPath**, a path-navigation and expression lang
 2. **Slicing discriminators**: `discriminator.type = value | pattern | exists | type | profile`
    with a FHIRPath `path`, used to resolve which slice an array element belongs to.
 
-Both are needed for the profile/validation engine (roadmap Phase 7), not for P0. But the *posture*
+Both are needed for the profile/validation engine (roadmap Phase 7), not for P0. But the _posture_
 must be set now, because the model and codec are built assuming one of three worlds, and they are
 not interchangeable:
 

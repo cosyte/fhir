@@ -38,10 +38,7 @@ export declare class TerminologyError extends Error {
   constructor(message: string);
 }
 
-export declare function parseTerminologyInputs(
-  value: unknown,
-  where?: string,
-): TerminologyInputs;
+export declare function parseTerminologyInputs(value: unknown, where?: string): TerminologyInputs;
 export declare function resolveTerminologyInputs(
   inputs?: unknown,
   options?: ResolveOptions,

@@ -60,7 +60,9 @@ export function readCentralDirectory(buf) {
   const entries = [];
   for (let n = 0; n < totalEntries; n += 1) {
     if (ptr + 46 > buf.length || buf.readUInt32LE(ptr) !== SIG_CENTRAL) {
-      throw new ZipError(`central directory record ${String(n)} is not where the archive says it is`);
+      throw new ZipError(
+        `central directory record ${String(n)} is not where the archive says it is`,
+      );
     }
     const flags = buf.readUInt16LE(ptr + 8);
     const method = buf.readUInt16LE(ptr + 10);
@@ -80,9 +82,12 @@ export function readCentralDirectory(buf) {
 
 /** The bytes of one central-directory entry. Refuses anything it cannot decode exactly. */
 export function readEntry(buf, entry) {
-  if ((entry.flags & 0x1) !== 0) throw new ZipError(`${entry.name}: encrypted entries are not read here`);
+  if ((entry.flags & 0x1) !== 0)
+    throw new ZipError(`${entry.name}: encrypted entries are not read here`);
   if (entry.method !== METHOD_STORED && entry.method !== METHOD_DEFLATE) {
-    throw new ZipError(`${entry.name}: compression method ${String(entry.method)} is not read here`);
+    throw new ZipError(
+      `${entry.name}: compression method ${String(entry.method)} is not read here`,
+    );
   }
   const localOffset = entry.localOffset;
   if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== SIG_LOCAL) {

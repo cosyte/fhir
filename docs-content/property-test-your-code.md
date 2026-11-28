@@ -178,16 +178,16 @@ typeOf("not a document"); // => undefined
 
 ## Pick the generators
 
-| Generator | Generates | Options |
-| --- | --- | --- |
-| `resource()` | a parsed, spec-clean resource model of one of `RESOURCE_TYPES` that validates with no error | `types`, `extensions`, `narrative`, `maxRepeats` |
-| `bundle()` | a parsed collection or search set of such resources, each with a unique `urn:uuid` full URL | the same, and `maxEntries` |
-| `resourceType()` | one of `RESOURCE_TYPES`, such as `"Condition"` | none |
-| `resourceJson()` | messy JSON text the reader accepts | the same as `resource()` |
-| `resourceXml()` | messy FHIR XML text the reader accepts with no issue | the same as `resource()` |
-| `hostileInput()` | text a reader may refuse | `maxLength`, `format` |
-| `decimalText()` | the text of a FHIR decimal, such as `1.50` or `1.0e-7`, often with more digits than a double holds | `negative`, `exponent` |
-| `stringValue()` | the text of a FHIR string | `minLength`, `maxLength` |
+| Generator        | Generates                                                                                          | Options                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `resource()`     | a parsed, spec-clean resource model of one of `RESOURCE_TYPES` that validates with no error        | `types`, `extensions`, `narrative`, `maxRepeats` |
+| `bundle()`       | a parsed collection or search set of such resources, each with a unique `urn:uuid` full URL        | the same, and `maxEntries`                       |
+| `resourceType()` | one of `RESOURCE_TYPES`, such as `"Condition"`                                                     | none                                             |
+| `resourceJson()` | messy JSON text the reader accepts                                                                 | the same as `resource()`                         |
+| `resourceXml()`  | messy FHIR XML text the reader accepts with no issue                                               | the same as `resource()`                         |
+| `hostileInput()` | text a reader may refuse                                                                           | `maxLength`, `format`                            |
+| `decimalText()`  | the text of a FHIR decimal, such as `1.50` or `1.0e-7`, often with more digits than a double holds | `negative`, `exponent`                           |
+| `stringValue()`  | the text of a FHIR string                                                                          | `minLength`, `maxLength`                         |
 
 Pass `extensions: false` to leave out extensions and the `_` siblings that carry them, and
 `narrative: false` to leave out the generated `text`.

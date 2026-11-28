@@ -127,6 +127,7 @@ pass with `valid: true` and nothing said.
   Bundle reference resolution does everywhere in this library, so a reference to another server,
   `https://other.example.org/fhir/Patient/1`, reaches the Bundle's `Patient/1` entry even when that
   entry has a different base, and a `type` discriminator reads that entry's type.
+
 - `PROFILE_SLICE_NO_SLICING`: a profile naming a slice (`Observation.component:coded`) under an
   element that declares no `slicing`, or that is missing from the snapshot. Nothing in the profile
   says which occurrences belong to the slice, so none is assigned to it, and the slice's own

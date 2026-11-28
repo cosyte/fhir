@@ -125,7 +125,9 @@ function place(file, buf, document) {
 }
 
 async function fetchFilesCorpus(corpus, documents, root) {
-  const pending = documents.filter((d) => !onDiskWithDeclaredDigest(join(root, corpus.id, d.path), d));
+  const pending = documents.filter(
+    (d) => !onDiskWithDeclaredDigest(join(root, corpus.id, d.path), d),
+  );
   let index = 0;
   let fetched = 0;
   async function worker() {
@@ -144,7 +146,9 @@ async function fetchFilesCorpus(corpus, documents, root) {
 }
 
 async function fetchArchiveCorpus(corpus, documents, root) {
-  const pending = documents.filter((d) => !onDiskWithDeclaredDigest(join(root, corpus.id, d.path), d));
+  const pending = documents.filter(
+    (d) => !onDiskWithDeclaredDigest(join(root, corpus.id, d.path), d),
+  );
   if (pending.length === 0) return { fetched: 0, cached: documents.length };
   const archive = await getBytes(corpus.acquisition.url);
   const digest = sha256(archive);

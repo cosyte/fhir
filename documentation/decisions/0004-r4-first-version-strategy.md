@@ -7,13 +7,13 @@
 
 FHIR has shipped several incompatible versions:
 
-| Version | Code | Notes |
-| --- | --- | --- |
-| DSTU2 | `1.0.2` | Widely deployed in legacy Epic / Cerner (Millennium) API endpoints; still seen in production ingest. |
-| STU3 | `3.0.2` | Transitional; limited long-term relevance. |
-| R4 | `4.0.1` | The first fully-normative core. **The US regulatory anchor.** |
-| R4B | `4.3.0` | Minor increment on R4. |
-| R5 | `5.0.0` | Current; early adoption. Adds primitives such as `integer64`. |
+| Version | Code    | Notes                                                                                                |
+| ------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| DSTU2   | `1.0.2` | Widely deployed in legacy Epic / Cerner (Millennium) API endpoints; still seen in production ingest. |
+| STU3    | `3.0.2` | Transitional; limited long-term relevance.                                                           |
+| R4      | `4.0.1` | The first fully-normative core. **The US regulatory anchor.**                                        |
+| R4B     | `4.3.0` | Minor increment on R4.                                                                               |
+| R5      | `5.0.0` | Current; early adoption. Adds primitives such as `integer64`.                                        |
 
 The decisive fact is regulatory: the ONC **HTI-1** final rule and the 21st Century Cures Act
 **§170.315(g)(10)** "Standardized API for patient and population services" certification criterion

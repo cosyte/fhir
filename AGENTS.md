@@ -12,8 +12,8 @@ The package itself runs on Node.js 22.0.0 and later; the development tools need 
 
 `build`, `test`, `lint`, `typecheck` and `format` run through `cosyte-process` from
 `@cosyte/process`, which owns the tool versions. `cosyte-process.config.json` keeps one
-repo-specific override: the `format` globs, which take `examples/` in and leave `scripts/` out, as
-this repository's format check always has. `pnpm lint:examples` lints the examples after a build
+repo-specific override: the `format` globs, which cover the whole tree; `.prettierignore` leaves
+out the generated API pages and the fixtures and expectation data read byte for byte. `pnpm lint:examples` lints the examples after a build
 with process's own eslint, through `scripts/process-tool.mjs`; `typescript` and `vitest` stay as
 direct devDependencies, pinned to process's versions, for the scripts and tests that import them.
 
@@ -72,8 +72,8 @@ pnpm check:no-emdash
 pnpm check:no-internal-refs
 # differential (needs java, and the pinned validator_cli.jar at VALIDATOR_CLI_JAR)
 pnpm corpus:fetch
-pnpm differential
-pnpm differential:determinism
+pnpm conformance
+pnpm conformance:determinism
 ```
 
 ## Rules
@@ -84,7 +84,7 @@ pnpm differential:determinism
   `docs-content/api/` with it: `pnpm check:docs-reference` fails on a stale page or an export with
   no TSDoc summary.
 - After a change to the safety readout's element table or resource positions, run
-  `pnpm definitions:derive` (it fetches) and commit what it writes to
+  `pnpm generate:definitions` (it fetches) and commit what it writes to
   `test/__data__/fhir-element-definitions.json`.
 - A floor in `quality-floor.json` only rises. Raise it with `pnpm quality:raise` after a full
   mutation run, in a pull request of its own.

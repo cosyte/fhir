@@ -7,11 +7,11 @@
 
 FHIR has two numeric primitives that a naive JavaScript implementation silently corrupts:
 
-- **`decimal`.** The FHIR spec makes trailing-zero precision *significant*: it states plainly that
+- **`decimal`.** The FHIR spec makes trailing-zero precision _significant_: it states plainly that
   "the precision in the presentation of the number SHALL be preserved" and that, e.g., **`0.010` is
   a different value from `0.01`**: the trailing zero carries meaning (it records the precision of a
   measurement). FHIR also forbids representing `decimal` as an IEEE-754 double and warns
-  implementers that a standard JSON parser is *non-conformant* for FHIR decimals, because
+  implementers that a standard JSON parser is _non-conformant_ for FHIR decimals, because
   `JSON.parse` maps the JSON number to a 64-bit float. In JavaScript, `JSON.parse('{"v":0.010}').v`
   is `0.01`. The trailing zero is gone before any of our code runs, and `0.1 + 0.2 !== 0.3`. For
   clinical data (a lab result, a dose, a rate) this is silent data corruption that can change the
@@ -41,8 +41,8 @@ lexical text** as it appeared on the wire. They **never** pass through the JavaS
   compare/arithmetic surface (a minimal, in-repo big-decimal, see ADR 0002's zero-dependency
   posture) rather than any `number`-based math. Full decimal arithmetic is deferred with the rest of
   the parser; **the representation commitment is what P0 fixes**.
-- Equality is precision-aware: the model distinguishes *lexical* equality (`0.010` ≠ `0.01`) from
-  *numeric* equality (`0.010` == `0.01`) and exposes both. The default `equals` for a `decimal`
+- Equality is precision-aware: the model distinguishes _lexical_ equality (`0.010` ≠ `0.01`) from
+  _numeric_ equality (`0.010` == `0.01`) and exposes both. The default `equals` for a `decimal`
   preserves the FHIR distinction (lexical), so round-tripping never quietly normalizes precision.
 - **Consequence for the codec (ADR 0003 / Phase 1):** a blind `JSON.parse` is non-conformant for
   FHIR. The JSON reader must capture the raw token text for `decimal` (a reviver cannot, because it

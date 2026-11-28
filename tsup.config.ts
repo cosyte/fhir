@@ -22,7 +22,8 @@ import { cosyteTsup } from "@cosyte/tsup-config";
 export default cosyteTsup({
   entry: { index: "src/index.ts", arbitraries: "src/arbitraries/index.ts" },
   external: ["@cosyte/fhir", "fast-check"],
-  minifyWhitespace: true,  esbuildPlugins: [
+  minifyWhitespace: true,
+  esbuildPlugins: [
     {
       name: "keep-own-package-external",
       setup(build) {

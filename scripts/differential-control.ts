@@ -103,7 +103,10 @@ function manifest(root: string): Map<string, string> {
       const full = join(dirPath, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (entry.isFile()) {
-        out.set(relative(root, full), createHash("sha256").update(readFileSync(full)).digest("hex"));
+        out.set(
+          relative(root, full),
+          createHash("sha256").update(readFileSync(full)).digest("hex"),
+        );
       }
     }
   };

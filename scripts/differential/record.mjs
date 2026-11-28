@@ -100,7 +100,9 @@ function documentLine(record) {
  */
 export function buildRunRecord(input) {
   const { oracle = {}, terminology = {}, corpus = {}, records = [], summary = {} } = input;
-  const documents = records.map(documentLine).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const documents = records
+    .map(documentLine)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return {
     recordVersion: RUN_RECORD_VERSION,
     oracle: {
@@ -207,7 +209,8 @@ export function differencesBetween(first, second) {
       out.push(`${String(a.id)}: compared in the first comparison, absent from the second`);
       continue;
     }
-    if (a.status !== b.status) out.push(`${String(a.id)}: ${String(a.status)} -> ${String(b.status)}`);
+    if (a.status !== b.status)
+      out.push(`${String(a.id)}: ${String(a.status)} -> ${String(b.status)}`);
     else if (a.oracleErrors !== b.oracleErrors || a.ourErrors !== b.ourErrors) {
       out.push(
         `${String(a.id)}: ${String(a.status)} in both, but the error counts moved ` +

@@ -105,13 +105,17 @@ function validateCorpus(entry, index) {
     throw new CorpusError(`${at}.acquisition must be an object`);
   }
   if (!ACQUISITION_KINDS.has(acquisition.kind)) {
-    throw new CorpusError(`${at}.acquisition.kind must be one of ${[...ACQUISITION_KINDS].join(", ")}`);
+    throw new CorpusError(
+      `${at}.acquisition.kind must be one of ${[...ACQUISITION_KINDS].join(", ")}`,
+    );
   }
-  if (acquisition.kind === "in-tree") requireSafeRelativePath(acquisition.root, `${at}.acquisition.root`);
+  if (acquisition.kind === "in-tree")
+    requireSafeRelativePath(acquisition.root, `${at}.acquisition.root`);
   if (acquisition.kind === "files") requireString(acquisition.baseUrl, `${at}.acquisition.baseUrl`);
   if (acquisition.kind === "archive") {
     requireString(acquisition.url, `${at}.acquisition.url`);
-    if (acquisition.format !== "zip") throw new CorpusError(`${at}.acquisition.format must be "zip"`);
+    if (acquisition.format !== "zip")
+      throw new CorpusError(`${at}.acquisition.format must be "zip"`);
     if (!HEX64_RE.test(String(acquisition.sha256))) {
       throw new CorpusError(`${at}.acquisition.sha256 must be a sha-256 hex digest`);
     }
@@ -145,7 +149,8 @@ function validatePackages(acquisition, at) {
       throw new CorpusError(`${where}: a package version must be an exact release, not ${version}`);
     }
     const record = packages[version];
-    if (record === null || typeof record !== "object") throw new CorpusError(`${where} must be an object`);
+    if (record === null || typeof record !== "object")
+      throw new CorpusError(`${where} must be an object`);
     requireString(record.url, `${where}.url`);
     if (!Number.isInteger(record.bytes) || record.bytes <= 0) {
       throw new CorpusError(`${where}.bytes must be a positive integer`);
@@ -172,7 +177,9 @@ function validatePackageDocument(entry, corpus, at) {
   }
   const licence = requireString(entry.licence, `${at}.licence`);
   if (licence !== corpus.licence) {
-    throw new CorpusError(`${at}.licence is ${licence}, and the package it comes out of is ${corpus.licence}`);
+    throw new CorpusError(
+      `${at}.licence is ${licence}, and the package it comes out of is ${corpus.licence}`,
+    );
   }
   const prefix = `${version}/${EXAMPLE_PREFIX}`;
   const file = entry.path.startsWith(prefix) ? entry.path.slice(prefix.length) : "";
@@ -188,7 +195,8 @@ function validateDocument(entry, index, corpora) {
   if (entry === null || typeof entry !== "object") throw new CorpusError(`${at} must be an object`);
   requireString(entry.id, `${at}.id`);
   const corpus = requireString(entry.corpus, `${at}.corpus`);
-  if (!corpora.has(corpus)) throw new CorpusError(`${at}.corpus names no declared corpus: ${corpus}`);
+  if (!corpora.has(corpus))
+    throw new CorpusError(`${at}.corpus names no declared corpus: ${corpus}`);
   requireSafeRelativePath(entry.path, `${at}.path`);
   const record = corpora.get(corpus);
   if (record.acquisition.kind === "packages") validatePackageDocument(entry, record, at);
@@ -252,7 +260,7 @@ export function parseDeclaration(text, where = "the corpus declaration") {
 }
 
 /**
- * The declared determinism subset: which documents `pnpm differential:determinism` compares TWICE.
+ * The declared determinism subset: which documents `pnpm conformance:determinism` compares TWICE.
  *
  * It exists because the differential job carries a declared 30 minute bound and the full corpus does
  * not fit through the oracle three times. A subset is therefore DECLARED rather than chosen at run

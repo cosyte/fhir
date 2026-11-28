@@ -5,8 +5,8 @@
  * ────────────────────────────────────────────────────────────────────────────────────────────────
  * WHY THIS IS A MODULE AND NOT THE TOP OF `differential.mjs`
  * ────────────────────────────────────────────────────────────────────────────────────────────────
- * `pnpm differential` runs it once over the whole compared corpus and exits on the invariants and
- * the floor. `pnpm differential:determinism` runs it TWICE over the declared subset and exits on
+ * `pnpm conformance` runs it once over the whole compared corpus and exits on the invariants and
+ * the floor. `pnpm conformance:determinism` runs it TWICE over the declared subset and exits on
  * whether the two run records agree. They must be the same comparison or the second proves nothing
  * about the first, so there is one of it, here.
  *
@@ -87,13 +87,18 @@ function askOracle(jar, staged, options) {
   const answers = new Map();
   for (const batch of chunk(staged, Math.max(1, options.batchSize))) {
     const outputPath = join(mkdtempSync(join(tmpdir(), "fhir-diff-out-")), "outcome.json");
-    const result = runOracleBatch(jar, batch.map((s) => s.staged), outputPath, {
-      timeoutMs: options.timeoutMs,
-      terminology: options.terminology,
-      ...(options.ig === undefined ? {} : { ig: options.ig }),
-      ...(options.exec === undefined ? {} : { exec: options.exec }),
-      ...(options.read === undefined ? {} : { read: options.read }),
-    });
+    const result = runOracleBatch(
+      jar,
+      batch.map((s) => s.staged),
+      outputPath,
+      {
+        timeoutMs: options.timeoutMs,
+        terminology: options.terminology,
+        ...(options.ig === undefined ? {} : { ig: options.ig }),
+        ...(options.exec === undefined ? {} : { exec: options.exec }),
+        ...(options.read === undefined ? {} : { read: options.read }),
+      },
+    );
     for (const entry of batch) {
       if (result.ok !== true) {
         answers.set(entry.document.id, { ok: false, reason: result.reason });
@@ -169,7 +174,10 @@ export function runComparison(input) {
     }
   }
 
-  const resolved = resolveCorpus(declaration, only === undefined ? location : { ...location, only });
+  const resolved = resolveCorpus(
+    declaration,
+    only === undefined ? location : { ...location, only },
+  );
   const staged = stage(resolved);
 
   // One oracle configuration per group: the pre-existing corpora first, exactly as before, then
