@@ -137,7 +137,8 @@ export function formatOracleIdentity(identity) {
 function issueShape(issue) {
   const detailCodings = Array.isArray(issue.details?.coding) ? issue.details.coding : [];
   const withCode = detailCodings.filter((c) => typeof c?.code === "string");
-  const coding = withCode.find((c) => String(c?.system ?? "") === TX_ISSUE_TYPE_SYSTEM) ?? withCode[0];
+  const coding =
+    withCode.find((c) => String(c?.system ?? "") === TX_ISSUE_TYPE_SYSTEM) ?? withCode[0];
   const messageSystem = coding === undefined ? undefined : coding.system;
   return {
     severity: String(issue.severity ?? "information"),

@@ -17,3 +17,12 @@ yarn.lock
 # Mutation testing (StrykerJS): the reports and the sandbox it runs in.
 reports/
 .stryker-tmp/
+
+# Generated, and compared byte for byte with what its generator writes
+docs-content/api/
+
+# Fixtures and expectation data read byte for byte: the round-trip golden files are compared with
+# what the writer writes, and the derived files with what their scripts write, so a reformat would
+# change the input under test.
+test/__fixtures__/
+test/__data__/

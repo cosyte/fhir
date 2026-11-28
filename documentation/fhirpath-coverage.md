@@ -14,7 +14,7 @@ disagrees with this file fails the build**, naming both the recorded and the mea
 a checked record, not a snapshot someone has to remember to update.
 
 > **Read the `wrong` count as "wrong outside a declared mode difference".** Two cases the corpus
-> marks invalid are marked so *solely* under a strictness **mode** this engine does not implement,
+> marks invalid are marked so _solely_ under a strictness **mode** this engine does not implement,
 > and those two are counted in the invalid bucket rather than the wrong one. That is the only
 > exception, it applies only to a case declared by name with its expression and this engine's answer,
 > and both are named in full [below](#the-two-declared-mode-differences-the-wrong-count-excludes).
@@ -38,22 +38,22 @@ with no `type` carries "the string representation of a literal".
 
 Each digest is checked against the file on disk every run.
 
-| upstream path | vendored as | bytes | sha256 |
-|---|---|---|---|
-| `LICENSE.txt` | `LICENSE.txt` | 11357 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |
-| `r4/appointment-examplereq.json` | `appointment-examplereq.json` | 2222 | `0bc59eff908363c1183932e15738e288e1fb7dabb643dcdea6cf62e1d9478864` |
-| `r4/codesystem-example.xml` | `codesystem-example.xml` | 2460 | `da56c88f1e329359b9e7eb376c84ddcd70abe97f0f932ee8a7b8b20cb55e8363` |
-| `r4/explanationofbenefit-example.json` | `explanationofbenefit-example.json` | 785 | `fb6cdaca18a18e2c2b26e93cbe16709c0ff5ca9a15b7725531fa576d5034f899` |
-| `r4/fhirpath/tests-fhir-r4.xml` | `tests-fhir-r4.xml` | 163425 | `408c2dd0de2766534f38058da3490799f344d7b75335348b700ead696a9b1bfe` |
-| `r4/observation-example.xml` | `observation-example.xml` | 3872 | `80a32392067c65612f0fbffcd94e3832d5f21c356cf1ff7a61ded1c8032ff360` |
-| `r4/parameters-example-types.xml` | `parameters-example-types.xml` | 659 | `38dc7daa23a7bc6117b59008a47daa737a9e031ecdccf01d9190e5697d62baff` |
-| `r4/patient-container-example.json` | `patient-container-example.json` | 276 | `cec75206b31d2090285908050ab8c8bd11237008bcc36d8a6e6326b9ced4b884` |
-| `r4/patient-example-period.xml` | `patient-example-period.xml` | 3913 | `3d02211271484cf069fb4c2ca72ad27a9179b24e60d7b3d292825ff097bd27cd` |
-| `r4/patient-example.xml` | `patient-example.xml` | 3874 | `606695d227a8669dc6ef2669957b1684990b2e127a82592008642c50359324fd` |
-| `r4/patient-name-extensions.json` | `patient-name-extensions.json` | 458 | `25d3b1fa540fc4586bee49d5b56106a967d6339461a802fb5e0fa5bb8469b827` |
-| `r4/questionnaire-example.xml` | `questionnaire-example.xml` | 4129 | `06e56aa1ab4c206fad6159f5fa8321b7d8a7666ce682ac5be128ff5ac6113048` |
-| `r4/valueset-example-expansion.xml` | `valueset-example-expansion.xml` | 6873 | `2fd28a9377eedfe9c0ff17a5d1756c40bc88b393a889853b75b883283a75919d` |
-| `r5/fhirpath/testSchema.xsd` | `testSchema.xsd` | 13245 | `50408d5ca3d317f3001f8abfcfa65e7faaaf9b9af4c0f98875e0e9201ca52fa0` |
+| upstream path                          | vendored as                         | bytes  | sha256                                                             |
+| -------------------------------------- | ----------------------------------- | ------ | ------------------------------------------------------------------ |
+| `LICENSE.txt`                          | `LICENSE.txt`                       | 11357  | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |
+| `r4/appointment-examplereq.json`       | `appointment-examplereq.json`       | 2222   | `0bc59eff908363c1183932e15738e288e1fb7dabb643dcdea6cf62e1d9478864` |
+| `r4/codesystem-example.xml`            | `codesystem-example.xml`            | 2460   | `da56c88f1e329359b9e7eb376c84ddcd70abe97f0f932ee8a7b8b20cb55e8363` |
+| `r4/explanationofbenefit-example.json` | `explanationofbenefit-example.json` | 785    | `fb6cdaca18a18e2c2b26e93cbe16709c0ff5ca9a15b7725531fa576d5034f899` |
+| `r4/fhirpath/tests-fhir-r4.xml`        | `tests-fhir-r4.xml`                 | 163425 | `408c2dd0de2766534f38058da3490799f344d7b75335348b700ead696a9b1bfe` |
+| `r4/observation-example.xml`           | `observation-example.xml`           | 3872   | `80a32392067c65612f0fbffcd94e3832d5f21c356cf1ff7a61ded1c8032ff360` |
+| `r4/parameters-example-types.xml`      | `parameters-example-types.xml`      | 659    | `38dc7daa23a7bc6117b59008a47daa737a9e031ecdccf01d9190e5697d62baff` |
+| `r4/patient-container-example.json`    | `patient-container-example.json`    | 276    | `cec75206b31d2090285908050ab8c8bd11237008bcc36d8a6e6326b9ced4b884` |
+| `r4/patient-example-period.xml`        | `patient-example-period.xml`        | 3913   | `3d02211271484cf069fb4c2ca72ad27a9179b24e60d7b3d292825ff097bd27cd` |
+| `r4/patient-example.xml`               | `patient-example.xml`               | 3874   | `606695d227a8669dc6ef2669957b1684990b2e127a82592008642c50359324fd` |
+| `r4/patient-name-extensions.json`      | `patient-name-extensions.json`      | 458    | `25d3b1fa540fc4586bee49d5b56106a967d6339461a802fb5e0fa5bb8469b827` |
+| `r4/questionnaire-example.xml`         | `questionnaire-example.xml`         | 4129   | `06e56aa1ab4c206fad6159f5fa8321b7d8a7666ce682ac5be128ff5ac6113048` |
+| `r4/valueset-example-expansion.xml`    | `valueset-example-expansion.xml`    | 6873   | `2fd28a9377eedfe9c0ff17a5d1756c40bc88b393a889853b75b883283a75919d` |
+| `r5/fhirpath/testSchema.xsd`           | `testSchema.xsd`                    | 13245  | `50408d5ca3d317f3001f8abfcfa65e7faaaf9b9af4c0f98875e0e9201ca52fa0` |
 
 ### How many cases the corpus carries
 
@@ -65,19 +65,19 @@ suite asserts all three numbers, so neither the byte count nor the live count ca
 
 ## The counts, measured at tag 1.7.67
 
-| bucket | cases | what it means |
-|---|---|---|
-| evaluated | 210 | the engine produced an answer and it matches the corpus |
-| unsupported | 690 | the engine itself raised `UnsupportedFhirPathError` |
-| wrongly answered | 0 | the engine produced an answer that disagrees, or one the harness cannot compare, **outside a declared mode difference** |
-| marked invalid by the corpus | 35 | the corpus expects a syntax / semantic / execution error, so the case gets no credit either way |
-| **total** | **935** | every live `<test>` element, each in exactly one bucket |
+| bucket                       | cases   | what it means                                                                                                           |
+| ---------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| evaluated                    | 210     | the engine produced an answer and it matches the corpus                                                                 |
+| unsupported                  | 690     | the engine itself raised `UnsupportedFhirPathError`                                                                     |
+| wrongly answered             | 0       | the engine produced an answer that disagrees, or one the harness cannot compare, **outside a declared mode difference** |
+| marked invalid by the corpus | 35      | the corpus expects a syntax / semantic / execution error, so the case gets no credit either way                         |
+| **total**                    | **935** | every live `<test>` element, each in exactly one bucket                                                                 |
 
 The corpus marks **35** cases invalid, and all 35 sit in the invalid bucket. Thirty-three of them the
 engine declines or answers with nothing. The other **two** it answers, and they stay in that bucket
 under the one declared exception this record spells out
 [below](#the-two-declared-mode-differences-the-wrong-count-excludes): the corpus marks each of them
-invalid *solely* under a strictness mode this engine does not implement. **The reported wrongly
+invalid _solely_ under a strictness mode this engine does not implement. **The reported wrongly
 answered count excludes those two declared mode differences**, which is why the count is qualified
 everywhere it appears rather than published bare.
 
@@ -154,8 +154,8 @@ document, and the engine refuses its expression at the head of the path (`type-q
 'Patient'`, because an empty focus is nothing to check a type qualifier against), so it is counted
 `unsupported` on an observed refusal like every other case in that bucket.
 
-**That placement is conservative, and it is not a measurement of this case.** The refusal is *caused
-by* the absent document: handed the Patient the corpus meant, the engine would resolve the qualifier
+**That placement is conservative, and it is not a measurement of this case.** The refusal is _caused
+by_ the absent document: handed the Patient the corpus meant, the engine would resolve the qualifier
 and answer. So one case in 935 is counted declined while the engine's real coverage of it is
 unknown, which can only make the evaluated count **smaller** than the engine deserves, never larger.
 The alternatives are worse: crediting it as evaluated would claim an answer nobody has seen, and
@@ -170,10 +170,10 @@ readable also fails the suite, so the exception cannot outlive its reason.
 the invalid bucket instead, and each is declared by name, with its expression and with the answer
 this engine gives it:
 
-| case | expression | the corpus | this engine answers | why it is a mode difference |
-|---|---|---|---|---|
-| `testPolymorphismB` | `Observation.valueQuantity.unit` | `invalid="semantic"` | `lbs` | the `<test>` element carries `mode="strict"` |
-| `testPolymorphicsB` | `Observation.valueQuantity.exists()` | `invalid="semantic"` | `true` | it sits in the `polymorphics` group, whose comment documents the non-strict mode |
+| case                | expression                           | the corpus           | this engine answers | why it is a mode difference                                                      |
+| ------------------- | ------------------------------------ | -------------------- | ------------------- | -------------------------------------------------------------------------------- |
+| `testPolymorphismB` | `Observation.valueQuantity.unit`     | `invalid="semantic"` | `lbs`               | the `<test>` element carries `mode="strict"`                                     |
+| `testPolymorphicsB` | `Observation.valueQuantity.exists()` | `invalid="semantic"` | `true`              | it sits in the `polymorphics` group, whose comment documents the non-strict mode |
 
 The corpus's vendored schema defines a `mode` attribute as whether a test is to be evaluated with
 **strict** (`Patient.deceased`) as opposed to **lenient** (`Patient.deceasedBoolean`) semantics for
@@ -182,12 +182,12 @@ The comment above the corpus's own `polymorphics` group says the direct spelling
 conformant. For this reason, some engines have a non-strict mode where this is allowed". This engine
 is one of those, and it has no strict mode to select: it takes the element a document actually wrote
 before it tries a `[x]` choice variant, so `Observation.valueQuantity` selects the Quantity and
-`Observation.value` selects it too. Both cases above are marked invalid *solely* on that ground,
+`Observation.value` selects it too. Both cases above are marked invalid _solely_ on that ground,
 which is why they are counted as a mode difference rather than as a wrong answer.
 
 It cannot currently do otherwise: telling a choice element spelled with its type (`valueQuantity`)
 from an ordinary element that is also lowerCamelCase with an internal capital (`birthDate`,
-`managingOrganization`) needs the FHIR *definition* of the resource. The deliberately generic model
+`managingOrganization`) needs the FHIR _definition_ of the resource. The deliberately generic model
 carries none. Refusing every internally-capitalised member name instead would withdraw
 `Patient.birthDate` and `Extension.valueString` from every caller-supplied invariant that uses them,
 which is the direction the fail-safe contract forbids.
@@ -240,7 +240,7 @@ reaches, which is why they are declared as a mode difference rather than fixed.
    called `Patient`, `Patient.name.exists()` evaluated to `false` on a Patient that has a name: a
    wrong answer with no diagnostic. It now resolves where the model can check it, at a **resource
    root whose `resourceType` the qualifier names**, and refuses everywhere else, which is any focus
-   the generic model carries no type for. Refusing it *unconditionally* was tried and withdrawn: on
+   the generic model carries no type for. Refusing it _unconditionally_ was tried and withdrawn: on
    a Patient with no name, a caller-supplied `Patient.name.exists()` invariant went from
    `INVARIANT_VIOLATED` at error to `INVARIANT_UNCHECKED` at information and `validateResource`
    returned `valid: true` for a document it rejects today. The narrow refusal that shipped is
@@ -347,13 +347,13 @@ those tests red, change it further and they red too.
 
 #### Remedy 1, the type-qualified path head
 
-| # | constraint expression | over | shipped | this change |
-|---|---|---|---|---|
-| 1 | `Encounter.name.exists()` | a Patient with no `name` | `VIOLATED` | `UNCHECKED` |
-| 2 | `name.all(HumanName.given.exists())` | a `HumanName` carrying no `given` | `VIOLATED` | `UNCHECKED` |
-| 3 | `Encounter.name.empty()` | a Patient with no `name` | `(none)` | `UNCHECKED` |
-| 4 | `Encounter.exists().not()` | a Patient with no `name` | `(none)` | `UNCHECKED` |
-| 5 | `Patient.name.exists()` | a Patient that HAS a `name` | `VIOLATED` | `(none)` |
+| #   | constraint expression                | over                              | shipped    | this change |
+| --- | ------------------------------------ | --------------------------------- | ---------- | ----------- |
+| 1   | `Encounter.name.exists()`            | a Patient with no `name`          | `VIOLATED` | `UNCHECKED` |
+| 2   | `name.all(HumanName.given.exists())` | a `HumanName` carrying no `given` | `VIOLATED` | `UNCHECKED` |
+| 3   | `Encounter.name.empty()`             | a Patient with no `name`          | `(none)`   | `UNCHECKED` |
+| 4   | `Encounter.exists().not()`           | a Patient with no `name`          | `(none)`   | `UNCHECKED` |
+| 5   | `Patient.name.exists()`              | a Patient that HAS a `name`       | `VIOLATED` | `(none)`    |
 
 Does not move, measured: `Patient.name.exists()` over a Patient with no `name` (`VIOLATED` on both),
 which is the narrowing that makes rows 1 and 2 survivable - the spelling most published constraints
@@ -367,7 +367,7 @@ ships anyway: answering `false` where the generic model has not established the 
 determination the model has not made, the wrong-answer-with-no-diagnostic shape
 `UnsupportedFhirPathError` exists to prevent. `unchecked` is visible in the `OperationOutcome`; a
 silent `false` is not. **Rows 3 and 4 are the same refusal's other face:** where the accidental
-navigation happened to *satisfy* a constraint the package reported nothing at all, and it now reports
+navigation happened to _satisfy_ a constraint the package reported nothing at all, and it now reports
 an information-level notice, `valid` unchanged. **Row 5 removes a false positive**, which is the
 permitted correction rather than a withdrawal: a conformant Patient was reported `INVARIANT_VIOLATED`
 because the head selected nothing.
@@ -377,13 +377,13 @@ because the head selected nothing.
 The level moved from looser than both `|` and the inequality operators to tighter than both, so four
 spellings are affected and they are not affected alike.
 
-| # | constraint expression | over | shipped | this change |
-|---|---|---|---|---|
-| 6 | `name.family \| gender is String` | a Patient with a `name.family` and a `gender` | `VIOLATED` | `(none)` |
-| 7 | `name.given \| name.family is String` | the same Patient | `VIOLATED` | `(none)` |
-| 8 | `gender > 'test' is String` | `gender: "male"` | `VIOLATED` | `UNCHECKED` |
-| 9 | `gender > 'test' is Boolean` | `gender: "male"` | `(none)` | `UNCHECKED` |
-| 10 | `gender is String \| name.family` | a Patient with a `name.family` and a `gender` | `UNCHECKED` | `(none)` |
+| #   | constraint expression                 | over                                          | shipped     | this change |
+| --- | ------------------------------------- | --------------------------------------------- | ----------- | ----------- |
+| 6   | `name.family \| gender is String`     | a Patient with a `name.family` and a `gender` | `VIOLATED`  | `(none)`    |
+| 7   | `name.given \| name.family is String` | the same Patient                              | `VIOLATED`  | `(none)`    |
+| 8   | `gender > 'test' is String`           | `gender: "male"`                              | `VIOLATED`  | `UNCHECKED` |
+| 9   | `gender > 'test' is Boolean`          | `gender: "male"`                              | `(none)`    | `UNCHECKED` |
+| 10  | `gender is String \| name.family`     | a Patient with a `name.family` and a `gender` | `UNCHECKED` | `(none)`    |
 
 Does not move, measured: `(name.family | gender) is String` (`VIOLATED` on both), which is the
 shipped tree's parse of row 6 written out; `name.family | (gender is String)` (`(none)` on both),
@@ -409,14 +409,14 @@ this one evaluates it, so what goes away there is a refusal, not a verdict.
 
 #### Remedy 3, a type test outside the System primitives, and `{} is T`
 
-| # | constraint expression | over | shipped | this change |
-|---|---|---|---|---|
-| 11 | `gender is Quantity` | `gender: "male"` | `VIOLATED` | `UNCHECKED` |
-| 12 | `gender.ofType(Quantity).exists()` | `gender: "male"` | `VIOLATED` | `UNCHECKED` |
-| 13 | `gender is FHIR.Boolean` | `gender: "male"` | `VIOLATED` | `UNCHECKED` |
-| 14 | `gender is FHIR.String` | `gender: "male"` | `(none)` | `UNCHECKED` |
-| 15 | `(gender is String).not()` | a Patient with no `gender` | `(none)` | `VIOLATED` |
-| 16 | `(gender is String) implies active` | a Patient with `active: false` and no `gender` | `(none)` | `VIOLATED` |
+| #   | constraint expression               | over                                           | shipped    | this change |
+| --- | ----------------------------------- | ---------------------------------------------- | ---------- | ----------- |
+| 11  | `gender is Quantity`                | `gender: "male"`                               | `VIOLATED` | `UNCHECKED` |
+| 12  | `gender.ofType(Quantity).exists()`  | `gender: "male"`                               | `VIOLATED` | `UNCHECKED` |
+| 13  | `gender is FHIR.Boolean`            | `gender: "male"`                               | `VIOLATED` | `UNCHECKED` |
+| 14  | `gender is FHIR.String`             | `gender: "male"`                               | `(none)`   | `UNCHECKED` |
+| 15  | `(gender is String).not()`          | a Patient with no `gender`                     | `(none)`   | `VIOLATED`  |
+| 16  | `(gender is String) implies active` | a Patient with `active: false` and no `gender` | `(none)`   | `VIOLATED`  |
 
 Does not move, measured: `gender is System.Boolean` (`VIOLATED` on both) and `gender is System.String`
 (`(none)` on both), which are exactly the comparisons the shipped engine ran for rows 13 and 14 once
@@ -443,20 +443,20 @@ primitives" does not read as covering a name whose last segment IS a System prim
 moves in the ADD direction, which no row from 11 to 13 would have let a reader predict.
 
 **Rows 15 and 16 are the `{} is T` half, which adds.** `{}` and `false` coerce alike through
-`convertToBoolean` **taken alone**, so a constraint that *is* an empty type test keeps its verdict;
+`convertToBoolean` **taken alone**, so a constraint that _is_ an empty type test keeps its verdict;
 they do not COMPOSE alike. `not()` over an empty input is `[]` rather than `true` and `{} implies
 false` is `{}` rather than `true`. The new behaviour is what FHIRPath specifies and what the corpus
 reads; what was wrong was an earlier revision of this record's statement of its blast radius.
 
 #### Remedy 4, the ordering comparison
 
-| # | constraint | over | shipped | this change |
-|---|---|---|---|---|
-| 17 | `per-1` | a Period `2001-05-06T13:00:00+02:00` .. `2001-05-06T12:00:00Z` | `VIOLATED` | `(none)` |
-| 18 | `per-1` | a Period `2001-05-06T13:00:00+02:00` .. `2001-05-06T11:00:00Z` | `VIOLATED` | `(none)` |
-| 19 | `per-1` | a Period `2001-05-06T10:00:00Z` .. `2001-05-06T11:00:00+02:00` | `(none)` | `VIOLATED` |
-| 20 | `per-1` | a Period `2001-05-06` .. `2001-05-06T10:10:10Z` | `(none)` | `VIOLATED` |
-| 21 | `(gender > 'test') is Boolean` | `gender: "male"` | `(none)` | `VIOLATED` |
+| #   | constraint                     | over                                                           | shipped    | this change |
+| --- | ------------------------------ | -------------------------------------------------------------- | ---------- | ----------- |
+| 17  | `per-1`                        | a Period `2001-05-06T13:00:00+02:00` .. `2001-05-06T12:00:00Z` | `VIOLATED` | `(none)`    |
+| 18  | `per-1`                        | a Period `2001-05-06T13:00:00+02:00` .. `2001-05-06T11:00:00Z` | `VIOLATED` | `(none)`    |
+| 19  | `per-1`                        | a Period `2001-05-06T10:00:00Z` .. `2001-05-06T11:00:00+02:00` | `(none)`   | `VIOLATED`  |
+| 20  | `per-1`                        | a Period `2001-05-06` .. `2001-05-06T10:10:10Z`                | `(none)`   | `VIOLATED`  |
+| 21  | `(gender > 'test') is Boolean` | `gender: "male"`                                               | `(none)`   | `VIOLATED`  |
 
 `per-1` is R4's own Period constraint, spelled verbatim:
 `identifier.period.all(start.hasValue().not() or end.hasValue().not() or (start <= end))`.
@@ -467,14 +467,14 @@ Does not move, measured: `per-1` over `2001-05-06T13:00:00+02:00` .. `2001-05-06
 non-temporal model value, `gender > 'test'` and `name.all(family < 'A')` (`VIOLATED` on both, by two
 different routes - a lexical `false` on the shipped tree, `{}` here - which is what "`{}` coerces
 exactly as the lexical `false` did" means and all it means). The **lexical** comparison this remedy
-replaced is still reachable at this commit between two String *literals*, so rows 17, 19 and 20 have
+replaced is still reachable at this commit between two String _literals_, so rows 17, 19 and 20 have
 a live control that reproduces the shipped answer rather than recalling it:
 `'2001-05-06T13:00:00+02:00' <= '2001-05-06T12:00:00Z'` is `VIOLATED`,
 `'2001-05-06T10:00:00Z' <= '2001-05-06T11:00:00+02:00'` is `(none)` and
 `'2001-05-06' <= '2001-05-06T10:10:10Z'` is `(none)`, on both trees.
 
 **Rows 17 and 18 remove a FALSE POSITIVE, and it is still a removal from remedy 4.**
-`2001-05-06T13:00:00+02:00` *is* `2001-05-06T11:00:00Z`, so a period ending at `12:00:00Z` is not
+`2001-05-06T13:00:00+02:00` _is_ `2001-05-06T11:00:00Z`, so a period ending at `12:00:00Z` is not
 inverted and a period ending at `11:00:00Z` is exactly zero-length: the finding that goes away was
 wrong, and this is the permitted correction, the same kind as row 5. Two earlier revisions of this
 record nevertheless said remedy 4 withdrew nothing, and it withdraws these. **Row 19 is their
@@ -675,31 +675,31 @@ determination, in both directions, and none moves the other way**: no `INVARIANT
 warning the engine reported before is withdrawn, re-severitied or relocated, because every path this
 widening answers is one that raised `UnsupportedFhirPathError` before it.
 
-| # | rule | constraint expression | over | before | this change |
-|---|---|---|---|---|---|
-| T1 | R3 | `gender is Quantity` | `gender: "male"` | `UNCHECKED` | `VIOLATED` |
-| T2 | R3 | `gender.ofType(Quantity).exists()` | `gender: "male"` | `UNCHECKED` | `VIOLATED` |
-| T3 | R3 | `gender.ofType(Quantity).empty()` | `gender: "male"` | `UNCHECKED` | `(none)` |
-| T4 | R3 | `name is String` | a Patient with one `name` | `UNCHECKED` | `VIOLATED` |
-| T5 | R3 | `name.ofType(String).empty()` | a Patient with one `name` | `UNCHECKED` | `(none)` |
-| T6 | R2 | `$this is Patient` | a Patient | `UNCHECKED` | `(none)` |
-| T7 | R2 | `$this is Observation` | a Patient | `UNCHECKED` | `VIOLATED` |
-| T8 | R1 | `deceased is boolean` | `deceasedBoolean: false` | `UNCHECKED` | `(none)` |
-| T9 | R1 | `value is Quantity` | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)` |
-| T10 | R1 | `value is CodeableConcept` | the same Observation | `UNCHECKED` | `VIOLATED` |
-| T11 | `is()` / `as()` | `gender.is(Quantity)` | `gender: "male"` | `UNCHECKED` | `VIOLATED` |
-| T12 | `is()` / `as()` | `deceased.is(boolean)` | a Patient with no `deceased[x]` | `UNCHECKED` | `VIOLATED` |
-| T13 | `is()` / `as()` | `value.as(Quantity).exists()` | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)` |
-| T14 | `matches()` | `identifier.value.matches('^SYN-[0-9]{4}$')` | an identifier `SYN-0001` | `UNCHECKED` | `(none)` |
-| T15 | `matches()` | `identifier.value.matches('^SYN-[0-9]{4}$')` | an identifier `SYN-01` | `UNCHECKED` | `VIOLATED` |
-| T16 | `matches()` | `gender.matches('^male$')` | `gender: "male"` | `UNCHECKED` | `(none)` |
-| T17 | `matches()` | `text.div.matches('.*').exists()` | an Observation with no `text` | `UNCHECKED` | `VIOLATED` |
-| T18 | R2 | `$this.is(FHIR.Patient)` | a Patient | `UNCHECKED` | `(none)` |
-| T19 | R1 | `value.ofType(FHIR.Quantity).exists()` | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)` |
-| T20 | R1 | `value.as(FHIR.CodeableConcept).exists()` | the same Observation | `UNCHECKED` | `VIOLATED` |
-| T21 | R3 | `name.ofType(System.String).exists()` | a Patient with one `name` | `UNCHECKED` | `VIOLATED` |
-| T22 | R1 | ``value.ofType(`FHIR.Quantity`).exists()`` | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)` |
-| T23 | R1 | `value is FHIR.Quantity` | the same Observation | `UNCHECKED` | `(none)` |
+| #   | rule            | constraint expression                        | over                                  | before      | this change |
+| --- | --------------- | -------------------------------------------- | ------------------------------------- | ----------- | ----------- |
+| T1  | R3              | `gender is Quantity`                         | `gender: "male"`                      | `UNCHECKED` | `VIOLATED`  |
+| T2  | R3              | `gender.ofType(Quantity).exists()`           | `gender: "male"`                      | `UNCHECKED` | `VIOLATED`  |
+| T3  | R3              | `gender.ofType(Quantity).empty()`            | `gender: "male"`                      | `UNCHECKED` | `(none)`    |
+| T4  | R3              | `name is String`                             | a Patient with one `name`             | `UNCHECKED` | `VIOLATED`  |
+| T5  | R3              | `name.ofType(String).empty()`                | a Patient with one `name`             | `UNCHECKED` | `(none)`    |
+| T6  | R2              | `$this is Patient`                           | a Patient                             | `UNCHECKED` | `(none)`    |
+| T7  | R2              | `$this is Observation`                       | a Patient                             | `UNCHECKED` | `VIOLATED`  |
+| T8  | R1              | `deceased is boolean`                        | `deceasedBoolean: false`              | `UNCHECKED` | `(none)`    |
+| T9  | R1              | `value is Quantity`                          | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)`    |
+| T10 | R1              | `value is CodeableConcept`                   | the same Observation                  | `UNCHECKED` | `VIOLATED`  |
+| T11 | `is()` / `as()` | `gender.is(Quantity)`                        | `gender: "male"`                      | `UNCHECKED` | `VIOLATED`  |
+| T12 | `is()` / `as()` | `deceased.is(boolean)`                       | a Patient with no `deceased[x]`       | `UNCHECKED` | `VIOLATED`  |
+| T13 | `is()` / `as()` | `value.as(Quantity).exists()`                | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)`    |
+| T14 | `matches()`     | `identifier.value.matches('^SYN-[0-9]{4}$')` | an identifier `SYN-0001`              | `UNCHECKED` | `(none)`    |
+| T15 | `matches()`     | `identifier.value.matches('^SYN-[0-9]{4}$')` | an identifier `SYN-01`                | `UNCHECKED` | `VIOLATED`  |
+| T16 | `matches()`     | `gender.matches('^male$')`                   | `gender: "male"`                      | `UNCHECKED` | `(none)`    |
+| T17 | `matches()`     | `text.div.matches('.*').exists()`            | an Observation with no `text`         | `UNCHECKED` | `VIOLATED`  |
+| T18 | R2              | `$this.is(FHIR.Patient)`                     | a Patient                             | `UNCHECKED` | `(none)`    |
+| T19 | R1              | `value.ofType(FHIR.Quantity).exists()`       | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)`    |
+| T20 | R1              | `value.as(FHIR.CodeableConcept).exists()`    | the same Observation                  | `UNCHECKED` | `VIOLATED`  |
+| T21 | R3              | `name.ofType(System.String).exists()`        | a Patient with one `name`             | `UNCHECKED` | `VIOLATED`  |
+| T22 | R1              | ``value.ofType(`FHIR.Quantity`).exists()``   | an Observation with a `valueQuantity` | `UNCHECKED` | `(none)`    |
+| T23 | R1              | `value is FHIR.Quantity`                     | the same Observation                  | `UNCHECKED` | `(none)`    |
 
 Does not move, measured: `gender is code` and `name is HumanName` (`UNCHECKED` on both: not reached
 through a choice element), `deceased is dateTime` over `deceasedBoolean` (`UNCHECKED` on both: two

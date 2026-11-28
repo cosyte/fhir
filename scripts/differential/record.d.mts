@@ -41,7 +41,11 @@ export interface RunRecord {
     readonly server: string;
     readonly cache: string;
     readonly digest: string;
-    readonly pinned: readonly { readonly path: string; readonly bytes: number; readonly sha256: string }[];
+    readonly pinned: readonly {
+      readonly path: string;
+      readonly bytes: number;
+      readonly sha256: string;
+    }[];
   };
   readonly corpus: {
     readonly declared: number;
@@ -65,7 +69,11 @@ export interface CorpusFacts {
   readonly floor?: number;
   readonly scope?: string;
   readonly documents?: readonly string[];
-  readonly corpora?: readonly { readonly id: string; readonly version: string; readonly licence: string }[];
+  readonly corpora?: readonly {
+    readonly id: string;
+    readonly version: string;
+    readonly licence: string;
+  }[];
 }
 
 export interface BuildRunRecordInput {

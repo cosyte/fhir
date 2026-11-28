@@ -19,7 +19,11 @@ export interface OracleIdentity {
 }
 
 export type OracleOutput =
-  | { readonly ok: true; readonly byName: Map<string, OracleIssue[]>; readonly unattributed?: number }
+  | {
+      readonly ok: true;
+      readonly byName: Map<string, OracleIssue[]>;
+      readonly unattributed?: number;
+    }
   | { readonly ok: false; readonly reason: string };
 
 export interface RunOptions {

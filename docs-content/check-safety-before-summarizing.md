@@ -78,7 +78,8 @@ person.datatypeUses; // => [{ code: "old", location: "Patient.address[0].use" }]
 person.safeToSummarize; // => true
 
 const unreadable = readSafety(
-  parseResource('{"resourceType":"Patient","identifier":[{"use":"OLD","value":"SYN-0001"}]}').resource,
+  parseResource('{"resourceType":"Patient","identifier":[{"use":"OLD","value":"SYN-0001"}]}')
+    .resource,
 );
 
 unreadable.unreadableDatatypeUses; // => ["Patient.identifier[0].use"]

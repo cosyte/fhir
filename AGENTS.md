@@ -12,8 +12,8 @@ The package itself runs on Node.js 22.0.0 and later; the development tools need 
 
 `build`, `test`, `lint`, `typecheck` and `format` run through `cosyte-process` from
 `@cosyte/process`, which owns the tool versions. `cosyte-process.config.json` keeps one
-repo-specific override: the `format` globs, which take `examples/` in and leave `scripts/` out, as
-this repository's format check always has. `pnpm lint:examples` lints the examples after a build
+repo-specific override: the `format` globs, which cover the whole tree; `.prettierignore` leaves
+out the generated API pages and the fixtures and expectation data read byte for byte. `pnpm lint:examples` lints the examples after a build
 with process's own eslint, through `scripts/process-tool.mjs`; `typescript` and `vitest` stay as
 direct devDependencies, pinned to process's versions, for the scripts and tests that import them.
 
@@ -62,13 +62,13 @@ and commit the pages with it: `pnpm check:docs-reference` fails on a stale page 
 TSDoc summary. The `version` script regenerates the pages, so a release carries its own version.
 
 CI also runs the differential against the HL7 reference validator (`pnpm corpus:fetch`, then
-`pnpm differential` and `pnpm differential:determinism`), which needs `java` and the pinned
+`pnpm conformance` and `pnpm conformance:determinism`), which needs `java` and the pinned
 `validator_cli.jar` at `VALIDATOR_CLI_JAR`.
 
 CI also fetches the FHIR R4 and R4B definition files at a pinned commit and re-derives
 `test/__data__/fhir-element-definitions.json` from them (`pnpm definitions:check`); the test suite
 holds the safety readout's element table and resource positions to that file. After a change to
-either, run `pnpm definitions:derive` (it fetches) and commit what it writes.
+either, run `pnpm generate:definitions` (it fetches) and commit what it writes.
 
 ## The testing standard
 

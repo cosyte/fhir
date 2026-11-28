@@ -353,7 +353,9 @@ export function formatSummary(summary, identityLine, terminologyLine) {
       `documented delta and never decides a false valid or a spurious error.`,
   );
   if (summary.violations.length > 0) {
-    lines.push(`differential: ${String(summary.violations.length)} invariant violation(s), see above.`);
+    lines.push(
+      `differential: ${String(summary.violations.length)} invariant violation(s), see above.`,
+    );
   }
   if (!summary.meetsFloor) {
     lines.push(

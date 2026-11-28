@@ -1,5 +1,5 @@
 {
-  "note": "Committed expectation data: a projection of the FHIR R4 and R4B StructureDefinitions named under sources. Do not hand-edit: re-derive it with `pnpm definitions:derive`, and `pnpm definitions:check` (CI) re-derives it from the pinned files and compares. The rule is the docblock of scripts/element-definitions.mjs.",
+  "note": "Committed expectation data: a projection of the FHIR R4 and R4B StructureDefinitions named under sources. Do not hand-edit: re-derive it with `pnpm generate:definitions`, and `pnpm definitions:check` (CI) re-derives it from the pinned files and compares. The rule is the docblock of scripts/element-definitions.mjs.",
   "licence": "CC0-1.0, as the FHIR specification is; see fhir-element-definitions.NOTICE.txt beside this file.",
   "sources": {
     "r4": {

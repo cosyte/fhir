@@ -18,7 +18,9 @@ const read = (payload: string): ReadResult =>
   payload.trimStart().startsWith("<") ? parseResourceXml(payload) : parseResource(payload);
 
 const fromJson = read('{"resourceType":"Observation","status":"final"}');
-const fromXml = read('<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>');
+const fromXml = read(
+  '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>',
+);
 
 readSafety(fromJson.resource).status; // => "final"
 readSafety(fromXml.resource).status; // => "final"

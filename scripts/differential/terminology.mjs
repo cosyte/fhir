@@ -230,7 +230,10 @@ export function parseTerminologyInputs(value, where = "the declared terminology 
  * run comes to be reproducible against something nobody declared.
  */
 export function resolveTerminologyInputs(inputs = TERMINOLOGY_INPUTS, options = {}) {
-  const declared = parseTerminologyInputs(inputs, options.where ?? "the declared terminology inputs");
+  const declared = parseTerminologyInputs(
+    inputs,
+    options.where ?? "the declared terminology inputs",
+  );
   const repoRoot = options.repoRoot ?? REPO_ROOT;
   const read = options.read ?? readFileSync;
   const pinned = declared.pinned.map((entry) => {
@@ -305,7 +308,8 @@ function networkAnswerable(value) {
 export function auditTerminologyArgv(argv, resolved = TERMINOLOGY_INPUTS, options = {}) {
   const values = (option) => {
     const found = [];
-    for (let i = 0; i < argv.length - 1; i += 1) if (argv[i] === option) found.push(String(argv[i + 1]));
+    for (let i = 0; i < argv.length - 1; i += 1)
+      if (argv[i] === option) found.push(String(argv[i + 1]));
     return found;
   };
   const servers = values(TX_SERVER_OPTION);

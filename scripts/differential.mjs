@@ -91,7 +91,7 @@
  * record. Excluded documents are printed with the recorded reason for their exclusion and are never
  * counted. The run closes with a RUN RECORD: a digest over a structure that is a pure function of
  * the run's inputs, carrying no wall-clock time, no staging path and no ordinal, which is what
- * `pnpm differential:determinism` compares across two comparisons.
+ * `pnpm conformance:determinism` compares across two comparisons.
  *
  * **THE EXIT IS `process.exitCode`, NEVER `process.exit()`, AND THAT IS NOT A STYLE CHOICE.** Under
  * CI this process's stdout is a PIPE, so writes to it are asynchronous and buffered, and
@@ -112,7 +112,12 @@ import {
   formatRecord,
   formatSummary,
 } from "./differential/compare.mjs";
-import { CorpusError, exclusions, loadDeclaration, provenanceLine } from "./differential/corpus.mjs";
+import {
+  CorpusError,
+  exclusions,
+  loadDeclaration,
+  provenanceLine,
+} from "./differential/corpus.mjs";
 import { ourFindings } from "./differential/findings.mjs";
 import {
   formatOracleIdentity,
@@ -235,7 +240,10 @@ function main() {
   let usCoreShortfall = null;
   if (usCore !== undefined) {
     console.log("");
-    for (const line of formatUsCoreDocuments(records, usCore.documents.map((d) => d.id))) {
+    for (const line of formatUsCoreDocuments(
+      records,
+      usCore.documents.map((d) => d.id),
+    )) {
       console.log(line);
     }
     for (const line of formatSliceUnchecked(usCore.documents)) console.log(line);

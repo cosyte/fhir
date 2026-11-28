@@ -161,9 +161,7 @@ function main() {
       for (const line of formatRunRecord(outcome.runRecord)) console.log(`  ${line}`);
     } catch (err) {
       if (err instanceof TerminologyError) {
-        refuse(
-          `comparison ${String(pass)} of 2 compared no document: ${err.message}`,
-        );
+        refuse(`comparison ${String(pass)} of 2 compared no document: ${err.message}`);
         return;
       }
       refuse(

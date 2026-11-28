@@ -13,7 +13,7 @@
  * compare, record) is exercised here against an oracle that is a function in this file.
  *
  * WHAT IS DELIBERATELY NOT ASSERTED HERE. Nothing below claims the REAL oracle answers the same way
- * twice. That is `pnpm differential:determinism`, which needs a JVM and the pinned jar and is graded
+ * twice. That is `pnpm conformance:determinism`, which needs a JVM and the pinned jar and is graded
  * in the differential CI job. What IS asserted is that the harness cannot ask the oracle a
  * terminology question a network could answer, refuses rather than substituting a source it cannot
  * honour, records nothing that varies between two runs of the same inputs, and never reports a skip
@@ -554,7 +554,7 @@ describe("determinism is demonstrated, or it is NOT demonstrated; there is no th
 });
 
 /* ────────────────────────────────────────────────────────────────────────────────────────────────
- * The check is wired where it is graded: `pnpm differential:determinism`, in the differential job.
+ * The check is wired where it is graded: `pnpm conformance:determinism`, in the differential job.
  * ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
 describe("the determinism check is wired where it is graded", () => {
@@ -563,8 +563,8 @@ describe("the determinism check is wired where it is graded", () => {
   };
   const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
 
-  it("is invoked as `pnpm differential:determinism`", () => {
-    expect(manifest.scripts["differential:determinism"]).toBe(
+  it("is invoked as `pnpm conformance:determinism`", () => {
+    expect(manifest.scripts["conformance:determinism"]).toBe(
       "node scripts/differential-determinism.mjs",
     );
   });

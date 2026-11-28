@@ -59,7 +59,8 @@ export function ourFindings(text, options = {}) {
       if (profile === undefined) {
         return {
           ok: false,
-          reason: "a declared profile could not be loaded, so the document is not validated with fewer profiles than it declares",
+          reason:
+            "a declared profile could not be loaded, so the document is not validated with fewer profiles than it declares",
         };
       }
       profiles.push(profile);
@@ -80,7 +81,9 @@ export function ourFindings(text, options = {}) {
   }
   try {
     const result =
-      profiles === undefined ? validateResource(resource) : validateResource(resource, { profiles });
+      profiles === undefined
+        ? validateResource(resource)
+        : validateResource(resource, { profiles });
     return {
       ok: true,
       issues: result.issues.map((i) => ({

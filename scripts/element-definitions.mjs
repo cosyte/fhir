@@ -4,7 +4,7 @@
  * definitions say about the elements the safety readout reads.
  *
  *   pnpm definitions:check            fetch the pinned definitions, derive, compare (CI)
- *   pnpm definitions:derive           fetch the pinned definitions, derive, write the file
+ *   pnpm generate:definitions           fetch the pinned definitions, derive, write the file
  *
  * Either form takes `--dir <directory>` to read the four definition files from a directory instead
  * of fetching them. A file is read only when its SHA-256 matches the one pinned below, fetched or
@@ -129,9 +129,7 @@ async function input(release, name, dir) {
       : readFileSync(path.join(dir, `${release}-${name}`));
   const digest = sha256(bytes);
   if (digest !== source.sha256) {
-    throw new Error(
-      `${release} ${name}: digest ${digest}, pinned ${source.sha256}. Not read.`,
-    );
+    throw new Error(`${release} ${name}: digest ${digest}, pinned ${source.sha256}. Not read.`);
   }
   return bytes.toString("utf8");
 }
@@ -199,10 +197,7 @@ function isPrimitiveCode(code) {
 
 /** The projection of one release's two bundles. */
 function project(resourcesXml, typesXml) {
-  const definitions = [
-    ...structureDefinitions(resourcesXml),
-    ...structureDefinitions(typesXml),
-  ];
+  const definitions = [...structureDefinitions(resourcesXml), ...structureDefinitions(typesXml)];
   const byType = new Map();
   const alias = new Map();
   for (const sd of definitions) {
@@ -269,7 +264,10 @@ function project(resourcesXml, typesXml) {
       } else if (name.endsWith("[x]")) {
         const stem = name.slice(0, -3);
         for (const code of element.types) {
-          add(stem + code[0].toUpperCase() + code.slice(1), target(code, element.path, sd.elements));
+          add(
+            stem + code[0].toUpperCase() + code.slice(1),
+            target(code, element.path, sd.elements),
+          );
         }
       } else {
         for (const code of element.types) add(name, target(code, element.path, sd.elements));
@@ -297,7 +295,7 @@ async function derive(dir) {
   const projection = {
     note:
       "Committed expectation data: a projection of the FHIR R4 and R4B StructureDefinitions named " +
-      "under sources. Do not hand-edit: re-derive it with `pnpm definitions:derive`, and " +
+      "under sources. Do not hand-edit: re-derive it with `pnpm generate:definitions`, and " +
       "`pnpm definitions:check` (CI) re-derives it from the pinned files and compares. The rule is " +
       "the docblock of scripts/element-definitions.mjs.",
     licence:
@@ -349,7 +347,7 @@ async function main() {
   if (committed !== text) {
     process.stderr.write(
       `${path.relative(ROOT, OUT)} does not match the projection of the pinned definitions. ` +
-        "Re-derive it with `pnpm definitions:derive` and read the diff.\n",
+        "Re-derive it with `pnpm generate:definitions` and read the diff.\n",
     );
     process.exitCode = 1;
     return;
