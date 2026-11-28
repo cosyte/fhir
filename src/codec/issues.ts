@@ -376,6 +376,12 @@ export const FATAL_CODES = {
    * nesting must never crash/hang/OOM, always a typed error or a bounded rejection).
    */
   MAX_DEPTH_EXCEEDED: "MAX_DEPTH_EXCEEDED",
+  /**
+   * The options handed to `parseResource` or `parseResourceXml` cannot be used: a limit that is not
+   * a whole number of at least 1, or one above the reader's default, since a limit only tightens.
+   * Thrown before any input is read.
+   */
+  INVALID_OPTIONS: "INVALID_OPTIONS",
 } as const;
 
 /** Discriminant union of every {@link FATAL_CODES} value. */
@@ -399,7 +405,11 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * ```
  */
 export class FhirCodecError extends Error {
-  public readonly code: FatalCode;
+  /**
+   * The reason: a {@link FATAL_CODES} value, or, in strict mode, the {@link ISSUE_CODES} value of
+   * the first warning the read reported.
+   */
+  public readonly code: FatalCode | IssueCode;
   /** FHIRPath location of the failure, when it has one (misalignment). */
   public readonly expression: string | undefined;
   /**
@@ -410,13 +420,13 @@ export class FhirCodecError extends Error {
   public readonly offset: number | undefined;
 
   /**
-   * @param code - The fatal reason.
+   * @param code - The fatal reason, or in strict mode the first warning's code.
    * @param message - A PHI-safe description, must not embed any input value.
    * @param location - Either a FHIRPath `expression` or a string-index `offset`.
    * @internal
    */
   public constructor(
-    code: FatalCode,
+    code: FatalCode | IssueCode,
     message: string,
     location: { expression?: string; offset?: number } = {},
   ) {

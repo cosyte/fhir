@@ -101,7 +101,8 @@ import {
   type FhirPrimitive,
   type FhirProperty,
 } from "../model/node.js";
-import { readRawXml, type XmlElement, type XmlNode } from "./raw-xml.js";
+import { readRawXmlWithin, type XmlElement, type XmlNode } from "./raw-xml.js";
+import { enforceStrict, resolveMaxDepth, type ParseOptions } from "../codec/options.js";
 
 /** The FHIR XML namespace; the default namespace of every FHIR resource element. */
 export const FHIR_XML_NAMESPACE = "http://hl7.org/fhir";
@@ -872,7 +873,11 @@ function buildElement(
  * parseResource} returns. Throws {@link ./issues.js FhirXmlError} on malformed XML or a refused
  * DTD/entity (XXE / billion-laughs safe).
  *
- * @param input - XML text, or an {@link XmlElement} tree from {@link readRawXml}.
+ * @param input - XML text, or an {@link XmlElement} tree from `readRawXml`.
+ * @param options - Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
+ *   applies to text input, since a tree is already read.
+ * @throws {FhirCodecError} `INVALID_OPTIONS` when a limit is not a whole number from 1 to the
+ *   reader's default, and, in strict mode, the first warning's code.
  * @example
  * ```ts
  * import { parseResourceXml, serializeResource } from "@cosyte/fhir";
@@ -883,8 +888,12 @@ function buildElement(
  * // XML carried `active` as attribute text, so it re-emits as a JSON string rather than `true`.
  * ```
  */
-export function parseResourceXml(input: string | XmlElement): ReadResult {
-  const root = typeof input === "string" ? readRawXml(input) : input;
+export function parseResourceXml(
+  input: string | XmlElement,
+  options: ParseOptions = {},
+): ReadResult {
+  const maxDepth = resolveMaxDepth(options);
+  const root = typeof input === "string" ? readRawXmlWithin(input, maxDepth) : input;
   const issues: FhirIssue[] = [];
   // The root has no parent to take a vocabulary from: it *establishes* the document's, so it is
   // always modeled by its local name and is foreign only when that vocabulary is not FHIR's.
@@ -904,5 +913,6 @@ export function parseResourceXml(input: string | XmlElement): ReadResult {
   // whose re-read says nothing. This adds no read: it records, on the model, a position the reader
   // was already reporting, and it records the marker only, never the namespace.
   const resource = rootVocabularyIsForeign(resolved) ? markForeignRoot(read) : read;
+  enforceStrict(options, issues);
   return { resource, issues };
 }
