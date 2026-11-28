@@ -426,7 +426,7 @@ export function readRawXmlWithin(src: string, maxDepth: number): XmlElement {
 
 /**
  * {@link readRawXml}, also handing back the code point each numeric character reference the parse
- * decoded denotes: one entry per reference, in document order, where the reference is recognised
+ * decoded denotes: one entry per reference, in document order, where the reference is recognized
  * (text and attribute values; never a comment or a processing instruction). The tree is the one
  * {@link readRawXml} returns for the same text, and it throws what {@link readRawXml} throws.
  *

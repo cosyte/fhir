@@ -76,8 +76,8 @@ export class FhirInteger64 {
  * and the 64-bit range. Throws a `TypeError`/`RangeError` on anything else.
  *
  * @param raw - The exact integer literal, e.g. `"9223372036854775807"`, `"-42"`.
- * @throws TypeError when `raw` is not a signed-integer literal.
- * @throws RangeError when `raw` is outside the signed 64-bit range.
+ * @throws {TypeError} when `raw` is not a signed-integer literal.
+ * @throws {RangeError} when `raw` is outside the signed 64-bit range.
  * @example
  * ```ts
  * import { integer64 } from "@cosyte/fhir";

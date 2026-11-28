@@ -63,7 +63,7 @@ import type { ElementDefinition, ElementType } from "./structure-definition.js";
 
 // Stryker disable all: module-level constants, evaluated once when the module loads, which the
 // mutation runner does not reload per mutant; test/slicing-type-profile.test.ts pins each one by
-// behaviour (every discriminator kind, each pattern's anchors and classes).
+// behavior (every discriminator kind, each pattern's anchors and classes).
 /** The discriminator kinds this module can evaluate (`profile` is an R4 kind it does not, yet). */
 const SUPPORTED_DISCRIMINATORS: ReadonlySet<string> = new Set([
   "value",
@@ -238,7 +238,7 @@ export function resolveSlices(
       // Scoped to the `exists` discriminator on purpose. An unsatisfiable descendant does not make
       // the slice unmatchable in general: membership is decided by the discriminators, and an
       // occurrence may be assigned to a slice it then violates. Only a contradiction AT a
-      // discriminator path makes membership itself undecidable in the instance's favour.
+      // discriminator path makes membership itself undecidable in the instance's favor.
       //
       // Scoped to the slice's OWN descendants (`sliceName === undefined`) as well, which is not
       // cosmetic. This walk sweeps every element under the slice's id prefix, and a RE-SLICE of a
@@ -290,7 +290,7 @@ function discriminatorHolds(
     // A contradiction is answered `no`, never `unevaluable`. `unevaluable` reports the whole slicing
     // `unchecked`, which returns before the unmatched-occurrence and slice-cardinality arms and so
     // would retire every finding this case exists to draw. It is not a guess either: no instance has
-    // a path both present and absent. `no` is not purely additive against the previous behaviour
+    // a path both present and absent. `no` is not purely additive against the previous behavior
     // though: an occurrence no longer admitted stops counting toward the slice, and stops shadowing
     // later slices in the match loop, so a finding that existed only because of the wrongful
     // admission goes. That is pinned rather than claimed away, in

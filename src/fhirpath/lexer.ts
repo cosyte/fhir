@@ -5,11 +5,11 @@
  * expression language. Evaluating them needs a real lexer → parser → evaluator; this module is the
  * first stage, turning an expression string into a flat token stream. It is deliberately a **bounded
  * subset** (no runtime dependency, no full third-party engine):
- * it recognises the token classes the R4 / US Core invariant set uses, path identifiers, string /
+ * it recognizes the token classes the R4 / US Core invariant set uses, path identifiers, string /
  * number / boolean literals, environment variables (`%resource`), special variables (`$this`), and the
- * operator/punctuation symbols, and **refuses anything it does not recognise** by throwing
+ * operator/punctuation symbols, and **refuses anything it does not recognize** by throwing
  * {@link ./errors.js UnsupportedFhirPathError}, so a construct outside the subset can never be
- * silently mis-tokenised into a wrong parse (the fail-safe: unevaluable → *unchecked*,
+ * silently mis-tokenized into a wrong parse (the fail-safe: unevaluable → *unchecked*,
  * never a false pass).
  *
  * @packageDocumentation
@@ -36,7 +36,7 @@ export interface Token {
 /** Multi-character operator symbols, longest first so `!=` beats `!`, `<=` beats `<`. */
 const MULTI_SYMBOLS: readonly string[] = ["!=", "!~", "<=", ">="];
 
-/** Single-character punctuation / operator symbols the subset recognises. */
+/** Single-character punctuation / operator symbols the subset recognizes. */
 const SINGLE_SYMBOLS: ReadonlySet<string> = new Set([
   ".",
   "(",
@@ -144,11 +144,11 @@ function readNumber(input: string, start: number): { value: string; next: number
 }
 
 /**
- * Tokenise a FHIRPath expression into a flat {@link Token} stream.
+ * Tokenize a FHIRPath expression into a flat {@link Token} stream.
  *
  * @param input - The FHIRPath expression source.
  * @returns The tokens, in order (no end-of-input sentinel, the parser tracks its own position).
- * @throws UnsupportedFhirPathError on any character the bounded subset does not recognise, so an
+ * @throws {UnsupportedFhirPathError} on any character the bounded subset does not recognize, so an
  *   out-of-subset construct fails loudly rather than mis-lexing into a wrong parse.
  * @example
  * ```ts

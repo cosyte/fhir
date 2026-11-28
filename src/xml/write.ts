@@ -140,7 +140,7 @@ function attributeValue(text: string, path: string, sink: RefusalSink): string {
  * (`&#xD83D;&#xDE00;`) decode to the same well-formed pair as `&#x1F600;`, and a question asked of the
  * decoded text reads one `Char` there. Each of those two references refers to an unpaired surrogate,
  * and each is refused. A comment or a processing instruction is not decoded by the parse and does
- * not reach this, which is right: a reference is not recognised inside either.
+ * not reach this, which is right: a reference is not recognized inside either.
  *
  * @param references - The code point of every numeric character reference the parse decoded.
  */
@@ -613,8 +613,8 @@ function writeElement(
  *   elements re-read as a list, which is a repeating element the sender never wrote. See
  *   `assertNoShadowedProperty` for the window and for the two positions it leaves.
  * @throws {FhirSerializeError} With `UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
- *   element wrote is not a string -- the one `resourceTypeOf` reads, since it is a `find`. FHIR XML
- *   has no `resourceType` element -- the type IS the tag -- so this writer skips that property at
+ *   element wrote is not a string: the one `resourceTypeOf` reads, since it is a `find`. FHIR XML
+ *   has no `resourceType` element (the type IS the tag) so this writer skips that property at
  *   every element, and with no string to name the tag the root fell back to `Resource`:
  *   `{"resourceType":{"modifierExtension":[{"url":"http://example.org/x"}]},"status":"final"}` came
  *   back as `<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>`, moving

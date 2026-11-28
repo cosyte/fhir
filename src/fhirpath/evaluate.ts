@@ -238,7 +238,7 @@ function navigate(focus: FpColl, name: string): FpItem[] {
  * and datatypes alike, are UpperCamelCase. So an upper-case first letter at the head of a path is a
  * type qualifier and nothing else.
  *
- * Recognising it is not the same as resolving it: {@link resolveTypeQualifier} decides that, and
+ * Recognizing it is not the same as resolving it: {@link resolveTypeQualifier} decides that, and
  * refuses wherever the match cannot be checked.
  *
  * Scoped to the head of a path on purpose. `ofType(Boolean)` and `x is System.String` never reach
@@ -584,7 +584,7 @@ function equals(left: FpColl, right: FpColl): FpColl {
   return [{ t: "bool", value: equal }];
 }
 
-/** The normalised System type name of an item, or `undefined` when the model cannot determine it. */
+/** The normalized System type name of an item, or `undefined` when the model cannot determine it. */
 function systemTypeOf(item: FpItem): string | undefined {
   if (item.t === "bool") return "Boolean";
   if (item.t === "str") return "String";
@@ -1015,14 +1015,8 @@ function logic(op: string, a: Trit, b: Trit): Trit {
  * @param focus - The current focus collection the expression navigates from (and that `$this` names).
  * @param ctx - The ambient context (`%resource`, `%context`).
  * @returns The result collection.
- * @throws UnsupportedFhirPathError on any construct outside the bounded subset.
- * @example
- * ```ts
- * import { convertToBoolean, evaluate, parseFhirPath } from "@cosyte/fhir";
- * const ast = parseFhirPath("status = 'final'");
- * // evaluate is low-level; callers usually reach it via evaluateInvariant.
- * void [ast, evaluate, convertToBoolean];
- * ```
+ * @throws {UnsupportedFhirPathError} on any construct outside the bounded subset.
+ * @internal
  */
 export function evaluate(expr: Expr, focus: FpColl, ctx: EvalCtx): FpColl {
   switch (expr.kind) {
@@ -1098,12 +1092,7 @@ export function evaluate(expr: Expr, focus: FpColl, ctx: EvalCtx): FpColl {
  *
  * @param node - The node an invariant is anchored to.
  * @returns A one-item collection wrapping it.
- * @example
- * ```ts
- * import { focusCollection, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation"}');
- * focusCollection(resource); // [{ t: "node", node: resource }]
- * ```
+ * @internal
  */
 export function focusCollection(node: FhirComplex): FpColl {
   return [{ t: "node", node }];

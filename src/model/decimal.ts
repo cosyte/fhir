@@ -248,7 +248,7 @@ export function wouldLosePrecisionAsDouble(raw: string): boolean {
  * and accepting arbitrary text here would defeat the whole point of the type.
  *
  * @param raw - The exact decimal literal, e.g. `"0.010"`, `"-3.14"`, `"1e3"`, `"42"`.
- * @throws TypeError when `raw` is not a valid JSON number.
+ * @throws {TypeError} when `raw` is not a valid JSON number.
  * @example
  * ```ts
  * import { decimal } from "@cosyte/fhir";
@@ -268,7 +268,7 @@ export function decimal(raw: string): FhirDecimal {
  *
  * A schema-free reader cannot always hand a magnitude over as a `FhirDecimal`: FHIR XML carries every
  * primitive as the text of its `value` attribute, so a magnitude arrives as a string and has to be
- * recognised rather than assumed. The recognition is the R4 `decimal` lexical space and nothing
+ * recognized rather than assumed. The recognition is the R4 `decimal` lexical space and nothing
  * wider, and the text is carried through unchanged, so precision survives exactly as it does on the
  * JSON path.
  *

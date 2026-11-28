@@ -223,7 +223,7 @@ function extensionsOf(node: FhirNode): readonly FhirNode[] {
  * DataAbsentReason `url`.
  *
  * The `url` is read across every member a repeated name left, because recognition is additive: a
- * marker recognised through a duplicate name adds a disclosure a caller can act on, and one missed
+ * marker recognized through a duplicate name adds a disclosure a caller can act on, and one missed
  * behind a duplicate name is the silence this channel exists to end. A document that repeats a
  * property name already draws its own error, so this can never be the finding that first turns a
  * conformant document non-conformant.
@@ -358,7 +358,7 @@ function walkMembers(properties: readonly FhirProperty[], trail: Trail, out: Mut
  * Collect every declared absence a resource carries, in one walk.
  *
  * The three lists are built together so they cannot come to cover different parts of a document:
- * whatever a node has to be for a marker to be recognised on it, it is the same node whose reason is
+ * whatever a node has to be for a marker to be recognized on it, it is the same node whose reason is
  * read and the same node whose value is compared against it.
  *
  * A **conflicting** marker appears on `conflicting` **and**, when its reason is readable, on

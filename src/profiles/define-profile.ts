@@ -222,7 +222,7 @@ function toElementDefinition(spec: ProfileElementSpec): ElementDefinition {
  *
  * @param spec - The ergonomic profile spec.
  * @returns The modeled {@link StructureDefinition}.
- * @throws InvalidProfileError when the spec is malformed (missing `url`/`type`/element `path`, a bad
+ * @throws {InvalidProfileError} when the spec is malformed (missing `url`/`type`/element `path`, a bad
  *   cardinality, or a `max` below `min`).
  * @example
  * ```ts

@@ -77,7 +77,7 @@ export const SAFETY_SCALAR_ELEMENTS: ReadonlySet<string> = new Set([
  * `status` is a `code` primitive and `doNotPerform` a `boolean`, so neither carries a `Coding`.
  * `clinicalStatus` / `verificationStatus` are `CodeableConcept` on AllergyIntolerance and Condition,
  * and `code` is `CodeableConcept` on every type that defines it here (AllergyIntolerance, Condition,
- * Observation, DiagnosticReport -- count them off the set, never off this sentence). Unlike the
+ * Observation, DiagnosticReport: count them off the set, never off this sentence). Unlike the
  * element names themselves, this needs no further scoping to stay false-positive-free: `Coding` is a
  * datatype, and its `system` and `code` are `0..1` in every resource that uses it.
  *
@@ -190,12 +190,7 @@ export interface Coded {
  *
  * @param node - Any model node, or `undefined`.
  * @returns The string value, or `undefined`.
- * @example
- * ```ts
- * import { getProperty, parseResource, primitiveString } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":"final"}');
- * primitiveString(getProperty(resource, "status")); // "final"
- * ```
+ * @internal
  */
 export function primitiveString(node: FhirNode | undefined): string | undefined {
   if (node !== undefined && isPrimitive(node) && typeof node.value === "string") return node.value;
@@ -216,7 +211,7 @@ export function primitiveString(node: FhirNode | undefined): string | undefined 
  * `MedicationRequest.doNotPerform` across this package's own XML round trip, so an instruction *not*
  * to give a medication read as absent under an empty issue list.
  *
- * **The text recognised is exactly `true` and `false`**, the whole of the R4 `boolean` lexical space
+ * **The text recognized is exactly `true` and `false`**, the whole of the R4 `boolean` lexical space
  * (`datatypes.html`) and nothing beside it. `"TRUE"`, `"1"`, `"yes"` and `" true"` read as no
  * boolean, because coercing them would author a value the sender did not spell, and `"1"` / `"Y"`
  * arrive on the wire meaning both a boolean's `true` and, elsewhere, its opposite. **That refusal is
@@ -257,12 +252,7 @@ function booleanOf(value: PrimitiveValue): boolean | undefined {
  *
  * @param node - Any model node, or `undefined`.
  * @returns The boolean value, or `undefined`.
- * @example
- * ```ts
- * import { getProperty, parseResource, primitiveBoolean } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"MedicationRequest","doNotPerform":true}');
- * primitiveBoolean(getProperty(resource, "doNotPerform")); // true
- * ```
+ * @internal
  */
 export function primitiveBoolean(node: FhirNode | undefined): boolean | undefined {
   if (node !== undefined && isPrimitive(node) && typeof node.value === "boolean") return node.value;
@@ -311,7 +301,7 @@ export function primitiveStrings(node: FhirNode | undefined): readonly string[] 
  * {@link primitiveStrings}, and **the safety read**: unlike {@link primitiveBoolean} it takes the
  * boolean off either wire format's model, a JS `boolean` from the JSON codec or the lexical `true` /
  * `false` the schema-free XML reader keeps as text ({@link booleanOf} states what text is
- * deliberately *not* recognised, and why the two reads differ).
+ * deliberately *not* recognized, and why the two reads differ).
  *
  * @param node - Any model node, or `undefined`.
  * @returns The boolean values, in document order.
@@ -602,7 +592,7 @@ export function codingsOf(node: FhirNode | undefined): Coded[] {
  *
  * Every other coding read in the library stays on {@link codingsOf} and behaves exactly as it did
  * before this rule existed. That under-reads a wrapper nothing reports, which is the safe direction
- * and the pre-existing behaviour; widening it means widening the report first, in the same change.
+ * and the pre-existing behavior; widening it means widening the report first, in the same change.
  *
  * @param node - A `CodeableConcept` node, a list of them, or `undefined`.
  * @returns The `(system, code)` pairs, in document order.
@@ -852,12 +842,7 @@ export function safetyCodeOf(
  * @param resource - The resource (or complex) to inspect.
  * @param base - The choice base name (e.g. `"value"`, `"abatement"`).
  * @returns `true` when any `<base><Type>` variant property is present.
- * @example
- * ```ts
- * import { choicePresent, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","valueQuantity":{"value":1}}');
- * choicePresent(resource, "value"); // true
- * ```
+ * @internal
  */
 export function choicePresent(resource: FhirComplex, base: string): boolean {
   return resource.properties.some((property) => {
@@ -944,7 +929,7 @@ function holdsString(node: FhirNode, value: string): boolean {
 }
 
 /**
- * The whitespace R4's own `code` regex recognises, and nothing else: space, tab, line feed and
+ * The whitespace R4's own `code` regex recognizes, and nothing else: space, tab, line feed and
  * carriage return. `code` is spelled `[^\s]+(\s[^\s]+)*` (datatypes.html), where `\s` is XML
  * Schema's four-character class, so a value with any of these at either end is **outside the
  * datatype's lexical space** before it is anything else.
@@ -1110,12 +1095,7 @@ export function isRetracted(resource: FhirComplex): boolean {
  *
  * @param resource - The resource model.
  * @returns The `resourceType` string, or `undefined`.
- * @example
- * ```ts
- * import { parseResource } from "@cosyte/fhir";
- * import { typeOf } from "@cosyte/fhir";
- * typeOf(parseResource('{"resourceType":"Patient"}').resource); // "Patient"
- * ```
+ * @internal
  */
 export function typeOf(resource: FhirComplex): string | undefined {
   return resourceType(resource);
