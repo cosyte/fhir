@@ -30,7 +30,14 @@ jobs:
   weekly:
     uses: cosyte/.github/.github/workflows/weekly-mutation.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # workflows-2026-11-10-398cd4ded647
     with:
-      mutate-cmd: "pnpm mutate:full"
+      # Each process of the run may hold at most 3 GiB of data (`ulimit -d`, in KiB). A mutant of
+      # the JSON reader's tape growth (`src/codec/raw-json.ts`, `#emit` and `#grow`) makes a tape
+      # grow on every token, and the typed arrays it allocates sit outside the V8 heap, so no heap
+      # limit stops them: one Vitest worker reached 13 GB in six seconds, and on a 16 GB runner the
+      # shard holding that file lost the runner, every run. Under the limit the allocation throws a
+      # RangeError, the test fails, and the mutant is killed. The largest worker of a clean run
+      # holds about 1.5 GB.
+      mutate-cmd: "ulimit -d 3145728 && pnpm mutate:full"
       # About 27,000 lines of source in 60 files; the safety readout's status table alone is 2,700.
       # A file is in exactly one shard, by the hash of its path, and the run takes the most shards
       # the shared job allows.
