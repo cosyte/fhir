@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.19
+
+### Patch Changes
+
+- f1a116c: Doc comments use US spelling, name the error class in every `@throws` tag (`@throws {FhirProfileError}`), and no longer use a double hyphen as a pause. Six internal functions lost examples that imported them from `@cosyte/fhir`, which does not export them. No code, type, or behavior changes.
+- 12fb88a: Source comments that cited internal planning records now say what the code does instead. No code, type, or behavior changes.
+- 9fd8ca9: `parseResource` and `parseResourceXml` take `options` as a second argument: `strict: true` throws `FhirCodecError` at the first warning the read reports, with that warning's code and location, and `limits.maxDepth` lowers the depth bound below its default of 256 (`DEFAULT_MAX_DEPTH`).
+
+  A limit only tightens: a `maxDepth` that is not a whole number from 1 to 256 is refused with the new fatal code `INVALID_OPTIONS` before any input is read. An `information` issue, such as `DECIMAL_PRECISION_AT_RISK`, is not a warning and is still returned in strict mode. With no options, both readers behave as before. `ParseOptions` and `ParseLimits` are exported as types.
+
+  What a caller must change: `FhirCodecError.code` is now `FatalCode | IssueCode`, since a strict read throws with a warning's code, and `FATAL_CODES` gains `INVALID_OPTIONS`. Code that switches exhaustively over `FhirCodecError.code` or `FatalCode` must handle the added values.
+
 ## 0.1.18
 
 ### Patch Changes
