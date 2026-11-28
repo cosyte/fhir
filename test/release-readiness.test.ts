@@ -46,6 +46,9 @@
  *     instruction itself. The observable names the break; that paragraph names the caller's action.
  *     A break declared `patch` without it is refused exactly as before, and at 1.0 or above a break
  *     at `patch` is refused whatever the changeset says.
+ *   - BELOW 1.0 NEW CAPABILITY SHIPS AS A PATCH TOO, and needs nothing from a caller: a new export,
+ *     option or published code asks no caller to change anything, so its changeset carries no
+ *     `What a caller must change:` paragraph. At 1.0 or above it is a `minor` again.
  *
  * THE TWO CHANNELS a level can be established through, and the refusal when neither speaks:
  *
@@ -588,6 +591,13 @@ function releaseReadiness(options: ReadinessOptions): ReadinessReport {
     }
 
     const classification = verdict.ok;
+    // New capability declared `patch` below 1.0 sits under the rule's `minor` by the same decision,
+    // and needs no caller statement, since it asks nothing of a caller.
+    const patchCapability =
+      !classification.breakCandidate &&
+      classification.level === "minor" &&
+      changeset.declared === "patch" &&
+      belowOne(options.currentVersion);
     // A break declared `patch` below 1.0 with its caller statement is the one place the declared
     // level may sit under the rule's: the maintainers' decision puts every release below 1.0 at a
     // patch, and the statement is what carries the signal the version number does not.
@@ -604,7 +614,7 @@ function releaseReadiness(options: ReadinessOptions): ReadinessReport {
         }
       }
     }
-    if (!patchBreakStated && changeset.declared !== classification.level) {
+    if (!patchBreakStated && !patchCapability && changeset.declared !== classification.level) {
       problems.push(
         `.changeset/${changeset.file} declares \`${changeset.declared}\` and the classification rule yields \`${classification.level}\`: ${classification.reason}.`,
       );
@@ -978,9 +988,26 @@ describe("a break candidate is named and may not sit at patch", () => {
     expect(report.exitCode).toBe(0);
   });
 
-  it("reports the level the rule yields when a declaration disagrees with it", () => {
+  it("ships new capability declared `patch` below 1.0, and asks nothing of a caller for it", () => {
     const report = releaseReadiness({
-      ...CONTROL_OPTIONS,
+      currentVersion: "0.1.18",
+      targetVersion: "0.1.19",
+      register: EMPTY_REGISTER,
+      changesetDir: fixtureDir({ "adds-something.md": changeset("patch", CAPABILITY_PROSE) }),
+    });
+    expect(CAPABILITY_PROSE).not.toMatch(/what a caller must/i);
+    expect(report.problems).toEqual([]);
+    expect(report.breakCandidates).toEqual([]);
+    expect(report.derivedVersion).toBe("0.1.19");
+    expect(report.exitCode).toBe(0);
+  });
+
+  it("reports the level the rule yields when a declaration disagrees with it", () => {
+    // At 1.0 or above, new capability is a `minor` again, so `patch` disagrees with the rule.
+    const report = releaseReadiness({
+      currentVersion: "1.0.0",
+      targetVersion: "1.0.1",
+      register: EMPTY_REGISTER,
       changesetDir: fixtureDir({ "adds-something.md": changeset("patch", CAPABILITY_PROSE) }),
     });
     expect(report.exitCode).toBe(1);
