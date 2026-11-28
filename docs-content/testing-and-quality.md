@@ -105,14 +105,12 @@ How the floors and the runs are kept, for a change to the repository:
   after `pnpm test:coverage`, also requires every changed line coverage counts to have run, and
   fails a floor lowered or removed. To raise a floor, run `pnpm quality:raise` after a full mutation
   run and open a pull request.
-- On a pull request, mutation tests only the mutants whose lines touch a changed line: with
-  `MUTATE_CHANGED_LINES_BASE` set, or on a pull request in GitHub Actions, the `changed-lines`
-  ignorer in `scripts/stryker-changed-lines.mjs` ignores every other mutant of the changed files.
-  Locally, run `MUTATE_CHANGED_LINES_BASE=origin/main pnpm mutate changed --base origin/main`, then
-  `pnpm quality:mutation --base origin/main`.
+- On a pull request, mutation tests only the mutants whose lines touch a changed line: the
+  `changed-lines` ignorer in `scripts/stryker-changed-lines.mjs` ignores every other mutant of the
+  changed files. The commands to run it locally are in the gate in `AGENTS.md`.
 - Mutation runs the suite of `vitest.mutation.config.ts`, which leaves out the tests of the
   repository's own tooling. StrykerJS rewrites `src/` before that suite runs, so a test that reads
-  `src/` as text skips itself there through `SOURCE_IS_INSTRUMENTED` in `test/_runtime.ts`, and
+  `src/` as text skips itself there, through a flag in `test/_runtime.ts`, and
   `test/mutation-suite.test.ts` fails on one that does not.
 - Every property takes its count and seed from `propertyRun` in `test/_property-run.ts`, or from
   `assertProperty` in `@cosyte/test-utils`, and `test/property-depth.test.ts` fails on one that does
