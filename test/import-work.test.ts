@@ -196,11 +196,12 @@ describe.skipIf(SOURCE_IS_INSTRUMENTED)("what importing the package builds", () 
  * compiled whole, and then builds every object and array in it. A table inside a function is only
  * scanned until the function first runs. The tables below are exported, so a caller reads them as
  * values; every other table is written inside a function, called the first time a caller needs it.
- * Four of the six are public codes. The other two are read where they stand: the derived-name
+ * Five of the seven are public codes. The other two are read where they stand: the derived-name
  * shapes give a type its members, and the element definitions are one line of text per context,
  * which a walk reads into maps on first use.
  */
 const TABLES_AT_IMPORT: readonly string[] = [
+  "codec/issues.ts FATAL_CODES",
   "codec/issues.ts ISSUE_CODES",
   "codec/serialize-guard.ts SERIALIZE_ERROR_CODES",
   "model/path.ts DERIVED_NAME_SHAPES",

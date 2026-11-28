@@ -78,7 +78,7 @@ export const ISSUE_CODES = {
    * promise one report per location.** Exactly one site takes care not to be the second: the text
    * report beside the one resource child of a resource-valued element, which is the site added last
    * and the only one that checks. Everywhere else, an element that is both in another vocabulary and
-   * carrying character data draws the code twice at one expression. That is the behaviour on every
+   * carrying character data draws the code twice at one expression. That is the behavior on every
    * release that has had this code, and a consumer keying on `code` + `expression` should treat it
    * as a set.
    */
@@ -190,9 +190,9 @@ export const ISSUE_CODES = {
    * that reason, so the finding survives a round trip rather than being laundered away. Warning
    * severity.
    *
-   * **The neighbouring position has its own code and is not this one.** A `null` the reader takes to
+   * **The neighboring position has its own code and is not this one.** A `null` the reader takes to
    * the complex branch preserves its text ({@link ../model/node.js} `nonObjectSource`) and raises
-   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} instead; that behaviour is unchanged and no case moved onto
+   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} instead; that behavior is unchanged and no case moved onto
    * this code. **The predicate, rather than a list of the documents that satisfy it:** a `null`
    * reaches the complex branch when it is an item of an array the reader read as a *complex* array
    * (its first non-`null` item is not a scalar, so an object **or** an inner array puts it there), or
@@ -376,6 +376,12 @@ export const FATAL_CODES = {
    * nesting must never crash/hang/OOM, always a typed error or a bounded rejection).
    */
   MAX_DEPTH_EXCEEDED: "MAX_DEPTH_EXCEEDED",
+  /**
+   * The options handed to `parseResource` or `parseResourceXml` cannot be used: a limit that is not
+   * a whole number of at least 1, or one above the reader's default, since a limit only tightens.
+   * Thrown before any input is read.
+   */
+  INVALID_OPTIONS: "INVALID_OPTIONS",
 } as const;
 
 /** Discriminant union of every {@link FATAL_CODES} value. */
@@ -399,7 +405,11 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * ```
  */
 export class FhirCodecError extends Error {
-  public readonly code: FatalCode;
+  /**
+   * The reason: a {@link FATAL_CODES} value, or, in strict mode, the {@link ISSUE_CODES} value of
+   * the first warning the read reported.
+   */
+  public readonly code: FatalCode | IssueCode;
   /** FHIRPath location of the failure, when it has one (misalignment). */
   public readonly expression: string | undefined;
   /**
@@ -410,13 +420,13 @@ export class FhirCodecError extends Error {
   public readonly offset: number | undefined;
 
   /**
-   * @param code - The fatal reason.
+   * @param code - The fatal reason, or in strict mode the first warning's code.
    * @param message - A PHI-safe description, must not embed any input value.
    * @param location - Either a FHIRPath `expression` or a string-index `offset`.
    * @internal
    */
   public constructor(
-    code: FatalCode,
+    code: FatalCode | IssueCode,
     message: string,
     location: { expression?: string; offset?: number } = {},
   ) {

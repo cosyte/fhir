@@ -64,7 +64,7 @@ function mergeElement(base: ElementDefinition, diff: ElementDefinition): Element
   // `min` takes the TIGHTER of the two lower bounds, never simply the differential's, and never
   // above the element's own upper bound. A profile derives by *constraining* (profiling.html): its
   // `min` may raise the inherited one and may not lower it, so a differential stating a smaller
-  // bound is an invalid profile rather than a relaxation to honour. Overlaying it verbatim retires a
+  // bound is an invalid profile rather than a relaxation to honor. Overlaying it verbatim retires a
   // `CARDINALITY_MIN` the base element earned, silently and with `valid` moving `false` to `true`,
   // which is the one direction this library refuses to move in. Taking the maximum is lenient on the
   // malformed profile (it is not refused, there being no channel here to report it on) and fail-safe
@@ -167,7 +167,7 @@ function baseSnapshot(
  * @param resolve - Resolver for `baseDefinition` canonical URLs (a base R4 SD carries its own snapshot).
  * @param seen - Internal cycle guard; omit at the top level.
  * @returns The flattened, constraint-applied element list.
- * @throws FhirProfileError when the base cannot be resolved, or a `baseDefinition` cycle is found.
+ * @throws {FhirProfileError} when the base cannot be resolved, or a `baseDefinition` cycle is found.
  * @example
  * ```ts
  * import { generateSnapshot } from "@cosyte/fhir";
@@ -202,7 +202,7 @@ export function generateSnapshot(
  * @param profile - The profile StructureDefinition.
  * @param resolve - A base resolver, needed only when the profile carries no snapshot.
  * @returns The snapshot element list.
- * @throws FhirProfileError when generation is required but no (or an insufficient) resolver is given.
+ * @throws {FhirProfileError} when generation is required but no (or an insufficient) resolver is given.
  * @example
  * ```ts
  * import { snapshotElements } from "@cosyte/fhir";

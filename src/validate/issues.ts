@@ -205,7 +205,7 @@ export const VALIDATION_CODES = {
    * **Nothing is coerced.** The code is not trimmed, case-folded or substituted, and the element is
    * not read as `unknown` and not read as populated: doing either would author a reason the sender
    * did not spell, or erase a declaration the sender did make. The element stays value-absent and
-   * this is the record that a declaration was made and could not be honoured. Value-free, the
+   * this is the record that a declaration was made and could not be honored. Value-free, the
    * location of the element, never the code that failed to match.
    */
   ABSENCE_MARKER_UNREADABLE: "ABSENCE_MARKER_UNREADABLE",
@@ -514,7 +514,7 @@ export type CodeSystemVersionRecordCode =
  *   produce that finding, so there is no release to record (every content-free system check, every
  *   non-terminology finding);
  * - `{ declared: true, version }`: the service named the release, and `version` is its string
- *   **exactly** as declared, never normalised, trimmed, truncated or substituted;
+ *   **exactly** as declared, never normalized, trimmed, truncated or substituted;
  * - `{ declared: false }`: the service answered but named no release. The answer stands; its
  *   currency is **unknown and said so**, rather than left to a reader to fill in with "current".
  *

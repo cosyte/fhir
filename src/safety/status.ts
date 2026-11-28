@@ -78,7 +78,7 @@
  * has no value, and reading it is how "we asked and nobody knows" stops being the same answer as "we
  * never sent this" ({@link SafetyReadout.absenceMarkers}, and {@link ../safety/absence.js} for the
  * predicate). A readable, non-conflicting one is a **disclosure**, so it is the one location-bearing
- * channel that leaves `safeToSummarize` standing. Its two neighbours behave like everything above:
+ * channel that leaves `safeToSummarize` standing. Its two neighbors behave like everything above:
  * a reason outside the extension's closed value set is refused rather than folded into `unknown`
  * ({@link SafetyReadout.unreadableAbsenceMarkers}), and a marker beside a value on one element is a
  * contradiction this layer will not resolve ({@link SafetyReadout.conflictingAbsenceMarkers}).
@@ -647,7 +647,7 @@ export interface SafetyReadout {
    *
    * The marker is the R4 DataAbsentReason **extension**, on a complex element or on a primitive's
    * extension metadata, in either wire format. See {@link ../safety/absence.js} for the recognition
-   * predicate, for the closed value set a `code` is drawn from, and for the two neighbouring shapes
+   * predicate, for the closed value set a `code` is drawn from, and for the two neighboring shapes
    * that are deliberately NOT markers (the same code system used as a `Coding` inside a coded
    * element, and the `Observation.dataAbsentReason` ELEMENT with its own `obs-6` invariant).
    *
@@ -675,7 +675,7 @@ export interface SafetyReadout {
    * into the value set's most common member would author a reason the sender did not spell, and
    * treating the element as populated would erase the declaration entirely. The element stays
    * value-absent, the marker stays unread, and this location is the record that a declaration was
-   * made and could not be honoured. It is the same disposition
+   * made and could not be honored. It is the same disposition
    * {@link SafetyReadout.nearMissNegationCodes} takes for the same reason.
    *
    * **Value-free**: neither the code that failed to match nor anything else from the element is
@@ -933,12 +933,12 @@ export function shadowedProperties(resource: FhirComplex, path: string): string[
  *    (`SAFETY_CODEABLE_ELEMENTS`), at `Coding.system` / `Coding.code`.
  * 3. **One level down from every element the negation read resolves through a `Coding`**
  *    ({@link ../safety/codes.js} `NEGATION_CODE_READS`, the rows marked `codings`), at **every**
- *    resource root of **any** type -- because those reads are not type-scoped either, and a read
+ *    resource root of **any** type, because those reads are not type-scoped either, and a read
  *    whose report is narrower than itself resolves a clinical code out of an encoding FHIR JSON does
  *    not define with no diagnostic anywhere, or declines one in silence.
  *
  * The `Coding` level needs no cardinality care in either of its two windows, because `Coding` is a
- * datatype whose `system` and `code` are `0..1` wherever it appears -- which is exactly why the
+ * datatype whose `system` and `code` are `0..1` wherever it appears: which is exactly why the
  * un-gated window can exist and the element-level one cannot. Deciding cardinality anywhere else
  * needs a per-resource model, which this library does not have and this layer must not grow.
  *
@@ -1164,7 +1164,7 @@ export function unreadableBooleans(resource: FhirComplex, path: string): string[
  * negation read's own window and the same window `unreadableBooleans` uses; the pairs come from the
  * table those matches are made from, so this cannot cover a pair the read does not.
  * `arrayWrappedScalars` reaches every root too, but only for the `Coding` members that same table
- * marks -- its element-level half stays on the cardinality table, so the two are **not** one window.
+ * marks: its element-level half stays on the cardinality table, so the two are **not** one window.
  * `AllergyIntolerance.code` is deliberately outside it (see
  * {@link SafetyReadout.nearMissNegationCodes}).
  *
@@ -2614,7 +2614,7 @@ export function readSafety(resource: FhirComplex): SafetyReadout {
   const unreadableDatatypeUses = walk.unreadableDatatypeUse.map(rebase);
   const nested = nestedArrays(resource, prefix);
   const dropped = droppedText(resource, prefix);
-  // One walk feeds all three absence channels, so a marker cannot be recognised by one of them and
+  // One walk feeds all three absence channels, so a marker cannot be recognized by one of them and
   // not by another. Only two of the three lower the verdict; see `absenceMarkers` for why the
   // readable one does not.
   const absence = collectAbsence(resource, prefix);
@@ -2742,7 +2742,7 @@ export class FhirSafetyError extends Error {
  * could not read.
  *
  * @param resource - The resource (or a readout already computed for it).
- * @throws FhirSafetyError when any of the shapes named above is present.
+ * @throws {FhirSafetyError} when any of the shapes named above is present.
  * @example
  * ```ts
  * import { assertSafeToSummarize, parseResource } from "@cosyte/fhir";

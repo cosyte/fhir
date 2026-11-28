@@ -20,6 +20,8 @@ reports/
 
 # Generated, and compared byte for byte with what its generator writes
 docs-content/api/
+# Written by `pnpm api-surface --write`, so a reformat would differ from the next regeneration
+release/
 
 # Fixtures and expectation data read byte for byte: the round-trip golden files are compared with
 # what the writer writes, and the derived files with what their scripts write, so a reformat would

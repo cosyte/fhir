@@ -8,7 +8,7 @@
  * precedence level would let a wrong tree evaluate to a wrong boolean, the one failure mode worse than
  * "unchecked". That order is the published table's, read left to right loosest-first; the shared
  * corpus (`test/fhirpath-suite.test.ts`) is what pins it, and it caught this parser placing `is`/`as`
- * one level too loose. Anything the grammar does not recognise (an unexpected token, a trailing token, a
+ * one level too loose. Anything the grammar does not recognize (an unexpected token, a trailing token, a
  * malformed call) raises {@link ./errors.js UnsupportedFhirPathError}: the evaluator's fail-safe
  * treats a parse failure exactly like an unsupported evaluation, the invariant is reported
  * *unchecked*, never silently passed.
@@ -336,8 +336,8 @@ class Parser {
  *
  * @param expression - The FHIRPath source (e.g. an `ElementDefinition.constraint.expression`).
  * @returns The parsed expression tree.
- * @throws UnsupportedFhirPathError when the expression is malformed or uses a token the bounded subset
- *   does not recognise, the caller's fail-safe reports the invariant *unchecked*, never passed.
+ * @throws {UnsupportedFhirPathError} when the expression is malformed or uses a token the bounded subset
+ *   does not recognize, the caller's fail-safe reports the invariant *unchecked*, never passed.
  * @example
  * ```ts
  * import { parseFhirPath } from "@cosyte/fhir";

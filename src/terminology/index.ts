@@ -10,7 +10,7 @@
  *
  * A service may declare, per answer, the code-system **release** that answer was made against; the
  * registry here stays a set of identities and records no release of its own, and no default,
- * "latest" or "current" release is ever assumed for a system it recognises.
+ * "latest" or "current" release is ever assumed for a system it recognizes.
  *
  * @packageDocumentation
  */

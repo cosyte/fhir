@@ -112,7 +112,7 @@ export interface Quantity {
  *
  * The JSON reader hands over a {@link FhirDecimal}; the XML reader is schema-free and hands over the
  * exact text of the `value` attribute, because FHIR XML carries no datatype for it to key on. Both
- * are the same magnitude, so both are read here, the lexical form recognised against the R4 `decimal`
+ * are the same magnitude, so both are read here, the lexical form recognized against the R4 `decimal`
  * space and carried through unchanged (never a `number`, so precision survives either way).
  *
  * Reading only the first shape made `undefined` mean two different things: "this quantity carries no

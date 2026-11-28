@@ -17,7 +17,7 @@
  * RxNorm code is an answer against one monthly RxNorm drop, not a timeless fact, so
  * {@link CodeValidationResult} carries an optional `systemVersion`: the release the service consulted
  * when it decided. The declaration is the **caller's own assertion** and the library verifies nothing
- * about it, it does not fetch, parse, compare or normalise the string, and it bundles no code-system
+ * about it, it does not fetch, parse, compare or normalize the string, and it bundles no code-system
  * content against which it could. The declaration is **optional and additive**: a service that
  * declares nothing is a conformant service, and the absent case is a first-class part of this
  * contract rather than an omission, a finding derived from an undeclared answer is marked as having

@@ -39,11 +39,11 @@
  * The narrative `<div>` (XHTML) is carried **opaquely** as its full serialized string, the same
  * representation FHIR JSON uses for `Narrative.div`, so it round-trips as `<div>…</div>` and is
  * never dropped or escaped into an attribute; its XHTML structure is not modeled or validated
- * (matching the JSON codec's fidelity). It is recognised by its **expanded name**
+ * (matching the JSON codec's fidelity). It is recognized by its **expanded name**
  * (`{http://www.w3.org/1999/xhtml}div`), so a document that spells the XHTML namespace with a prefix
  * carries the same narrative as one that makes it the default, and the string it is carried as
  * includes the namespace declarations the element inherited **and uses**, so the fragment stands on
- * its own. It is recognised **before** the resource-valued unwrap, because the content of a
+ * its own. It is recognized **before** the resource-valued unwrap, because the content of a
  * narrative is XHTML and the unwrap's UpperCamelCase test is a FHIR-vocabulary heuristic: applied
  * inside a narrative it read `<div>Take 5 mg<BR/></div>` as a contained `BR` resource and destroyed
  * the prose. A `div` in another namespace is separated from the narrative only where its tag carries
@@ -101,7 +101,8 @@ import {
   type FhirPrimitive,
   type FhirProperty,
 } from "../model/node.js";
-import { readRawXml, type XmlElement, type XmlNode } from "./raw-xml.js";
+import { readRawXmlWithin, type XmlElement, type XmlNode } from "./raw-xml.js";
+import { enforceStrict, resolveMaxDepth, type ParseOptions } from "../codec/options.js";
 
 /** The FHIR XML namespace; the default namespace of every FHIR resource element. */
 export const FHIR_XML_NAMESPACE = "http://hl7.org/fhir";
@@ -212,7 +213,7 @@ interface ScopedElement {
  * child element beside a `value` attribute is not modeled at all: the primitive branch of
  * {@link buildSingle} discards it whole and reports {@link unknownProperty}, so a foreign child
  * there never reaches this predicate and never draws an `UNEXPECTED_XML_CONTENT`. That is the
- * reader's behaviour with or without namespace resolution, and it is a residual of the lenient read
+ * reader's behavior with or without namespace resolution, and it is a residual of the lenient read
  * rather than anything this predicate governs. Do not write a claim that says otherwise.
  */
 function isForeign(resolved: ResolvedName, parentNamespace: string): boolean {
@@ -538,7 +539,7 @@ function groupChildren(children: ScopedElement[]): {
  * element against **its parent's** namespace and not against the FHIR one.
  *
  * **State the predicate, not its consequence.** Three consecutive gate passes refuted a sentence
- * here that summarised which documents come out of that predicate, each narrower than the last and
+ * here that summarized which documents come out of that predicate, each narrower than the last and
  * each still wrong, because the set depends on the parent. Name the predicate and let the reader
  * evaluate it.
  *
@@ -741,7 +742,7 @@ function buildElement(
   const { element, resolved, modelName } = self;
   // The narrative `<div>` is the one element FHIR *requires* in a namespace other than its parent's
   // (XHTML), so it is not foreign content there, under any spelling of that namespace. A `div` in
-  // any other namespace still is, and is still flagged here -- which is the report that covers the
+  // any other namespace still is, and is still flagged here: which is the report that covers the
   // unprefixed one the name cannot separate (see `isNarrativeDiv`).
   if (!isNarrativeDiv(resolved)) flagForeign(resolved, parentNamespace, path, issues);
   const children = elementChildren(element, self.scope, resolved.namespace);
@@ -756,7 +757,7 @@ function buildElement(
   // lifted-out fragment carry its own namespace declarations.
   //
   // THIS SITS BEFORE THE RESOURCE-VALUED BRANCH, AND THAT ORDER IS THE WHOLE POINT OF THE BRANCH.
-  // `isResourceName` is a FHIR-vocabulary heuristic -- UpperCamelCase names a resource type -- and
+  // `isResourceName` is a FHIR-vocabulary heuristic (UpperCamelCase names a resource type) and
   // the content of `Narrative.div` is XHTML, a vocabulary where it means nothing. Applied there it
   // read `<div>Take 5 mg<BR/></div>` as a contained `BR` resource: the prose was destroyed with no
   // diagnostic at all, the document read `valid: true`, and the writer re-emitted the `<div>`
@@ -766,13 +767,13 @@ function buildElement(
   // paths in profiles-types.json + profiles-resources.json whose name is `div`.
   //
   // WHAT READING THE NARRATIVE COSTS, AND THE ONLY YARDSTICK THAT SETTLES IT. Carrying the element
-  // as a string necessarily stops modelling anything inside it as FHIR, so every finding the reader
-  // used to raise from in there goes -- including an `UNHANDLED_MODIFIER_EXTENSION` **error**, which
+  // as a string necessarily stops modeling anything inside it as FHIR, so every finding the reader
+  // used to raise from in there goes: including an `UNHANDLED_MODIFIER_EXTENSION` **error**, which
   // takes such a document from `valid: false` to `valid: true`. That is not a weakening, and the
-  // measurement that shows it is a comparison against THE SAME DOCUMENT SPELLED THE OTHER WAY -- a
-  // default `xmlns` rather than a prefix, a lowercase child rather than an uppercase one -- not
+  // measurement that shows it is a comparison against THE SAME DOCUMENT SPELLED THE OTHER WAY (a
+  // default `xmlns` rather than a prefix, a lowercase child rather than an uppercase one) not
   // against the previous release: those findings only ever existed because a narrative was not
-  // recognised as one, and the twin has been `valid: true` all along. Nothing inside `Narrative.div`
+  // recognized as one, and the twin has been `valid: true` all along. Nothing inside `Narrative.div`
   // is a FHIR modifier extension. **If you change this branch, re-run that comparison; "no finding
   // disappeared" is the wrong question here and will mislead you.**
   if (modelName === "div") {
@@ -872,7 +873,11 @@ function buildElement(
  * parseResource} returns. Throws {@link ./issues.js FhirXmlError} on malformed XML or a refused
  * DTD/entity (XXE / billion-laughs safe).
  *
- * @param input - XML text, or an {@link XmlElement} tree from {@link readRawXml}.
+ * @param input - XML text, or an {@link XmlElement} tree from `readRawXml`.
+ * @param options - Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
+ *   applies to text input, since a tree is already read.
+ * @throws {FhirCodecError} `INVALID_OPTIONS` when a limit is not a whole number from 1 to the
+ *   reader's default, and, in strict mode, the first warning's code.
  * @example
  * ```ts
  * import { parseResourceXml, serializeResource } from "@cosyte/fhir";
@@ -883,8 +888,12 @@ function buildElement(
  * // XML carried `active` as attribute text, so it re-emits as a JSON string rather than `true`.
  * ```
  */
-export function parseResourceXml(input: string | XmlElement): ReadResult {
-  const root = typeof input === "string" ? readRawXml(input) : input;
+export function parseResourceXml(
+  input: string | XmlElement,
+  options: ParseOptions = {},
+): ReadResult {
+  const maxDepth = resolveMaxDepth(options);
+  const root = typeof input === "string" ? readRawXmlWithin(input, maxDepth) : input;
   const issues: FhirIssue[] = [];
   // The root has no parent to take a vocabulary from: it *establishes* the document's, so it is
   // always modeled by its local name and is foreign only when that vocabulary is not FHIR's.
@@ -904,5 +913,6 @@ export function parseResourceXml(input: string | XmlElement): ReadResult {
   // whose re-read says nothing. This adds no read: it records, on the model, a position the reader
   // was already reporting, and it records the marker only, never the namespace.
   const resource = rootVocabularyIsForeign(resolved) ? markForeignRoot(read) : read;
+  enforceStrict(options, issues);
   return { resource, issues };
 }

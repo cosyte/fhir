@@ -214,7 +214,7 @@ class PatternCheck {
  *
  * @param pattern - The regular expression text, as the expression's argument evaluated to it.
  * @returns A `RegExp` that tests the pattern anywhere in the input (FHIRPath does not anchor it).
- * @throws UnsupportedFhirPathError when the pattern is outside the portable subset or does not
+ * @throws {UnsupportedFhirPathError} when the pattern is outside the portable subset or does not
  *   compile. The message never carries the pattern, which can come from instance data.
  * @example
  * ```ts

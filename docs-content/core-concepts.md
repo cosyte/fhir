@@ -98,7 +98,7 @@ The XML reader is hardened by refusal, not by configuration:
 - any `DOCTYPE` declaration is refused with `DTD_FORBIDDEN`;
 - any entity beyond the five predefined ones and numeric character references is refused with
   `UNDEFINED_ENTITY`;
-- nesting past a fixed bound is refused with `MAX_DEPTH_EXCEEDED`;
+- nesting past a depth bound, 256 by default, is refused with `MAX_DEPTH_EXCEEDED`;
 - there is no I/O and no URI resolution at any point.
 
 Together those close external entity expansion and billion-laughs expansion by construction. There
@@ -119,6 +119,36 @@ const read = (input: string): string => {
 
 read('<!DOCTYPE Observation><Observation xmlns="http://hl7.org/fhir"/>'); // => XML_FATAL_CODES.DTD_FORBIDDEN
 read('<Observation xmlns="http://hl7.org/fhir"><status value="&x;"/></Observation>'); // => XML_FATAL_CODES.UNDEFINED_ENTITY
+```
+
+### Strict mode and tighter limits
+
+Both readers take `options` as their second argument. `strict: true` turns the first warning the
+lenient read reports into a thrown `FhirCodecError` with that warning's code and location, for a
+sender you expect to be conformant. An `information` issue, such as `DECIMAL_PRECISION_AT_RISK`, is
+not a warning and is still returned.
+
+`limits.maxDepth` lowers the depth bound for both readers. A limit only tightens: a value that is not
+a whole number from 1 to `DEFAULT_MAX_DEPTH` (256) is refused with `INVALID_OPTIONS` before any input
+is read.
+
+```ts runnable
+import { FhirCodecError, parseResource } from "@cosyte/fhir";
+
+const code = (input: string, options: Parameters<typeof parseResource>[1]): string => {
+  try {
+    parseResource(input, options);
+    return "read";
+  } catch (err) {
+    return err instanceof FhirCodecError ? err.code : "unknown";
+  }
+};
+
+const twice = '{"resourceType":"Patient","active":true,"active":false}';
+code(twice, {}); // => "read"
+code(twice, { strict: true }); // => "DUPLICATE_PROPERTY"
+code('{"resourceType":"Patient","a":{"a":1}}', { limits: { maxDepth: 1 } }); // => "MAX_DEPTH_EXCEEDED"
+code('{"resourceType":"Patient"}', { limits: { maxDepth: 1000 } }); // => "INVALID_OPTIONS"
 ```
 
 ## The validation layers

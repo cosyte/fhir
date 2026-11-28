@@ -272,7 +272,7 @@ export function resolveReference(
 
 /**
  * Visit every `Reference` element in a node subtree, in document order, reporting its FHIRPath
- * location and reference string. A `Reference` is recognised structurally: a complex node carrying a
+ * location and reference string. A `Reference` is recognized structurally: a complex node carrying a
  * `reference` string property.
  *
  * @param node - The node to walk.

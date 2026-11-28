@@ -124,7 +124,7 @@ import {
   isPlainObjectAt,
   lazyAt,
   rawJsonText,
-  readJsonTape,
+  readJsonTapeWithin,
   releaseJsonTape,
   stringAt,
   tapeAfter,
@@ -137,6 +137,7 @@ import {
   type RawMember,
   type RawObject,
 } from "./raw-json.js";
+import { enforceStrict, resolveMaxDepth, type ParseOptions } from "./options.js";
 
 /** The result of reading a FHIR resource: the model plus any value-free issues gathered en route. */
 export interface ReadResult {
@@ -881,20 +882,26 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
  * JSON round trip of the resource) or let the parsed result go.
  *
  * @param input - JSON text, or a {@link RawJson} tree from {@link readRawJson}.
+ * @param options - Strict mode and tighter limits; see {@link ParseOptions}. A limit applies to text
+ *   input, since a tree is already read.
+ * @throws FhirCodecError (`INVALID_OPTIONS`) when a limit is not a whole number from 1 to the
+ *   reader's default.
  * @throws FhirCodecError (`MALFORMED_JSON`) when the input is not a JSON object.
  * @throws FhirCodecError (`MAX_DEPTH_EXCEEDED`) when text input nests past the reader's depth bound.
  * @throws FhirCodecError (`PRIMITIVE_EXTENSION_MISALIGNED`) when a value/`_`-sibling pair is misaligned.
+ * @throws FhirCodecError with the first warning's code, in strict mode.
  * @example
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
  * const { resource, issues } = parseResource('{"resourceType":"Observation","valueQuantity":{"value":0.010}}');
  * ```
  */
-export function parseResource(input: string | RawJson): ReadResult {
+export function parseResource(input: string | RawJson, options: ParseOptions = {}): ReadResult {
+  const maxDepth = resolveMaxDepth(options);
   // Text is checked whole first, so a malformed document throws before anything is built; the model
   // is then built from its tape, and any raw tree made for part of it is made only as far as it is
   // read (see buildComplexAt). Neither the tape nor such a tree outlives this call.
-  const tape = typeof input === "string" ? readJsonTape(input, true) : undefined;
+  const tape = typeof input === "string" ? readJsonTapeWithin(input, maxDepth) : undefined;
   try {
     const type = tape === undefined ? (input as RawJson).t : tapeType(tape, 0);
     if (type !== "obj") {
@@ -910,6 +917,7 @@ export function parseResource(input: string | RawJson): ReadResult {
       tape === undefined
         ? buildComplex(input as RawObject, new Trail(""), issues, true)
         : buildComplexAt(tape, 0, new Trail(""), issues, true);
+    enforceStrict(options, issues);
     return { resource, issues };
   } finally {
     releasing = false;

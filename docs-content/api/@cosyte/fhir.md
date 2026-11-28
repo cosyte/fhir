@@ -39,9 +39,9 @@ try {
 
 ###### code
 
-[`FatalCode`](#fatalcode)
+[`FatalCode`](#fatalcode) \| [`IssueCode`](#issuecode)
 
-The fatal reason.
+The fatal reason, or in strict mode the first warning's code.
 
 ###### message
 
@@ -73,7 +73,10 @@ Either a FHIRPath `expression` or a string-index `offset`.
 
 ##### code
 
-> `readonly` **code**: [`FatalCode`](#fatalcode)
+> `readonly` **code**: [`FatalCode`](#fatalcode) \| [`IssueCode`](#issuecode)
+
+The reason: a [FATAL\_CODES](#fatal_codes) value, or, in strict mode, the [ISSUE\_CODES](#issue_codes) value of
+the first warning the read reported.
 
 ##### expression
 
@@ -1335,7 +1338,7 @@ as a primitive either: putting it in the tree would make it visible to every wal
 position that walker reads as a complex element, which is a redefinition of the model rather
 than a preservation of the document. The node stays the empty element the reader had to produce
 there, and the text hangs off it where the writer can hand it back. The reader raises
-[ISSUE\_CODES.UNKNOWN\_PROPERTY](#unknown_property) at the same position. An **array** is the neighbouring case
+[ISSUE\_CODES.UNKNOWN\_PROPERTY](#unknown_property) at the same position. An **array** is the neighboring case
 and has its own field ([nestedArraySource](#nestedarraysource)) plus a marker, because it additionally carries
 [ISSUE\_CODES.NESTED\_ARRAY](#nested_array). Absent on every conformant document and on every document read
 from XML.
@@ -1501,7 +1504,7 @@ fills out *both* arrays), so a conformant document never carries this. The exemp
 **position**, not by whether that slot pads a value, so a `_`-array with no value array beside
 it keeps the silent drop it had before: declared, not closed. A `null` at a **singleton** `_`
 slot is never padding, on the same reasoning as [undefinedNull](#undefinednull), and is marked.
-An **array** in this channel is the neighbouring case with its own field
+An **array** in this channel is the neighboring case with its own field
 ([nestedArrayMetaSource](#nestedarraymetasource)) and its own code. Absent on every document read from XML.
 
 **The text is value-exact, not byte-exact**, exactly as [FhirComplex.nonObjectSource](#nonobjectsource) is.
@@ -1888,6 +1891,64 @@ The referenced resource type, when the form reveals it (e.g. `"Patient"`).
 > `readonly` `optional` **version?**: `string`
 
 The version id from a `/_history/{vid}` suffix, when present.
+
+***
+
+### ParseLimits
+
+The bounds a read may tighten. Each is at most, and by default, the reader's own bound: a limit
+only tightens, because an option that raised one would turn a hardened reader into an exploitable
+one on somebody else's deployment.
+
+#### Example
+
+```ts
+import { parseResource } from "@cosyte/fhir";
+const { resource } = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
+```
+
+#### Properties
+
+##### maxDepth?
+
+> `readonly` `optional` **maxDepth?**: `number`
+
+The deepest nesting the reader descends before refusing with `MAX_DEPTH_EXCEEDED`: a whole
+number from 1 to [DEFAULT\_MAX\_DEPTH](#default_max_depth), which is also the default.
+
+***
+
+### ParseOptions
+
+Options for `parseResource` and `parseResourceXml`. Both are optional, and a read with none is
+the lenient read with the reader's own bounds.
+
+#### Example
+
+```ts
+import { FhirCodecError, parseResource } from "@cosyte/fhir";
+try {
+  parseResource('{"resourceType":"Patient","nickname":"x"}', { strict: true });
+} catch (err) {
+  if (err instanceof FhirCodecError) console.log(err.code); // UNKNOWN_PROPERTY
+}
+```
+
+#### Properties
+
+##### limits?
+
+> `readonly` `optional` **limits?**: [`ParseLimits`](#parselimits)
+
+Bounds tighter than the reader's own; see [ParseLimits](#parselimits).
+
+##### strict?
+
+> `readonly` `optional` **strict?**: `boolean`
+
+Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
+and location, instead of returning the warning. An `information` issue, such as
+`DECIMAL_PRECISION_AT_RISK`, is not a warning and is still returned. Off by default.
 
 ***
 
@@ -2438,7 +2499,7 @@ channel the two were the same answer to a caller.
 
 The marker is the R4 DataAbsentReason **extension**, on a complex element or on a primitive's
 extension metadata, in either wire format. See ../safety/absence.js for the recognition
-predicate, for the closed value set a `code` is drawn from, and for the two neighbouring shapes
+predicate, for the closed value set a `code` is drawn from, and for the two neighboring shapes
 that are deliberately NOT markers (the same code system used as a `Coding` inside a coded
 element, and the `Observation.dataAbsentReason` ELEMENT with its own `obs-6` invariant).
 
@@ -2838,7 +2899,7 @@ or a code outside the closed fifteen-concept value set the extension's required 
 into the value set's most common member would author a reason the sender did not spell, and
 treating the element as populated would erase the declaration entirely. The element stays
 value-absent, the marker stays unread, and this location is the record that a declaration was
-made and could not be honoured. It is the same disposition
+made and could not be honored. It is the same disposition
 [SafetyReadout.nearMissNegationCodes](#nearmissnegationcodes) takes for the same reason.
 
 **Value-free**: neither the code that failed to match nor anything else from the element is
@@ -3745,7 +3806,7 @@ Three states, all distinguishable, which is the whole point of the type:
   produce that finding, so there is no release to record (every content-free system check, every
   non-terminology finding);
 - `{ declared: true, version }`: the service named the release, and `version` is its string
-  **exactly** as declared, never normalised, trimmed, truncated or substituted;
+  **exactly** as declared, never normalized, trimmed, truncated or substituted;
 - `{ declared: false }`: the service answered but named no release. The answer stands; its
   currency is **unknown and said so**, rather than left to a reader to fill in with "current".
 
@@ -4433,6 +4494,22 @@ DATA_ABSENT_REASON_URL; // "http://hl7.org/fhir/StructureDefinition/data-absent-
 
 ***
 
+### DEFAULT\_MAX\_DEPTH
+
+> `const` **DEFAULT\_MAX\_DEPTH**: `256` = `256`
+
+The deepest nesting either reader descends by default, and the most a caller may ask for. A
+FHIR resource, even a Bundle of documents with contained resources, nests far shallower.
+
+#### Example
+
+```ts
+import { DEFAULT_MAX_DEPTH } from "@cosyte/fhir";
+console.log(DEFAULT_MAX_DEPTH); // 256
+```
+
+***
+
 ### DISCRIMINATOR\_TYPES
 
 > `const` **DISCRIMINATOR\_TYPES**: readonly [`DiscriminatorType`](#discriminatortype-1)[]
@@ -4457,6 +4534,14 @@ Stable string codes for the reader's unrecoverable fatals. Everything less sever
 [FhirIssue](#fhirissue).
 
 #### Type Declaration
+
+##### INVALID\_OPTIONS
+
+> `readonly` **INVALID\_OPTIONS**: `"INVALID_OPTIONS"` = `"INVALID_OPTIONS"`
+
+The options handed to `parseResource` or `parseResourceXml` cannot be used: a limit that is not
+a whole number of at least 1, or one above the reader's default, since a limit only tightens.
+Thrown before any input is read.
 
 ##### MALFORMED\_JSON
 
@@ -4644,9 +4729,9 @@ quantity with a unit and no magnitude. `serializeResource` writes the `null` bac
 that reason, so the finding survives a round trip rather than being laundered away. Warning
 severity.
 
-**The neighbouring position has its own code and is not this one.** A `null` the reader takes to
+**The neighboring position has its own code and is not this one.** A `null` the reader takes to
 the complex branch preserves its text (../model/node.js `nonObjectSource`) and raises
-[ISSUE\_CODES.UNKNOWN\_PROPERTY](#unknown_property) instead; that behaviour is unchanged and no case moved onto
+[ISSUE\_CODES.UNKNOWN\_PROPERTY](#unknown_property) instead; that behavior is unchanged and no case moved onto
 this code. **The predicate, rather than a list of the documents that satisfy it:** a `null`
 reaches the complex branch when it is an item of an array the reader read as a *complex* array
 (its first non-`null` item is not a scalar, so an object **or** an inner array puts it there), or
@@ -4683,7 +4768,7 @@ than reported here. **Do not write a claim that this code means the content surv
 promise one report per location.** Exactly one site takes care not to be the second: the text
 report beside the one resource child of a resource-valued element, which is the site added last
 and the only one that checks. Everywhere else, an element that is both in another vocabulary and
-carrying character data draws the code twice at one expression. That is the behaviour on every
+carrying character data draws the code twice at one expression. That is the behavior on every
 release that has had this code, and a consumer keying on `code` + `expression` should treat it
 as a set.
 
@@ -5296,7 +5381,7 @@ an object (a complex element's own position or a primitive's `_`-sibling), or a 
 primitive's value channel that padded nothing. **XML only**: this refusal does not reach
 `serializeResource`, which writes these back from the text the reader preserved at every position
 that writer walks. **It does not walk a member a repeated property name shadowed, and this
-refusal does reach one** -- `serializeResource` refuses that model on
+refusal does reach one**: `serializeResource` refuses that model on
 [SERIALIZE\_ERROR\_CODES.UNSERIALIZABLE\_SHADOWED\_PROPERTY](#unserializable_shadowed_property) rather than emitting it, so it is
 still not a route the shape survives. The XML writer keeps reporting THIS code on such a model,
 because this one is raised first. See assertXmlSerializable.
@@ -5332,7 +5417,7 @@ leaves.
 > `readonly` **UNSERIALIZABLE\_RESOURCE\_TYPE**: `"UNSERIALIZABLE_RESOURCE_TYPE"` = `"UNSERIALIZABLE_RESOURCE_TYPE"`
 
 The model carries, at one or more elements, a first `resourceType` that is not a string. FHIR
-XML has no `resourceType` element at all -- the type IS the tag -- so the XML writer skipped the
+XML has no `resourceType` element at all (the type IS the tag) so the XML writer skipped the
 property, and at the root, with no string to name the tag, it wrote `Resource` instead: the
 member deleted and the element named a type nobody wrote. **XML only**: `serializeResource` emits a
 non-string `resourceType` through its ordinary path, so this refusal never reaches it and that
@@ -5595,7 +5680,7 @@ terminology service involved and no value-set expansion.
 **Nothing is coerced.** The code is not trimmed, case-folded or substituted, and the element is
 not read as `unknown` and not read as populated: doing either would author a reason the sender
 did not spell, or erase a declaration the sender did make. The element stays value-absent and
-this is the record that a declaration was made and could not be honoured. Value-free, the
+this is the record that a declaration was made and could not be honored. Value-free, the
 location of the element, never the code that failed to match.
 
 ##### ARRAY\_WRAPPED\_CHOICE
@@ -6292,12 +6377,12 @@ them one window was false here for as long as the negation read was wider than t
    (`SAFETY_CODEABLE_ELEMENTS`), at `Coding.system` / `Coding.code`.
 3. **One level down from every element the negation read resolves through a `Coding`**
    (../safety/codes.js `NEGATION_CODE_READS`, the rows marked `codings`), at **every**
-   resource root of **any** type -- because those reads are not type-scoped either, and a read
+   resource root of **any** type, because those reads are not type-scoped either, and a read
    whose report is narrower than itself resolves a clinical code out of an encoding FHIR JSON does
    not define with no diagnostic anywhere, or declines one in silence.
 
 The `Coding` level needs no cardinality care in either of its two windows, because `Coding` is a
-datatype whose `system` and `code` are `0..1` wherever it appears -- which is exactly why the
+datatype whose `system` and `code` are `0..1` wherever it appears: which is exactly why the
 un-gated window can exist and the element-level one cannot. Deciding cardinality anywhere else
 needs a per-resource model, which this library does not have and this layer must not grow.
 
@@ -6380,7 +6465,7 @@ The resource (or a readout already computed for it).
 
 #### Throws
 
-FhirSafetyError when any of the shapes named above is present.
+when any of the shapes named above is present.
 
 #### Example
 
@@ -7089,7 +7174,7 @@ The exact decimal literal, e.g. `"0.010"`, `"-3.14"`, `"1e3"`, `"42"`.
 
 #### Throws
 
-TypeError when `raw` is not a valid JSON number.
+when `raw` is not a valid JSON number.
 
 #### Example
 
@@ -7152,7 +7237,7 @@ The modeled [StructureDefinition](#structuredefinition).
 
 #### Throws
 
-InvalidProfileError when the spec is malformed (missing `url`/`type`/element `path`, a bad
+when the spec is malformed (missing `url`/`type`/element `path`, a bad
   cardinality, or a `max` below `min`).
 
 #### Example
@@ -7396,7 +7481,7 @@ The flattened, constraint-applied element list.
 
 #### Throws
 
-FhirProfileError when the base cannot be resolved, or a `baseDefinition` cycle is found.
+when the base cannot be resolved, or a `baseDefinition` cycle is found.
 
 #### Example
 
@@ -7622,11 +7707,11 @@ The exact integer literal, e.g. `"9223372036854775807"`, `"-42"`.
 
 #### Throws
 
-TypeError when `raw` is not a signed-integer literal.
+when `raw` is not a signed-integer literal.
 
 #### Throws
 
-RangeError when `raw` is outside the signed 64-bit range.
+when `raw` is outside the signed 64-bit range.
 
 #### Example
 
@@ -8476,7 +8561,7 @@ element that held it.
 negation read's own window and the same window `unreadableBooleans` uses; the pairs come from the
 table those matches are made from, so this cannot cover a pair the read does not.
 `arrayWrappedScalars` reaches every root too, but only for the `Coding` members that same table
-marks -- its element-level half stays on the cardinality table, so the two are **not** one window.
+marks: its element-level half stays on the cardinality table, so the two are **not** one window.
 `AllergyIntolerance.code` is deliberately outside it (see
 [SafetyReadout.nearMissNegationCodes](#nearmissnegationcodes)).
 
@@ -8728,8 +8813,8 @@ The parsed expression tree.
 
 #### Throws
 
-UnsupportedFhirPathError when the expression is malformed or uses a token the bounded subset
-  does not recognise, the caller's fail-safe reports the invariant *unchecked*, never passed.
+when the expression is malformed or uses a token the bounded subset
+  does not recognize, the caller's fail-safe reports the invariant *unchecked*, never passed.
 
 #### Example
 
@@ -8814,7 +8899,7 @@ parseReference("urn:uuid:1-2-3"); // { kind: "logical", ... }
 
 ### parseResource()
 
-> **parseResource**(`input`): [`ReadResult`](#readresult)
+> **parseResource**(`input`, `options?`): [`ReadResult`](#readresult)
 
 Read a FHIR resource from JSON text or an already-parsed [RawJson](#rawjson) tree into the immutable
 model, gathering value-free issues. Throws [FhirCodecError](#fhircodecerror) on malformed JSON or broken
@@ -8832,9 +8917,21 @@ JSON round trip of the resource) or let the parsed result go.
 
 JSON text, or a [RawJson](#rawjson) tree from [readRawJson](#readrawjson).
 
+##### options?
+
+[`ParseOptions`](#parseoptions) = `{}`
+
+Strict mode and tighter limits; see [ParseOptions](#parseoptions). A limit applies to text
+  input, since a tree is already read.
+
 #### Returns
 
 [`ReadResult`](#readresult)
+
+#### Throws
+
+FhirCodecError (`INVALID_OPTIONS`) when a limit is not a whole number from 1 to the
+  reader's default.
 
 #### Throws
 
@@ -8848,6 +8945,10 @@ FhirCodecError (`MAX_DEPTH_EXCEEDED`) when text input nests past the reader's de
 
 FhirCodecError (`PRIMITIVE_EXTENSION_MISALIGNED`) when a value/`_`-sibling pair is misaligned.
 
+#### Throws
+
+FhirCodecError with the first warning's code, in strict mode.
+
 #### Example
 
 ```ts
@@ -8859,7 +8960,7 @@ const { resource, issues } = parseResource('{"resourceType":"Observation","value
 
 ### parseResourceXml()
 
-> **parseResourceXml**(`input`): [`ReadResult`](#readresult)
+> **parseResourceXml**(`input`, `options?`): [`ReadResult`](#readresult)
 
 Read a FHIR resource from XML text (or an already-parsed [XmlElement](#xmlelement) tree) into the immutable
 model, gathering value-free issues, the same [ReadResult](#readresult) the JSON ../codec/read.js parseResource returns. Throws ./issues.js FhirXmlError on malformed XML or a refused
@@ -8871,11 +8972,23 @@ DTD/entity (XXE / billion-laughs safe).
 
 `string` \| [`XmlElement`](#xmlelement)
 
-XML text, or an [XmlElement](#xmlelement) tree from [readRawXml](#readrawxml).
+XML text, or an [XmlElement](#xmlelement) tree from `readRawXml`.
+
+##### options?
+
+[`ParseOptions`](#parseoptions) = `{}`
+
+Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
+  applies to text input, since a tree is already read.
 
 #### Returns
 
 [`ReadResult`](#readresult)
+
+#### Throws
+
+`INVALID_OPTIONS` when a limit is not a whole number from 1 to the
+  reader's default, and, in strict mode, the first warning's code.
 
 #### Example
 
@@ -9796,8 +9909,8 @@ With `UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
 #### Throws
 
 With `UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
-  element wrote is not a string -- the one `resourceTypeOf` reads, since it is a `find`. FHIR XML
-  has no `resourceType` element -- the type IS the tag -- so this writer skips that property at
+  element wrote is not a string: the one `resourceTypeOf` reads, since it is a `find`. FHIR XML
+  has no `resourceType` element (the type IS the tag) so this writer skips that property at
   every element, and with no string to name the tag the root fell back to `Resource`:
   `{"resourceType":{"modifierExtension":[{"url":"http://example.org/x"}]},"status":"final"}` came
   back as `<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>`, moving
@@ -10026,7 +10139,7 @@ The snapshot element list.
 
 #### Throws
 
-FhirProfileError when generation is required but no (or an insufficient) resolver is given.
+when generation is required but no (or an insufficient) resolver is given.
 
 #### Example
 
@@ -10117,7 +10230,7 @@ for await (const record of streamNdjson(readable)) {
 
 > **tokenize**(`input`): [`Token`](#token)[]
 
-Tokenise a FHIRPath expression into a flat [Token](#token) stream.
+Tokenize a FHIRPath expression into a flat [Token](#token) stream.
 
 #### Parameters
 
@@ -10135,7 +10248,7 @@ The tokens, in order (no end-of-input sentinel, the parser tracks its own positi
 
 #### Throws
 
-UnsupportedFhirPathError on any character the bounded subset does not recognise, so an
+on any character the bounded subset does not recognize, so an
   out-of-subset construct fails loudly rather than mis-lexing into a wrong parse.
 
 #### Example
