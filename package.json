@@ -119,6 +119,7 @@
     "clean": "rm -rf dist coverage",
     "pack:docs": "cosyte-process pack-docs",
     "attw": "cosyte-attw",
+    "api-surface": "tsx scripts/api-surface.ts",
     "examples": "tsx scripts/run-examples.ts",
     "typecheck:examples": "tsc -p examples/tsconfig.json",
     "lint:examples": "node scripts/process-tool.mjs eslint examples --max-warnings=0",
