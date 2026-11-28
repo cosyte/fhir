@@ -502,6 +502,15 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
   });
 
   describe("the disclosure covers exactly the pairs the read matches on", () => {
+    it("reads exactly `status` and `verificationStatus`, each with its own codes", () => {
+      // The loops below walk the table, so an emptied table or entry would pass them with nothing
+      // checked. This pins what they walk.
+      expect(NEGATION_CODE_READS.map((read) => [read.element, read.codes])).toEqual([
+        ["status", ["entered-in-error", "not-taken", "not-done"]],
+        ["verificationStatus", ["entered-in-error", "refuted"]],
+      ]);
+    });
+
     it("classifies the exact code at every element the disclosure watches", () => {
       // The table is the one the matches are made from, so this is what stops it drifting into
       // describing a read that is not there: for each pair, the exact code IS a negation.
