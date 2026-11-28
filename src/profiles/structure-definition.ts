@@ -308,7 +308,7 @@ function parseMax(node: FhirNode | undefined): number | undefined {
  *
  * FHIR XML carries every primitive as the text of its `value` attribute, so `<min value="1"/>`
  * reaches the model as the string `"1"` where FHIR JSON's `"min": 1` reaches it as a number. The
- * text recognised here is exactly R4's `unsignedInt` lexical space, `[0]|([1-9][0-9]*)`
+ * text recognized here is exactly R4's `unsignedInt` lexical space, `[0]|([1-9][0-9]*)`
  * (datatypes.html), which is `min`'s own datatype (elementdefinition.html) - no sign, no leading
  * zero, no surrounding whitespace, no decimal point, no exponent. Nothing is coerced and nothing is
  * guessed: `"+1"`, `"01"`, `"1.0"`, `" 1"`, `"1e2"`, `"-1"`, `"one"` and `""` state no bound.

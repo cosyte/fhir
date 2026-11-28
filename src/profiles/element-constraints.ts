@@ -85,7 +85,7 @@ export interface ElementCheckContext {
 
 // Stryker disable all: module-level constants, evaluated once when the module loads, which the
 // mutation runner does not reload per mutant; test/profile-element-constraints.test.ts pins each one
-// by behaviour (a core tail, SimpleQuantity pinned and not, a binding pinned to 4.0.1 and not).
+// by behavior (a core tail, SimpleQuantity pinned and not, a binding pinned to 4.0.1 and not).
 /** The base R4 definitions' canonical prefix: a capitalized tail there names a type. */
 const CORE_DEFINITION = "http://hl7.org/fhir/StructureDefinition/";
 

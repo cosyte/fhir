@@ -54,7 +54,7 @@
  * `{"resourceType":"Foo","x":{"comparator":"anything"}}` is an occurrence, so a non-FHIR payload
  * and a vendor extension that reuses the name both stop the readout affirming. The alternative, a
  * type-directed predicate, needs an element table this library does not have (its built-in schema
- * set holds one entry), so it would either under-report every unmodeled type or wait on modelling
+ * set holds one entry), so it would either under-report every unmodeled type or wait on modeling
  * six more. A false positive costs a caller a refusal; a false negative costs a patient a wrong
  * value read as right.
  *
@@ -63,7 +63,7 @@
  * unreadable modifier this layer has to fail closed on. PRESENCE OF THE KEY is the trigger, in
  * every form the codec can leave it in (a value outside the R4 value set, a value of the wrong JSON
  * type, a JSON `null`, or the primitive-extension `_` form with no value sibling); readability of
- * the value is never a precondition, and no value is ever interpreted, normalised or repaired.
+ * the value is never a precondition, and no value is ever interpreted, normalized or repaired.
  *
  * ## What a report may carry, and what a LOCATION may carry
  *
@@ -417,7 +417,7 @@ export interface DatatypeUseReading {
   readonly code: DatatypeUseCode | undefined;
 }
 
-/** The two elements recognised by key name alone, wherever the walk reaches them. */
+/** The two elements recognized by key name alone, wherever the walk reaches them. */
 const UNGATED_ELEMENTS: readonly ModifierElementName[] = ["implicitRules", "comparator"];
 
 /**

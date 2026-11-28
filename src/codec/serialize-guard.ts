@@ -23,8 +23,8 @@
  * {@link assertNoShadowedProperty} runs in **both** for the first reason again: a
  * member a repeated property name shadowed falls outside both walks, which visit `properties` only,
  * and neither format has a spelling that re-reads as the ambiguity the model holds. No refusal here
- * recognises anything new or invents a value. **It is NOT true that none of them changes a document
- * that reads clean** -- `breaksTag`, {@link assertXmlResourceType} and
+ * recognizes anything new or invents a value. **It is NOT true that none of them changes a document
+ * that reads clean**: `breaksTag`, {@link assertXmlResourceType} and
  * {@link carriesUndeclarablePrefix} each name a document of their own that reads with zero issues and
  * is refused anyway, and so do {@link refuseUnboundDivPrefixes}, {@link isXmlName} and
  * {@link carriesNonXmlCharacter}; that clause was carried here as a universal and is cut rather than
@@ -48,15 +48,15 @@
  * `<status>entered-in-error</status>` report rather than affirm.
  *
  * **A marked model has no conformant serialization, in either wire format.** The character data is
- * not preserved -- recovering it would be a tolerance for a non-conformant encoding, which the
- * reporting half deliberately declined -- so neither writer has a value to emit. Left to themselves
+ * not preserved (recovering it would be a tolerance for a non-conformant encoding, which the
+ * reporting half deliberately declined) so neither writer has a value to emit. Left to themselves
  * they emit the element as though the sender had never filled it in: XML writes `<status/>`, which is
  * itself a violation of §2.6.1's "FHIR elements are never empty" SHALL, and JSON drops the member
  * outright. Re-reading either gives a clean document, so **the error-severity finding disappears
  * across one round trip** and the retraction that the model refused to summarize becomes a resource
  * that summarizes fine.
  *
- * So the writers refuse. That is a refusal, not a tolerance: nothing new is recognised, no value is
+ * So the writers refuse. That is a refusal, not a tolerance: nothing new is recognized, no value is
  * invented, and no document that reads clean today changes shape. It costs the round trip only for
  * models the library already reports as `valid: false` with `safeToSummarize: false`.
  */
@@ -115,7 +115,7 @@ export const SERIALIZE_ERROR_CODES = {
    * primitive's value channel that padded nothing. **XML only**: this refusal does not reach
    * `serializeResource`, which writes these back from the text the reader preserved at every position
    * that writer walks. **It does not walk a member a repeated property name shadowed, and this
-   * refusal does reach one** -- `serializeResource` refuses that model on
+   * refusal does reach one**: `serializeResource` refuses that model on
    * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY} rather than emitting it, so it is
    * still not a route the shape survives. The XML writer keeps reporting THIS code on such a model,
    * because this one is raised first. See {@link assertXmlSerializable}.
@@ -167,7 +167,7 @@ export const SERIALIZE_ERROR_CODES = {
   UNSERIALIZABLE_SHADOWED_PROPERTY: "UNSERIALIZABLE_SHADOWED_PROPERTY",
   /**
    * The model carries, at one or more elements, a first `resourceType` that is not a string. FHIR
-   * XML has no `resourceType` element at all -- the type IS the tag -- so the XML writer skipped the
+   * XML has no `resourceType` element at all (the type IS the tag) so the XML writer skipped the
    * property, and at the root, with no string to name the tag, it wrote `Resource` instead: the
    * member deleted and the element named a type nobody wrote. **XML only**: `serializeResource` emits a
    * non-string `resourceType` through its ordinary path, so this refusal never reaches it and that
@@ -438,8 +438,8 @@ function carriesJsonOnlyShape(node: FhirNode): boolean {
  * wrote at them, so `serializeResource` can hand it back and a re-read reproduces the finding: an
  * array inside an array, a scalar or `null` where FHIR JSON has an object, that same shape in a
  * primitive's `_`-sibling, and a `null` in a primitive's value channel that padded nothing. **XML has
- * no channel for any of them** -- no array of arrays, no `_`-sibling (a primitive's metadata is
- * co-located as an `id` attribute and child `<extension>` elements), and no `null` at all -- so the
+ * no channel for any of them**: no array of arrays, no `_`-sibling (a primitive's metadata is
+ * co-located as an `id` attribute and child `<extension>` elements), and no `null` at all, so the
  * XML writer emitted the node the reader was left holding and the finding did not survive the trip.
  *
  * **Measured at `5ced746`, base, one shape per marker, each read then written to XML then re-read:**
@@ -483,7 +483,7 @@ function carriesJsonOnlyShape(node: FhirNode): boolean {
  * name shadowed. That last one is wider than the XML writer's own walk, which visits `properties`
  * only, so `{"name":[[{"family":"Roe"}]],"name":[{"family":"Roe"}]}` is refused for a marker sitting
  * in a member the writer would never have reached. Wider in the direction that refuses more, and
- * {@link assertNoShadowedProperty} refuses that same model in the JSON writer -- **so it is the one
+ * {@link assertNoShadowedProperty} refuses that same model in the JSON writer: **so it is the one
  * case where neither writer carries the shape, and the message must not point at a route that keeps
  * it.** The location it reports is the property, and a consumer resolving that location
  * reaches the **surviving** member rather than the shadowed one, because FHIRPath cannot address a
@@ -526,7 +526,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
  * per-resource model, and a name-only rule false-errors on a conformant document (`Questionnaire.code`
  * and `ElementDefinition.code` are `0..*` in R4). So the write path takes its cardinality from the
  * one window that already has one: the locations `arrayWrappedScalars` reports. Outside that
- * window the writer keeps saying nothing, `Observation.valueQuantity` included -- a `0..1` choice
+ * window the writer keeps saying nothing, `Observation.valueQuantity` included: a `0..1` choice
  * whose wrapper still launders here, declared rather than implied.
  *
  * ## Which wrappers inside that window, and why not all of them
@@ -534,7 +534,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
  * Only the ones XML cannot write back as a wrapper: fewer than two items, plus **any** wrapper on
  * `resourceType`, where the type is the tag and a tag cannot be repeated (a three-entry one is
  * flattened exactly as a singleton is). A wrapper of two or more items elsewhere emits repeated
- * elements, the re-read groups them into a list, and the location is reported again -- so refusing
+ * elements, the re-read groups them into a list, and the location is reported again: so refusing
  * it would withdraw a round trip that works today **and keeps the finding**.
  *
  * **This counts ITEMS, and the sentence above reasons about EMITTED ELEMENTS. They are the same
@@ -555,7 +555,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
  *
  * The XML writer returns a string and has no diagnostics channel, and XML has no shape to hand a
  * wrapper back into, so the two routes {@link assertXmlSerializable} weighed are the two here.
- * Inventing an XML spelling would author markup the sender never wrote. Refusing recognises nothing
+ * Inventing an XML spelling would author markup the sender never wrote. Refusing recognizes nothing
  * and invents nothing, and it costs a round trip only for models this library already reports as
  * `valid: false` with `safeToSummarize: false`, the same bound {@link assertSerializable} accepted.
  *
@@ -563,7 +563,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
  * keeps the code it already reported and no case moves onto this one.
  *
  * **Reached from XML in principle rather than never**: an XML document CAN put a list at a reported
- * location, by repeating the element -- but two repeated elements are two items, which this leaves
+ * location, by repeating the element: but two repeated elements are two items, which this leaves
  * alone. The shapes it refuses are ones a single element does not produce.
  *
  * **The window walked includes a member a repeated property name shadowed**, which the XML writer
@@ -582,8 +582,8 @@ export function assertXmlArrayWrapper(node: FhirComplex): void {
   if (locations.length === 0) return;
   throw new FhirSerializeError(
     // Says what this refusal does not reach, in the wording the three refusals beside it were
-    // narrowed to. `serializeResource` does write these wrappers back -- pinned by the JSON half of
-    // the same test -- with the shadowed-member limit stated in the docblock rather than here.
+    // narrowed to. `serializeResource` does write these wrappers back (pinned by the JSON half of
+    // the same test) with the shadowed-member limit stated in the docblock rather than here.
     `cannot serialize to XML: ${String(locations.length)} location(s) carry an array wrapper around a 0..1 element that XML has no repeated element to spell back; this refusal does not reach serializeResource`,
     SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
     locations,
@@ -608,7 +608,7 @@ export function assertXmlArrayWrapper(node: FhirComplex): void {
  *
  * ## The window, which is not a second cardinality table
  *
- * `unspellableXmlValueChoices` -- the narrowing of the same call the validator raises
+ * `unspellableXmlValueChoices`: the narrowing of the same call the validator raises
  * `ARRAY_WRAPPED_CHOICE` from and the same one {@link ../quantity/value.js} `ObservationValue`
  * reports on its own `encodingIssue` channel. So
  * this refusal can never name a location this library does not already report, which is the
@@ -629,7 +629,7 @@ export function assertXmlArrayWrapper(node: FhirComplex): void {
  *
  * The same fork {@link assertXmlArrayWrapper} took, at the position where repairing is worst:
  * picking the wrapper's member would author a magnitude, and FHIR XML has no shape to hand a wrapper
- * back into. Refusing recognises nothing and invents nothing, and it costs a round trip only for
+ * back into. Refusing recognizes nothing and invents nothing, and it costs a round trip only for
  * models this library already reports `valid: false`, because `ARRAY_WRAPPED_CHOICE` is an error.
  *
  * **Raised last**, after every refusal above it, so a model that trips two keeps the code it already
@@ -675,13 +675,13 @@ export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
  * **last-wins** where this library reads **first-wins**. On the mirror spelling
  * `{"status":"entered-in-error","status":"final"}` the model holds the retraction and `JSON.parse`
  * returns `"final"`, so emitting both members hands every other consumer the member this one calls
- * shadowed -- the writer authoring a different clinical answer, which is the fabrication class the
+ * shadowed: the writer authoring a different clinical answer, which is the fabrication class the
  * refusals above it exist for. FHIR XML *can* repeat an element, but two repeated elements re-read
  * as a **list**, a repeating element the sender never wrote. Refusing invents nothing.
  *
  * ## The window, which is not a second table
  *
- * `shadowedProperties` -- the same call `validateResource` raises its **error**-severity
+ * `shadowedProperties`: the same call `validateResource` raises its **error**-severity
  * `DUPLICATE_PROPERTY` from and the same one `readSafety` requires empty before it affirms
  * `safeToSummarize`. So a model refused here already reads `valid: false` with
  * `safeToSummarize: false`: the bound every refusal beside it kept, held by construction rather than
@@ -699,7 +699,7 @@ export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
  * `{"_status":{"extension":[{"url":"u","valueString":"x","valueString":"y"}]}}` loses `"y"` on both
  * paths. It is left rather than refused because that document reads `valid: true` with
  * `safeToSummarize: true`, so refusing it would withdraw a round trip from a model this library
- * reports as clean -- the one cost none of these refusals pays.
+ * reports as clean: the one cost none of these refusals pays.
  *
  * @param node - The model about to be serialized, in either format.
  * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY}.
@@ -727,7 +727,7 @@ export function assertNoShadowedProperty(node: FhirComplex): void {
  * which is first-wins as well; a quantifier here that disagreed with that one would answer for a
  * property the writer never consults. A first draft asked whether ANY value written there is a
  * string, and where a non-string one came first and a string one second the writer still read no
- * type, still deleted both, and still named the element `Resource` -- the defect, unrefused.
+ * type, still deleted both, and still named the element `Resource`: the defect, unrefused.
  *
  * **Both halves are load-bearing, and the second is what keeps a working round trip.** An element
  * with no `resourceType` at all answers `false`: nothing is deleted there and
@@ -740,8 +740,8 @@ export function assertNoShadowedProperty(node: FhirComplex): void {
  * `<Patient xmlns="http://hl7.org/fhir"><resourceType><a value="1"/></resourceType></Patient>` reads
  * as two `resourceType` properties in one element, `valid: true` and `safeToSummarize: true`.
  * Refusing that would withdraw serialization from a model this library reports as clean. **It is NOT
- * "the one cost none of the refusals beside it pays"** -- `breaksTag` pays it, on a document that
- * reads with zero issues -- so the reason to decline is the cost itself, not its rarity.
+ * "the one cost none of the refusals beside it pays"** (`breaksTag` pays it, on a document that
+ * reads with zero issues) so the reason to decline is the cost itself, not its rarity.
  */
 function lacksTaggableResourceType(node: FhirNode): boolean {
   if (node.kind !== "complex") return false;
@@ -757,7 +757,7 @@ function lacksTaggableResourceType(node: FhirNode): boolean {
  * ## The site, measured at `63b05fc`
  *
  * FHIR XML has no `resourceType` element: the type IS the tag (xml.html). So the writer skips that
- * property at every element it walks and takes the tag from the property's string value -- and where
+ * property at every element it walks and takes the tag from the property's string value: and where
  * there is no string to take, the root fell back to `Resource`.
  * `{"resourceType":{"modifierExtension":[{"url":"http://example.org/x"}]},"status":"final"}` reads
  * `RESOURCE_TYPE_UNKNOWN` at **error** severity with `valid: false`, and `safeToSummarize: false` for
@@ -768,27 +768,27 @@ function lacksTaggableResourceType(node: FhirNode): boolean {
  *
  * That is the harm shape of every refusal above it: a format change that **upgrades** a document's
  * own trustworthiness claim. It reaches `safeToSummarize` because the deleted property takes its
- * whole subtree with it, and a `modifierExtension` -- FHIR's `?!` rule, the one thing a reader may
- * never ignore -- is among the things that subtree can hold.
+ * whole subtree with it, and a `modifierExtension` (FHIR's `?!` rule, the one thing a reader may
+ * never ignore) is among the things that subtree can hold.
  *
  * ## Refusing rather than repairing
  *
  * Neither repair is available. Writing `<Resource>` is what launders today, and it authors a type:
  * the type gate is what every type-scoped safety read runs behind, so substituting one changes which
  * negations are readable at all. Coercing the value to a string authors a **different** type out of
- * content the sender wrote at another shape. Refusing recognises nothing and invents nothing.
+ * content the sender wrote at another shape. Refusing recognizes nothing and invents nothing.
  *
  * ## The window, and the bound it holds only at the root
  *
- * `collectMarked`'s walk -- every node at every depth, a primitive's `extension` metadata, and
- * members a repeated property name shadowed -- selecting the elements {@link lacksTaggableResourceType}
+ * `collectMarked`'s walk (every node at every depth, a primitive's `extension` metadata, and
+ * members a repeated property name shadowed) selecting the elements {@link lacksTaggableResourceType}
  * picks out. Depth matters: a `contained` resource and a `Bundle.entry` resource each name their own
  * element, so each has a tag to lose.
  *
  * **At the root, this costs a round trip only for a model already reported `valid: false`**, the
  * bound the refusals beside it hold: `typeOf` is the strict single-value read, so exactly the values
  * refused here draw an error-severity `RESOURCE_TYPE_UNKNOWN`. **Deeper, that bound does not hold, it
- * is not claimed, and a document read from XML reaches it** -- so the narrower, structural bound is
+ * is not claimed, and a document read from XML reaches it**: so the narrower, structural bound is
  * the one to read this on. `{"resourceType":"Patient","contained":[{"resourceType":42,"status":
  * "entered-in-error"}]}` and `<Patient xmlns="http://hl7.org/fhir"><name><resourceType><a value="1"/>
  * </resourceType></name></Patient>` both read `valid: true` with an empty issue list, because no
@@ -823,8 +823,8 @@ export function assertXmlResourceType(node: FhirComplex): void {
   const locations = elements.map((element) => childPath(element, "resourceType"));
   throw new FhirSerializeError(
     // Says what this refusal does not reach, in the wording the refusals beside it were narrowed to.
-    // `serializeResource` emits a non-string `resourceType` through its ordinary path -- pinned by
-    // the JSON half of the same test -- which is a statement about this shape, not about the rest of
+    // `serializeResource` emits a non-string `resourceType` through its ordinary path (pinned by
+    // the JSON half of the same test) which is a statement about this shape, not about the rest of
     // the model: that writer's own declared exceptions still apply to everything else it carries.
     // It does NOT say "while naming the element Resource": that substitution happens at the root,
     // and this refusal reports depths where the tag comes from the property name instead.
@@ -861,7 +861,7 @@ export function assertXmlResourceType(node: FhirComplex): void {
  * the round trip instead of withdrawing it. It is a model change rather than a marker: the namespace
  * URI is document content, so it would have to be preserved on the node, and every consumer that
  * compares, walks or reports on a model would then have a vendor URI within reach of a diagnostic.
- * Refusing recognises nothing and invents nothing, which is the same fork {@link assertXmlSerializable}
+ * Refusing recognizes nothing and invents nothing, which is the same fork {@link assertXmlSerializable}
  * and {@link assertXmlArrayWrapper} took, and the marker it keys on carries no content at all.
  *
  * ## What it costs, stated rather than implied
@@ -879,8 +879,8 @@ export function assertXmlResourceType(node: FhirComplex): void {
  *
  * ## The window, which is the reader's own marker
  *
- * `collectMarked`'s walk -- every node at every depth, a primitive's `extension` metadata, and
- * members a repeated property name shadowed -- selecting the nodes {@link isForeignRoot} picks out.
+ * `collectMarked`'s walk (every node at every depth, a primitive's `extension` metadata, and
+ * members a repeated property name shadowed) selecting the nodes {@link isForeignRoot} picks out.
  * The XML reader sets that marker at a document root and nowhere else, so for a resource straight out
  * of `parseResourceXml` the walk finds at most the root. **Depth is still reachable and is not a
  * hypothetical**: parse a vendor-rooted resource and compose it into a `Bundle.entry` or a
@@ -1010,7 +1010,7 @@ const TAG_OPENER_STEALING = new Set(["!", "?"]);
  * here can carry one and emit it. Measured, not argued:
  * `{"resourceType":"Observation","name":[[{"family":"X"}]],"zz value=\"1\"/><status":1}` reads with
  * `UNKNOWN_PROPERTY` and `NESTED_ARRAY`, is refused here, and `serializeResource` emits it with
- * `"name":[[{"family":"X"}]]` intact -- an array inside an array, which is the first entry on that
+ * `"name":[[{"family":"X"}]]` intact: an array inside an array, which is the first entry on that
  * writer's own exception list.
  *
  * **Nearly unreachable from `parseResourceXml`, and the exception is worth knowing because an

@@ -321,7 +321,7 @@ function isOfType(actual: string, tested: string): boolean {
  * @param type - The resolved type being tested for.
  * @param resource - The resource the engine was handed (`%resource`): where R1 and R2 look.
  * @returns Whether `node` is of `type` (exactly, or a specialization of it).
- * @throws UnsupportedFhirPathError when the instance does not establish the answer.
+ * @throws {UnsupportedFhirPathError} when the instance does not establish the answer.
  * @example
  * ```ts
  * // `valueQuantity` on an Observation root: R1 establishes Quantity.

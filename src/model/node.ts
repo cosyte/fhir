@@ -86,7 +86,7 @@ export interface FhirPrimitive {
    * **position**, not by whether that slot pads a value, so a `_`-array with no value array beside
    * it keeps the silent drop it had before: declared, not closed. A `null` at a **singleton** `_`
    * slot is never padding, on the same reasoning as {@link undefinedNull}, and is marked.
-   * An **array** in this channel is the neighbouring case with its own field
+   * An **array** in this channel is the neighboring case with its own field
    * ({@link nestedArrayMetaSource}) and its own code. Absent on every document read from XML.
    *
    * **The text is value-exact, not byte-exact**, exactly as {@link FhirComplex.nonObjectSource} is.
@@ -179,7 +179,7 @@ export interface FhirComplex {
    * position that walker reads as a complex element, which is a redefinition of the model rather
    * than a preservation of the document. The node stays the empty element the reader had to produce
    * there, and the text hangs off it where the writer can hand it back. The reader raises
-   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} at the same position. An **array** is the neighbouring case
+   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} at the same position. An **array** is the neighboring case
    * and has its own field ({@link nestedArraySource}) plus a marker, because it additionally carries
    * {@link ISSUE_CODES.NESTED_ARRAY}. Absent on every conformant document and on every document read
    * from XML.
