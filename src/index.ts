@@ -58,6 +58,8 @@ export type { ParsedReference, ReferenceKind } from "./model/reference.js";
 // The JSON codec: precision-preserving read, conservative write, value-free diagnostics.
 export { parseResource } from "./codec/read.js";
 export type { ReadResult } from "./codec/read.js";
+export { DEFAULT_MAX_DEPTH } from "./codec/options.js";
+export type { ParseLimits, ParseOptions } from "./codec/options.js";
 export { serializeResource } from "./codec/write.js";
 export { readRawJson } from "./codec/raw-json.js";
 export type {

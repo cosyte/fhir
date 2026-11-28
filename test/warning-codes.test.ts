@@ -52,6 +52,7 @@ describe("issue & fatal code registries (stable public contract)", () => {
       MALFORMED_JSON: "MALFORMED_JSON",
       PRIMITIVE_EXTENSION_MISALIGNED: "PRIMITIVE_EXTENSION_MISALIGNED",
       MAX_DEPTH_EXCEEDED: "MAX_DEPTH_EXCEEDED",
+      INVALID_OPTIONS: "INVALID_OPTIONS",
     });
   });
 

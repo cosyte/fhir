@@ -30,6 +30,7 @@
  */
 
 import { FhirXmlError, XML_FATAL_CODES } from "./issues.js";
+import { DEFAULT_MAX_DEPTH } from "../codec/options.js";
 
 /**
  * A name/value attribute on an {@link XmlElement}. Values are already entity-decoded and
@@ -58,14 +59,6 @@ export interface XmlText {
 /** Any node in the raw XML tree. */
 export type XmlNode = XmlElement | XmlText;
 
-/**
- * The maximum element-nesting depth the reader will descend before refusing with
- * `MAX_DEPTH_EXCEEDED`. FHIR resources, even a Bundle of documents with contained resources, nest
- * far shallower than this; the bound exists only to turn a pathological adversarial document into a
- * typed error instead of a stack overflow.
- */
-const MAX_DEPTH = 256;
-
 /** The five entity names XML predefines; the only named entities a DTD-free document may reference. */
 const PREDEFINED: Readonly<Record<string, string>> = {
   amp: "&",
@@ -90,11 +83,22 @@ class RawXmlReader {
   readonly #src: string;
   /** Told the code point of each numeric character reference as it is decoded; never alters the parse. */
   readonly #onReference: ((codePoint: number) => void) | undefined;
+  /**
+   * The deepest element nesting the read descends before refusing with `MAX_DEPTH_EXCEEDED`: the
+   * reader's default, {@link DEFAULT_MAX_DEPTH}, or a tighter bound the caller asked for. The bound
+   * turns a pathological document into a typed error instead of a stack overflow.
+   */
+  readonly #maxDepth: number;
   #pos = 0;
 
-  public constructor(src: string, onReference?: (codePoint: number) => void) {
+  public constructor(
+    src: string,
+    onReference?: (codePoint: number) => void,
+    maxDepth = DEFAULT_MAX_DEPTH,
+  ) {
     this.#src = src;
     this.#onReference = onReference;
+    this.#maxDepth = maxDepth;
   }
 
   /** Parse the whole document: optional prolog, exactly one root element, optional trailing misc. */
@@ -174,10 +178,10 @@ class RawXmlReader {
 
   /** Parse one element (`<name …>…</name>` or `<name …/>`), starting at the `<`. */
   private parseElement(depth: number): XmlElement {
-    if (depth >= MAX_DEPTH) {
+    if (depth >= this.#maxDepth) {
       throw new FhirXmlError(
         XML_FATAL_CODES.MAX_DEPTH_EXCEEDED,
-        `Element nesting exceeded the reader's depth bound (${String(MAX_DEPTH)}); refused as a DoS guard.`,
+        `Element nesting exceeded the reader's depth bound (${String(this.#maxDepth)}); refused as a DoS guard.`,
         this.#pos,
       );
     }
@@ -408,6 +412,16 @@ class RawXmlReader {
  */
 export function readRawXml(src: string): XmlElement {
   return new RawXmlReader(src).parse();
+}
+
+/**
+ * {@link readRawXml} with a depth bound `parseResourceXml` resolved from its `limits`, which only
+ * tighten: the caller checks that `maxDepth` is from 1 to {@link DEFAULT_MAX_DEPTH}.
+ *
+ * @internal
+ */
+export function readRawXmlWithin(src: string, maxDepth: number): XmlElement {
+  return new RawXmlReader(src, undefined, maxDepth).parse();
 }
 
 /**

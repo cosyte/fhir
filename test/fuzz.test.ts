@@ -1070,7 +1070,12 @@ describe("fuzz: NDJSON, parseNdjsonLine isolates every failure and never throws"
 describe("fuzz: registries stay pinned (a silent code rename would be caught here)", () => {
   it("FATAL_CODES is exactly the documented set (the parse refusals and the depth-bound guard)", () => {
     expect(Object.keys(FATAL_CODES).sort()).toEqual(
-      ["MALFORMED_JSON", "MAX_DEPTH_EXCEEDED", "PRIMITIVE_EXTENSION_MISALIGNED"].sort(),
+      [
+        "MALFORMED_JSON",
+        "MAX_DEPTH_EXCEEDED",
+        "PRIMITIVE_EXTENSION_MISALIGNED",
+        "INVALID_OPTIONS",
+      ].sort(),
     );
   });
 

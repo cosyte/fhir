@@ -20,6 +20,7 @@
  */
 
 import { FATAL_CODES, FhirCodecError } from "./issues.js";
+import { DEFAULT_MAX_DEPTH } from "./options.js";
 
 /** A member of a {@link RawObject}, preserving key and source order. */
 export interface RawMember {
@@ -94,15 +95,6 @@ export function rawJsonText(node: RawJson): string {
         .join(",")}}`;
   }
 }
-
-/**
- * The maximum object/array nesting depth the reader will descend before refusing with
- * `MAX_DEPTH_EXCEEDED`. FHIR resources, even a Bundle of documents with contained resources, nest
- * far shallower than this; the bound exists only to turn a pathological adversarial document (a tower
- * of `[[[[…]]]]` or `{"a":{"a":…}}`) into a typed error instead of a V8 stack overflow. Kept equal to
- * the XML reader's `MAX_DEPTH` (256) so the two codecs bound the same data model identically.
- */
-const MAX_DEPTH = 256;
 
 /** Character codes used by the tokenizer. Plain numeric constants (not an enum) so comparisons
  * against `charCodeAt()` results stay number-vs-number. */
@@ -241,9 +233,18 @@ class JsonTokenizer {
    * it has grown out of it into a tape of its own.
    */
   readonly #borrowed: boolean;
+  /**
+   * The deepest nesting the read descends before refusing with `MAX_DEPTH_EXCEEDED`: the reader's
+   * default, {@link DEFAULT_MAX_DEPTH}, or a tighter bound the caller asked for. The bound turns a
+   * pathological document (a tower of `[[[[…]]]]` or `{"a":{"a":…}}`) into a typed error instead of a
+   * V8 stack overflow, and the XML reader has the same default, so the two codecs bound the same data
+   * model identically.
+   */
+  readonly #maxDepth: number;
 
-  public constructor(src: string, mayUseScratch: boolean) {
+  public constructor(src: string, mayUseScratch: boolean, maxDepth: number) {
     this.#src = src;
+    this.#maxDepth = maxDepth;
     // The reused tape when it is free, whatever the document's size: a large document with few
     // tokens (a base64 attachment) then needs no tape of its own, and one with many grows out of it.
     this.#borrowed = mayUseScratch && scratchFree;
@@ -332,11 +333,11 @@ class JsonTokenizer {
 
   private parseValue(depth: number): void {
     // Refuse pathological nesting as a DoS guard, before descending, a typed fatal instead of a V8
-    // stack overflow (mirrors the XML reader's MAX_DEPTH bound over the same data model).
-    if (depth > MAX_DEPTH) {
+    // stack overflow (mirrors the XML reader's depth bound over the same data model).
+    if (depth > this.#maxDepth) {
       throw new FhirCodecError(
         FATAL_CODES.MAX_DEPTH_EXCEEDED,
-        `JSON nesting exceeded the reader's depth bound (${String(MAX_DEPTH)}); refused as a DoS guard.`,
+        `JSON nesting exceeded the reader's depth bound (${String(this.#maxDepth)}); refused as a DoS guard.`,
         { offset: this.#pos },
       );
     }
@@ -865,7 +866,18 @@ export function lazyAt(tape: JsonTape, index: number): RawJson {
  * @internal
  */
 export function readJsonTape(src: string, mayUseScratch = false): JsonTape {
-  return new JsonTokenizer(src, mayUseScratch).tokenize();
+  return new JsonTokenizer(src, mayUseScratch, DEFAULT_MAX_DEPTH).tokenize();
+}
+
+/**
+ * {@link readJsonTape} with the reused tape allowed, under a depth bound `parseResource` resolved
+ * from its `limits`, which only tighten: the caller checks that `maxDepth` is from 1 to
+ * {@link DEFAULT_MAX_DEPTH}. The caller hands the tape back with {@link releaseJsonTape}.
+ *
+ * @internal
+ */
+export function readJsonTapeWithin(src: string, maxDepth: number): JsonTape {
+  return new JsonTokenizer(src, true, maxDepth).tokenize();
 }
 
 /**

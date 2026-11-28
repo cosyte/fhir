@@ -39,9 +39,9 @@ try {
 
 ###### code
 
-[`FatalCode`](#fatalcode)
+[`FatalCode`](#fatalcode) \| [`IssueCode`](#issuecode)
 
-The fatal reason.
+The fatal reason, or in strict mode the first warning's code.
 
 ###### message
 
@@ -73,7 +73,10 @@ Either a FHIRPath `expression` or a string-index `offset`.
 
 ##### code
 
-> `readonly` **code**: [`FatalCode`](#fatalcode)
+> `readonly` **code**: [`FatalCode`](#fatalcode) \| [`IssueCode`](#issuecode)
+
+The reason: a [FATAL\_CODES](#fatal_codes) value, or, in strict mode, the [ISSUE\_CODES](#issue_codes) value of
+the first warning the read reported.
 
 ##### expression
 
@@ -1888,6 +1891,64 @@ The referenced resource type, when the form reveals it (e.g. `"Patient"`).
 > `readonly` `optional` **version?**: `string`
 
 The version id from a `/_history/{vid}` suffix, when present.
+
+***
+
+### ParseLimits
+
+The bounds a read may tighten. Each is at most, and by default, the reader's own bound: a limit
+only tightens, because an option that raised one would turn a hardened reader into an exploitable
+one on somebody else's deployment.
+
+#### Example
+
+```ts
+import { parseResource } from "@cosyte/fhir";
+const { resource } = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
+```
+
+#### Properties
+
+##### maxDepth?
+
+> `readonly` `optional` **maxDepth?**: `number`
+
+The deepest nesting the reader descends before refusing with `MAX_DEPTH_EXCEEDED`: a whole
+number from 1 to [DEFAULT\_MAX\_DEPTH](#default_max_depth), which is also the default.
+
+***
+
+### ParseOptions
+
+Options for `parseResource` and `parseResourceXml`. Both are optional, and a read with none is
+the lenient read with the reader's own bounds.
+
+#### Example
+
+```ts
+import { FhirCodecError, parseResource } from "@cosyte/fhir";
+try {
+  parseResource('{"resourceType":"Patient","nickname":"x"}', { strict: true });
+} catch (err) {
+  if (err instanceof FhirCodecError) console.log(err.code); // UNKNOWN_PROPERTY
+}
+```
+
+#### Properties
+
+##### limits?
+
+> `readonly` `optional` **limits?**: [`ParseLimits`](#parselimits)
+
+Bounds tighter than the reader's own; see [ParseLimits](#parselimits).
+
+##### strict?
+
+> `readonly` `optional` **strict?**: `boolean`
+
+Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
+and location, instead of returning the warning. An `information` issue, such as
+`DECIMAL_PRECISION_AT_RISK`, is not a warning and is still returned. Off by default.
 
 ***
 
@@ -4433,6 +4494,22 @@ DATA_ABSENT_REASON_URL; // "http://hl7.org/fhir/StructureDefinition/data-absent-
 
 ***
 
+### DEFAULT\_MAX\_DEPTH
+
+> `const` **DEFAULT\_MAX\_DEPTH**: `256` = `256`
+
+The deepest nesting either reader descends by default, and the most a caller may ask for. A
+FHIR resource, even a Bundle of documents with contained resources, nests far shallower.
+
+#### Example
+
+```ts
+import { DEFAULT_MAX_DEPTH } from "@cosyte/fhir";
+console.log(DEFAULT_MAX_DEPTH); // 256
+```
+
+***
+
 ### DISCRIMINATOR\_TYPES
 
 > `const` **DISCRIMINATOR\_TYPES**: readonly [`DiscriminatorType`](#discriminatortype-1)[]
@@ -4457,6 +4534,14 @@ Stable string codes for the reader's unrecoverable fatals. Everything less sever
 [FhirIssue](#fhirissue).
 
 #### Type Declaration
+
+##### INVALID\_OPTIONS
+
+> `readonly` **INVALID\_OPTIONS**: `"INVALID_OPTIONS"` = `"INVALID_OPTIONS"`
+
+The options handed to `parseResource` or `parseResourceXml` cannot be used: a limit that is not
+a whole number of at least 1, or one above the reader's default, since a limit only tightens.
+Thrown before any input is read.
 
 ##### MALFORMED\_JSON
 
@@ -8814,7 +8899,7 @@ parseReference("urn:uuid:1-2-3"); // { kind: "logical", ... }
 
 ### parseResource()
 
-> **parseResource**(`input`): [`ReadResult`](#readresult)
+> **parseResource**(`input`, `options?`): [`ReadResult`](#readresult)
 
 Read a FHIR resource from JSON text or an already-parsed [RawJson](#rawjson) tree into the immutable
 model, gathering value-free issues. Throws [FhirCodecError](#fhircodecerror) on malformed JSON or broken
@@ -8832,9 +8917,21 @@ JSON round trip of the resource) or let the parsed result go.
 
 JSON text, or a [RawJson](#rawjson) tree from [readRawJson](#readrawjson).
 
+##### options?
+
+[`ParseOptions`](#parseoptions) = `{}`
+
+Strict mode and tighter limits; see [ParseOptions](#parseoptions). A limit applies to text
+  input, since a tree is already read.
+
 #### Returns
 
 [`ReadResult`](#readresult)
+
+#### Throws
+
+FhirCodecError (`INVALID_OPTIONS`) when a limit is not a whole number from 1 to the
+  reader's default.
 
 #### Throws
 
@@ -8848,6 +8945,10 @@ FhirCodecError (`MAX_DEPTH_EXCEEDED`) when text input nests past the reader's de
 
 FhirCodecError (`PRIMITIVE_EXTENSION_MISALIGNED`) when a value/`_`-sibling pair is misaligned.
 
+#### Throws
+
+FhirCodecError with the first warning's code, in strict mode.
+
 #### Example
 
 ```ts
@@ -8859,7 +8960,7 @@ const { resource, issues } = parseResource('{"resourceType":"Observation","value
 
 ### parseResourceXml()
 
-> **parseResourceXml**(`input`): [`ReadResult`](#readresult)
+> **parseResourceXml**(`input`, `options?`): [`ReadResult`](#readresult)
 
 Read a FHIR resource from XML text (or an already-parsed [XmlElement](#xmlelement) tree) into the immutable
 model, gathering value-free issues, the same [ReadResult](#readresult) the JSON ../codec/read.js parseResource returns. Throws ./issues.js FhirXmlError on malformed XML or a refused
@@ -8871,11 +8972,23 @@ DTD/entity (XXE / billion-laughs safe).
 
 `string` \| [`XmlElement`](#xmlelement)
 
-XML text, or an [XmlElement](#xmlelement) tree from [readRawXml](#readrawxml).
+XML text, or an [XmlElement](#xmlelement) tree from `readRawXml`.
+
+##### options?
+
+[`ParseOptions`](#parseoptions) = `{}`
+
+Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
+  applies to text input, since a tree is already read.
 
 #### Returns
 
 [`ReadResult`](#readresult)
+
+#### Throws
+
+`INVALID_OPTIONS` when a limit is not a whole number from 1 to the
+  reader's default, and, in strict mode, the first warning's code.
 
 #### Example
 

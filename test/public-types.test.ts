@@ -18,6 +18,7 @@ import {
   decimal,
   parseReference,
   parseResource,
+  parseResourceXml,
   readObservationValue,
   serializeResource,
   validateResource,
@@ -34,6 +35,8 @@ import type {
   ObservationValue,
   ObservationValueType,
   ParsedReference,
+  ParseLimits,
+  ParseOptions,
   PrimitiveValue,
   ReadResult,
   ReferenceKind,
@@ -113,12 +116,20 @@ describe("public types: validation & the typed fatal", () => {
     expectTypeOf<ValidationResult["toOperationOutcome"]>().toEqualTypeOf<() => FhirComplex>();
   });
 
-  it("FhirCodecError carries a registered FatalCode and a value-free location", () => {
+  it("FhirCodecError carries a registered FatalCode or, in strict mode, IssueCode, and a value-free location", () => {
     expectTypeOf<FhirCodecError>().toExtend<Error>();
-    expectTypeOf<FhirCodecError["code"]>().toEqualTypeOf<FatalCode>();
+    expectTypeOf<FhirCodecError["code"]>().toEqualTypeOf<FatalCode | IssueCode>();
     expectTypeOf<FhirCodecError["offset"]>().toEqualTypeOf<number | undefined>();
     expectTypeOf<FhirCodecError["expression"]>().toEqualTypeOf<string | undefined>();
     // The depth-bound guard (P11) is part of the fatal union.
     expectTypeOf<"MAX_DEPTH_EXCEEDED">().toExtend<FatalCode>();
+    expectTypeOf<"INVALID_OPTIONS">().toExtend<FatalCode>();
+  });
+
+  it("parseResource and parseResourceXml take optional ParseOptions", () => {
+    expectTypeOf(parseResource).parameter(1).toEqualTypeOf<ParseOptions | undefined>();
+    expectTypeOf(parseResourceXml).parameter(1).toEqualTypeOf<ParseOptions | undefined>();
+    expectTypeOf<ParseOptions["strict"]>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<ParseLimits["maxDepth"]>().toEqualTypeOf<number | undefined>();
   });
 });
