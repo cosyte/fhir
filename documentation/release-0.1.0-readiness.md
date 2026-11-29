@@ -392,3 +392,16 @@ break candidate at `patch` in `test/__data__/changeset-classification.json`: `se
 `serializeResourceXml` now throw `FhirSerializeError` on a model read from XML that holds an element
 in a foreign namespace, where they used to return a document, and `serializeResource` now refuses a
 root in a namespace other than FHIR's.
+
+## Versions the readiness test accepts
+
+`test/release-readiness.test.ts` accepts `package.json` and the `VERSION` export at three kinds of
+version, and refuses every other:
+
+- `0.0.11`, the version this audit measured.
+- The certified `0.1` line: `0.1.0`, read from `test/__data__/public-surface-0.1.0.json`, and any
+  patch on it.
+- The approved `0.2` line: the `0.2.0` minor, approved on 2026-11-29 and named with that date in
+  `APPROVED_RELEASES` in the test. The approval names `0.2.0` exactly, so a patch after it (`0.2.1`)
+  and any other minor or major (`0.3.0`, `1.0.0`) are refused until they are approved there or the
+  surface is certified for them.
