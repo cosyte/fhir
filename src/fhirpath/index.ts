@@ -16,7 +16,8 @@ import { convertToBoolean, evaluate, focusCollection } from "./evaluate.js";
 import { parseFhirPath } from "./parser.js";
 import type { FhirComplex, FhirNode } from "../model/node.js";
 
-export { UnsupportedFhirPathError } from "./errors.js";
+export { FHIR_FHIRPATH_ERROR_CODES, UnsupportedFhirPathError } from "./errors.js";
+export type { FhirPathErrorCode } from "./errors.js";
 export { tokenize } from "./lexer.js";
 export type { Token, TokenType } from "./lexer.js";
 export { parseFhirPath } from "./parser.js";

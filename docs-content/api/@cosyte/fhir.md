@@ -185,12 +185,17 @@ aligning scales with BigInt arithmetic, no float is involved.
 > **toBigInt**(): `bigint`
 
 The exact value as a `bigint`, valid only for an integer-valued decimal (no fractional digits
-after accounting for the exponent). Throws a `RangeError` otherwise, a caller asking for an
-integer view of `1.5` has a bug, and silently truncating would be a data-integrity hazard.
+after accounting for the exponent). Throws a [FhirValueError](#fhirvalueerror) otherwise, a caller asking
+for an integer view of `1.5` has a bug, and silently truncating would be a data-integrity hazard.
 
 ###### Returns
 
 `bigint`
+
+###### Throws
+
+`FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction, and
+  `FHIR_DECIMAL_INVALID` when its text is not a number.
 
 ###### Example
 
@@ -335,15 +340,21 @@ try {
 
 ##### Constructor
 
-> **new FhirProfileError**(`message`): [`FhirProfileError`](#fhirprofileerror)
+> **new FhirProfileError**(`code`, `message`): [`FhirProfileError`](#fhirprofileerror)
 
 ###### Parameters
+
+###### code
+
+[`FhirProfileErrorCode`](#fhirprofileerrorcode-1)
+
+Why snapshot generation failed.
 
 ###### message
 
 `string`
 
-A value-free description of why snapshot generation failed.
+A value-free description of it.
 
 ###### Returns
 
@@ -352,6 +363,14 @@ A value-free description of why snapshot generation failed.
 ###### Overrides
 
 `Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`FhirProfileErrorCode`](#fhirprofileerrorcode-1)
+
+Why snapshot generation failed.
 
 ***
 
@@ -417,6 +436,12 @@ The FHIRPath locations that forced the refusal (value-free).
 `Error.constructor`
 
 #### Properties
+
+##### code
+
+> `readonly` **code**: `"FHIR_UNSAFE_TO_SUMMARIZE"` = `FHIR_SAFETY_ERROR_CODES.FHIR_UNSAFE_TO_SUMMARIZE`
+
+Always `FHIR_UNSAFE_TO_SUMMARIZE`.
 
 ##### locations
 
@@ -498,6 +523,63 @@ Which refusal this is.
 > `readonly` **locations**: readonly `string`[]
 
 The bounded FHIRPath locations the refusal is about, in walk order. Never document content.
+
+***
+
+### FhirValueError
+
+Thrown by `decimal()`, `integer64()` and `FhirDecimal.toBigInt()` when the value cannot be held
+exactly. It carries a code and the code's fixed message, never the text the caller passed: a
+number can be an identifier or a dose, and an error travels to logs.
+
+#### Example
+
+```ts
+import { decimal, FHIR_VALUE_ERROR_CODES, FhirValueError } from "@cosyte/fhir";
+try {
+  decimal("not a number");
+} catch (err) {
+  if (err instanceof FhirValueError && err.code === FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_INVALID) {
+    // refuse the value
+  }
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new FhirValueError**(`code`): [`FhirValueError`](#fhirvalueerror)
+
+**`Internal`**
+
+###### Parameters
+
+###### code
+
+[`FhirValueErrorCode`](#fhirvalueerrorcode-1)
+
+Why the value was refused; the message is the code's fixed text.
+
+###### Returns
+
+[`FhirValueError`](#fhirvalueerror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`FhirValueErrorCode`](#fhirvalueerrorcode-1)
+
+Why the value was refused.
 
 ***
 
@@ -620,6 +702,14 @@ A value-free description of the authoring error.
 
 `Error.constructor`
 
+#### Properties
+
+##### code
+
+> `readonly` **code**: `"FHIR_PROFILE_SPEC_INVALID"` = `FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID`
+
+Always `FHIR_PROFILE_SPEC_INVALID`: the spec cannot be authored into a StructureDefinition.
+
 ***
 
 ### UnsupportedFhirPathError
@@ -672,6 +762,14 @@ A value-free description of the construct the subset does not support.
 ###### Overrides
 
 `Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: `"FHIR_FHIRPATH_UNSUPPORTED"` = `FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED`
+
+Always `FHIR_FHIRPATH_UNSUPPORTED`.
 
 ## Interfaces
 
@@ -4287,6 +4385,30 @@ Any node in the model tree.
 
 ***
 
+### FhirPathErrorCode
+
+> **FhirPathErrorCode** = *typeof* [`FHIR_FHIRPATH_ERROR_CODES`](#fhir_fhirpath_error_codes)\[keyof *typeof* [`FHIR_FHIRPATH_ERROR_CODES`](#fhir_fhirpath_error_codes)\]
+
+One of the [FHIR\_FHIRPATH\_ERROR\_CODES](#fhir_fhirpath_error_codes).
+
+***
+
+### FhirProfileErrorCode
+
+> **FhirProfileErrorCode** = *typeof* [`FHIR_PROFILE_ERROR_CODES`](#fhir_profile_error_codes)\[keyof *typeof* [`FHIR_PROFILE_ERROR_CODES`](#fhir_profile_error_codes)\]
+
+One of the [FHIR\_PROFILE\_ERROR\_CODES](#fhir_profile_error_codes).
+
+***
+
+### FhirSafetyErrorCode
+
+> **FhirSafetyErrorCode** = *typeof* [`FHIR_SAFETY_ERROR_CODES`](#fhir_safety_error_codes)\[keyof *typeof* [`FHIR_SAFETY_ERROR_CODES`](#fhir_safety_error_codes)\]
+
+One of the [FHIR\_SAFETY\_ERROR\_CODES](#fhir_safety_error_codes).
+
+***
+
 ### FhirSerializeErrorCode
 
 > **FhirSerializeErrorCode** = *typeof* [`FHIR_SERIALIZE_ERROR_CODES`](#fhir_serialize_error_codes)\[keyof *typeof* [`FHIR_SERIALIZE_ERROR_CODES`](#fhir_serialize_error_codes)\]
@@ -4300,6 +4422,14 @@ Discriminant union of every [FHIR\_SERIALIZE\_ERROR\_CODES](#fhir_serialize_erro
 > **FhirValidationCode** = *typeof* [`FHIR_VALIDATION_CODES`](#fhir_validation_codes)\[keyof *typeof* [`FHIR_VALIDATION_CODES`](#fhir_validation_codes)\]
 
 Discriminant union of every [FHIR\_VALIDATION\_CODES](#fhir_validation_codes) value.
+
+***
+
+### FhirValueErrorCode
+
+> **FhirValueErrorCode** = *typeof* [`FHIR_VALUE_ERROR_CODES`](#fhir_value_error_codes)\[keyof *typeof* [`FHIR_VALUE_ERROR_CODES`](#fhir_value_error_codes)\]
+
+One of the [FHIR\_VALUE\_ERROR\_CODES](#fhir_value_error_codes).
 
 ***
 
@@ -4981,6 +5111,23 @@ rather than resolved, never expanded, never fetched, never dropped.
 
 ***
 
+### FHIR\_FHIRPATH\_ERROR\_CODES
+
+> `const` **FHIR\_FHIRPATH\_ERROR\_CODES**: `object`
+
+Stable codes for [UnsupportedFhirPathError](#unsupportedfhirpatherror).
+
+#### Type Declaration
+
+##### FHIR\_FHIRPATH\_UNSUPPORTED
+
+> `readonly` **FHIR\_FHIRPATH\_UNSUPPORTED**: `"FHIR_FHIRPATH_UNSUPPORTED"` = `"FHIR_FHIRPATH_UNSUPPORTED"`
+
+The expression is outside what the bounded FHIRPath subset can lex, parse or evaluate. It is
+not a statement that the expression is invalid FHIRPath.
+
+***
+
 ### FHIR\_NDJSON\_ERROR\_CODES
 
 > `const` **FHIR\_NDJSON\_ERROR\_CODES**: `object`
@@ -5006,6 +5153,50 @@ The line is not well-formed JSON.
 > `readonly` **FHIR\_NDJSON\_NOT\_A\_RESOURCE**: `"FHIR_NDJSON_NOT_A_RESOURCE"` = `"FHIR_NDJSON_NOT_A_RESOURCE"`
 
 The line is valid JSON but not a resource (not a JSON object at the top level).
+
+***
+
+### FHIR\_PROFILE\_ERROR\_CODES
+
+> `const` **FHIR\_PROFILE\_ERROR\_CODES**: `object`
+
+Stable codes for the errors the profile layer throws.
+
+#### Type Declaration
+
+##### FHIR\_PROFILE\_BASE\_CYCLE
+
+> `readonly` **FHIR\_PROFILE\_BASE\_CYCLE**: `"FHIR_PROFILE_BASE_CYCLE"` = `"FHIR_PROFILE_BASE_CYCLE"`
+
+A profile's `baseDefinition` chain leads back to a profile already in it.
+
+##### FHIR\_PROFILE\_BASE\_UNRESOLVED
+
+> `readonly` **FHIR\_PROFILE\_BASE\_UNRESOLVED**: `"FHIR_PROFILE_BASE_UNRESOLVED"` = `"FHIR_PROFILE_BASE_UNRESOLVED"`
+
+A snapshot was asked for over a `baseDefinition` the resolver cannot supply.
+
+##### FHIR\_PROFILE\_SPEC\_INVALID
+
+> `readonly` **FHIR\_PROFILE\_SPEC\_INVALID**: `"FHIR_PROFILE_SPEC_INVALID"` = `"FHIR_PROFILE_SPEC_INVALID"`
+
+`defineProfile` was handed a spec it cannot author a StructureDefinition from.
+
+***
+
+### FHIR\_SAFETY\_ERROR\_CODES
+
+> `const` **FHIR\_SAFETY\_ERROR\_CODES**: `object`
+
+Stable codes for [FhirSafetyError](#fhirsafetyerror).
+
+#### Type Declaration
+
+##### FHIR\_UNSAFE\_TO\_SUMMARIZE
+
+> `readonly` **FHIR\_UNSAFE\_TO\_SUMMARIZE**: `"FHIR_UNSAFE_TO_SUMMARIZE"` = `"FHIR_UNSAFE_TO_SUMMARIZE"`
+
+`assertSafeToSummarize` found an element this library must not flatten.
 
 ***
 
@@ -5820,6 +6011,40 @@ Quantity/UCUM, a vital-signs Observation's measured value carries a unit the FHI
 vital-signs profile forbids for that LOINC code (wrong UCUM `code`, or a non-UCUM `system`). An
 `error` (`code-invalid`): the vital-signs profile *requires* the unit, so a nonconformant one is a
 profile violation, compared on the UCUM `code` (case- and bracket-sensitive), never the `unit` string.
+
+***
+
+### FHIR\_VALUE\_ERROR\_CODES
+
+> `const` **FHIR\_VALUE\_ERROR\_CODES**: `object`
+
+Stable codes for [FhirValueError](#fhirvalueerror): the reasons a value factory refuses its input.
+
+#### Type Declaration
+
+##### FHIR\_DECIMAL\_INVALID
+
+> `readonly` **FHIR\_DECIMAL\_INVALID**: `"FHIR_DECIMAL_INVALID"` = `"FHIR_DECIMAL_INVALID"`
+
+`decimal()` was handed text that is not a JSON number.
+
+##### FHIR\_DECIMAL\_NOT\_INTEGER
+
+> `readonly` **FHIR\_DECIMAL\_NOT\_INTEGER**: `"FHIR_DECIMAL_NOT_INTEGER"` = `"FHIR_DECIMAL_NOT_INTEGER"`
+
+`FhirDecimal.toBigInt()` was asked for an integer view of a decimal with a fraction.
+
+##### FHIR\_INTEGER64\_INVALID
+
+> `readonly` **FHIR\_INTEGER64\_INVALID**: `"FHIR_INTEGER64_INVALID"` = `"FHIR_INTEGER64_INVALID"`
+
+`integer64()` was handed text that is not a signed-integer literal.
+
+##### FHIR\_INTEGER64\_OUT\_OF\_RANGE
+
+> `readonly` **FHIR\_INTEGER64\_OUT\_OF\_RANGE**: `"FHIR_INTEGER64_OUT_OF_RANGE"` = `"FHIR_INTEGER64_OUT_OF_RANGE"`
+
+`integer64()` was handed an integer outside the signed 64-bit range.
 
 ***
 
@@ -7931,7 +8156,7 @@ convertToBoolean([]); // false, an empty result fails a constraint, never silent
 > **decimal**(`raw`): [`FhirDecimal`](#fhirdecimal)
 
 Construct a [FhirDecimal](#fhirdecimal) from its exact lexical text, validating that the text is a JSON
-number. Throws a `TypeError` on anything else, a decimal primitive can only hold a number literal,
+number. Throws a [FhirValueError](#fhirvalueerror) on anything else, a decimal primitive can only hold a number literal,
 and accepting arbitrary text here would defeat the whole point of the type.
 
 #### Parameters
@@ -7948,7 +8173,8 @@ The exact decimal literal, e.g. `"0.010"`, `"-3.14"`, `"1e3"`, `"42"`.
 
 #### Throws
 
-when `raw` is not a valid JSON number.
+`FHIR_DECIMAL_INVALID` when `raw` is not a valid JSON number. The error
+  does not quote `raw`.
 
 #### Example
 
@@ -8473,7 +8699,7 @@ hasContainedCycle(resource); // true, a → b → a
 > **integer64**(`raw`): [`FhirInteger64`](#fhirinteger64)
 
 Construct a [FhirInteger64](#fhirinteger64) from its lexical text, validating both the signed-integer grammar
-and the 64-bit range. Throws a `TypeError`/`RangeError` on anything else.
+and the 64-bit range. Throws a [FhirValueError](#fhirvalueerror) on anything else, which does not quote `raw`.
 
 #### Parameters
 
@@ -8489,11 +8715,8 @@ The exact integer literal, e.g. `"9223372036854775807"`, `"-42"`.
 
 #### Throws
 
-when `raw` is not a signed-integer literal.
-
-#### Throws
-
-when `raw` is outside the signed 64-bit range.
+`FHIR_INTEGER64_INVALID` when `raw` is not a signed-integer literal, and
+  `FHIR_INTEGER64_OUT_OF_RANGE` when it is outside the signed 64-bit range.
 
 #### Example
 

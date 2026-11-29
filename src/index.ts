@@ -22,6 +22,8 @@ export const VERSION: string = "0.1.19";
 // The no-data-loss core: precision-preserving primitives + generic model.
 export { FhirDecimal, decimal, wouldLosePrecisionAsDouble } from "./model/decimal.js";
 export { FhirInteger64, integer64 } from "./model/integer64.js";
+export { FHIR_VALUE_ERROR_CODES, FhirValueError } from "./model/errors.js";
+export type { FhirValueErrorCode } from "./model/errors.js";
 export {
   complex,
   getAllProperties,
@@ -155,6 +157,7 @@ export {
   assertSafeToSummarize,
   conflictingAbsenceMarkers,
   droppedText,
+  FHIR_SAFETY_ERROR_CODES,
   FhirSafetyError,
   modifierElements,
   nearMissNegationCodes,
@@ -166,7 +169,7 @@ export {
   unreadableBooleans,
   unreadableNegationCodes,
 } from "./safety/status.js";
-export type { NegationKind, SafetyReadout } from "./safety/status.js";
+export type { FhirSafetyErrorCode, NegationKind, SafetyReadout } from "./safety/status.js";
 export { MODIFIER_ELEMENT_ROOT_TYPES } from "./safety/modifier-elements.js";
 export type {
   DatatypeUseCode,
@@ -284,6 +287,8 @@ export type {
 } from "./profiles/structure-definition.js";
 export { FhirProfileError, generateSnapshot, snapshotElements } from "./profiles/snapshot.js";
 export type { BaseResolver } from "./profiles/snapshot.js";
+export { FHIR_PROFILE_ERROR_CODES } from "./profiles/errors.js";
+export type { FhirProfileErrorCode } from "./profiles/errors.js";
 export { matchesFixed, matchesPattern } from "./profiles/fixed-pattern.js";
 export { pathExists, resolvePath } from "./profiles/navigate.js";
 export { matchSlices, resolveSlices } from "./profiles/slicing.js";
@@ -330,11 +335,20 @@ export type { PatientAnimal } from "./helpers/index.js";
 export {
   convertToBoolean,
   evaluateInvariant,
+  FHIR_FHIRPATH_ERROR_CODES,
   parseFhirPath,
   tokenize,
   UnsupportedFhirPathError,
 } from "./fhirpath/index.js";
-export type { Expr, FpColl, FpItem, InvariantResult, Token, TokenType } from "./fhirpath/index.js";
+export type {
+  Expr,
+  FhirPathErrorCode,
+  FpColl,
+  FpItem,
+  InvariantResult,
+  Token,
+  TokenType,
+} from "./fhirpath/index.js";
 
 // The XML codec + cross-format equivalence (xml.html). A zero-dependency, XXE- and
 // billion-laughs-proof XML reader (refuses any DTD / non-predefined entity), a writer that round-trips

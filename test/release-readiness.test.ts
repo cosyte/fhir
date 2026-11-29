@@ -1555,7 +1555,9 @@ describe("the certified public surface matches the package entry point", () => {
     // Five with the prefixed code registries, which keep their old names for one minor release:
     // FHIR_WARNING_CODES, FHIR_FATAL_CODES (now holding the XML fatals too),
     // FHIR_SERIALIZE_ERROR_CODES, FHIR_VALIDATION_CODES and FHIR_NDJSON_ERROR_CODES.
-    expect(INVENTORY.values).toHaveLength(181);
+    // Five with the coded errors: FhirValueError and the registries FHIR_VALUE_ERROR_CODES,
+    // FHIR_PROFILE_ERROR_CODES, FHIR_FHIRPATH_ERROR_CODES and FHIR_SAFETY_ERROR_CODES.
+    expect(INVENTORY.values).toHaveLength(186);
     // Two type-only exports added (IntentReport,
     // MedicationRequestIntent), the types of the two safety readout fields that change adds.
     // Two more (DatatypeUseCode, DatatypeUseReport), the types of
@@ -1567,7 +1569,9 @@ describe("the certified public surface matches the package entry point", () => {
     // FhirParseWarning and FhirPosition.
     // Five with the prefixed code unions: FhirWarningCode, FhirFatalCode, FhirSerializeErrorCode,
     // FhirValidationCode and FhirNdjsonErrorCode.
-    expect(INVENTORY.types).toHaveLength(121);
+    // Four with the coded errors: FhirValueErrorCode, FhirProfileErrorCode, FhirPathErrorCode and
+    // FhirSafetyErrorCode.
+    expect(INVENTORY.types).toHaveLength(125);
     expect(INVENTORY.exportSubpaths).toHaveLength(3);
   });
 

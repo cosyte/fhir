@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decimal, FhirDecimal, wouldLosePrecisionAsDouble } from "../src/index.js";
+import { decimal, FhirDecimal, FhirValueError, wouldLosePrecisionAsDouble } from "../src/index.js";
 
 describe("FhirDecimal: lexical precision", () => {
   it("preserves the exact lexical text, trailing zeros included", () => {
@@ -16,11 +16,11 @@ describe("FhirDecimal: lexical precision", () => {
   });
 
   it("rejects non-numeric text at the factory boundary", () => {
-    expect(() => decimal("abc")).toThrow(TypeError);
-    expect(() => decimal("")).toThrow(TypeError);
-    expect(() => decimal("01")).toThrow(TypeError); // JSON forbids leading zeros
-    expect(() => decimal("1.")).toThrow(TypeError);
-    expect(() => decimal("NaN")).toThrow(TypeError);
+    expect(() => decimal("abc")).toThrow(FhirValueError);
+    expect(() => decimal("")).toThrow(FhirValueError);
+    expect(() => decimal("01")).toThrow(FhirValueError); // JSON forbids leading zeros
+    expect(() => decimal("1.")).toThrow(FhirValueError);
+    expect(() => decimal("NaN")).toThrow(FhirValueError);
   });
 
   describe("equals: precision-sensitive (the FHIR default)", () => {
@@ -67,7 +67,7 @@ describe("FhirDecimal: lexical precision", () => {
     });
 
     it("throws for a non-integer-valued decimal rather than truncating", () => {
-      expect(() => decimal("1.5").toBigInt()).toThrow(RangeError);
+      expect(() => decimal("1.5").toBigInt()).toThrow(FhirValueError);
     });
   });
 
@@ -81,7 +81,7 @@ describe("FhirDecimal: lexical precision", () => {
     const bad = new FhirDecimal("not-a-number");
     expect(bad.equals(bad)).toBe(true);
     expect(bad.equalsValue(new FhirDecimal("other"))).toBe(false);
-    expect(() => bad.toBigInt()).toThrow(RangeError);
+    expect(() => bad.toBigInt()).toThrow(FhirValueError);
   });
 });
 

@@ -25,6 +25,7 @@
  * @packageDocumentation
  */
 
+import { FHIR_PROFILE_ERROR_CODES, type FhirProfileErrorCode } from "./errors.js";
 import type {
   ElementConstraint,
   ElementDefinition,
@@ -49,12 +50,17 @@ export type BaseResolver = (canonicalUrl: string) => StructureDefinition | undef
  * ```
  */
 export class FhirProfileError extends Error {
+  /** Why snapshot generation failed. */
+  public readonly code: FhirProfileErrorCode;
+
   /**
-   * @param message - A value-free description of why snapshot generation failed.
+   * @param code - Why snapshot generation failed.
+   * @param message - A value-free description of it.
    */
-  public constructor(message: string) {
+  public constructor(code: FhirProfileErrorCode, message: string) {
     super(message);
     this.name = "FhirProfileError";
+    this.code = code;
   }
 }
 
@@ -150,11 +156,15 @@ function baseSnapshot(
   const base = resolve(profile.baseDefinition);
   if (base === undefined) {
     throw new FhirProfileError(
+      FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_BASE_UNRESOLVED,
       `cannot generate snapshot for ${profile.url}: base definition is not resolvable`,
     );
   }
   if (seen.has(base.url)) {
-    throw new FhirProfileError(`baseDefinition cycle detected at ${base.url}`);
+    throw new FhirProfileError(
+      FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_BASE_CYCLE,
+      `baseDefinition cycle detected at ${base.url}`,
+    );
   }
   return generateSnapshot(base, resolve, new Set([...seen, profile.url]));
 }

@@ -4,6 +4,19 @@
  * @packageDocumentation
  */
 
+/** Stable codes for {@link UnsupportedFhirPathError}. */
+export const FHIR_FHIRPATH_ERROR_CODES = {
+  /**
+   * The expression is outside what the bounded FHIRPath subset can lex, parse or evaluate. It is
+   * not a statement that the expression is invalid FHIRPath.
+   */
+  FHIR_FHIRPATH_UNSUPPORTED: "FHIR_FHIRPATH_UNSUPPORTED",
+} as const;
+
+/** One of the {@link FHIR_FHIRPATH_ERROR_CODES}. */
+export type FhirPathErrorCode =
+  (typeof FHIR_FHIRPATH_ERROR_CODES)[keyof typeof FHIR_FHIRPATH_ERROR_CODES];
+
 /**
  * Thrown when the bounded FHIRPath subset cannot **lex, parse, or evaluate** an expression, an
  * unrecognised character, an unsupported function or operator, a construct the evaluator does not
@@ -28,6 +41,9 @@
  * ```
  */
 export class UnsupportedFhirPathError extends Error {
+  /** Always `FHIR_FHIRPATH_UNSUPPORTED`. */
+  public readonly code: FhirPathErrorCode = FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED;
+
   /**
    * @param message - A value-free description of the construct the subset does not support.
    */

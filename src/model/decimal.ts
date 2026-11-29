@@ -16,6 +16,8 @@
  * @packageDocumentation
  */
 
+import { FHIR_VALUE_ERROR_CODES, FhirValueError } from "./errors.js";
+
 /**
  * The JSON number grammar (ECMA-404 / RFC 8259), which is character-for-character the FHIR R4
  * `decimal` lexical space (`datatypes.html`), so this one constant serves both: it accepts no
@@ -153,9 +155,11 @@ export class FhirDecimal {
 
   /**
    * The exact value as a `bigint`, valid only for an integer-valued decimal (no fractional digits
-   * after accounting for the exponent). Throws a `RangeError` otherwise, a caller asking for an
-   * integer view of `1.5` has a bug, and silently truncating would be a data-integrity hazard.
+   * after accounting for the exponent). Throws a {@link FhirValueError} otherwise, a caller asking
+   * for an integer view of `1.5` has a bug, and silently truncating would be a data-integrity hazard.
    *
+   * @throws {FhirValueError} `FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction, and
+   *   `FHIR_DECIMAL_INVALID` when its text is not a number.
    * @example
    * ```ts
    * import { decimal } from "@cosyte/fhir";
@@ -164,7 +168,7 @@ export class FhirDecimal {
    */
   public toBigInt(): bigint {
     const parts = decompose(this.raw);
-    if (parts === null) throw new RangeError("FhirDecimal.raw is not a valid number");
+    if (parts === null) throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_INVALID);
     // Zero is integer-valued 0n at any scale, short-circuit before any `10n ** scale`, so a hostile
     // `0e9999999999999999999` returns 0n instead of exploding the exponentiation.
     if (parts.coefficient === 0n) return 0n;
@@ -172,7 +176,7 @@ export class FhirDecimal {
     if (parts.scale < 0) return parts.coefficient * 10n ** BigInt(-parts.scale);
     const divisor = 10n ** BigInt(parts.scale);
     if (parts.coefficient % divisor !== 0n) {
-      throw new RangeError(`FhirDecimal "${this.raw}" is not integer-valued`);
+      throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_NOT_INTEGER);
     }
     return parts.coefficient / divisor;
   }
@@ -244,11 +248,12 @@ export function wouldLosePrecisionAsDouble(raw: string): boolean {
 
 /**
  * Construct a {@link FhirDecimal} from its exact lexical text, validating that the text is a JSON
- * number. Throws a `TypeError` on anything else, a decimal primitive can only hold a number literal,
+ * number. Throws a {@link FhirValueError} on anything else, a decimal primitive can only hold a number literal,
  * and accepting arbitrary text here would defeat the whole point of the type.
  *
  * @param raw - The exact decimal literal, e.g. `"0.010"`, `"-3.14"`, `"1e3"`, `"42"`.
- * @throws {TypeError} when `raw` is not a valid JSON number.
+ * @throws {FhirValueError} `FHIR_DECIMAL_INVALID` when `raw` is not a valid JSON number. The error
+ *   does not quote `raw`.
  * @example
  * ```ts
  * import { decimal } from "@cosyte/fhir";
@@ -257,7 +262,7 @@ export function wouldLosePrecisionAsDouble(raw: string): boolean {
  */
 export function decimal(raw: string): FhirDecimal {
   if (!JSON_NUMBER.test(raw)) {
-    throw new TypeError(`Not a valid FHIR decimal literal: ${JSON.stringify(raw)}`);
+    throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_INVALID);
   }
   return new FhirDecimal(raw);
 }

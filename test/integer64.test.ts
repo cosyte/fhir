@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { integer64 } from "../src/index.js";
+import { FhirValueError, integer64 } from "../src/index.js";
 
 describe("FhirInteger64", () => {
   it("preserves the exact lexical text and exposes an exact BigInt", () => {
@@ -25,13 +25,13 @@ describe("FhirInteger64", () => {
   });
 
   it("rejects non-integer grammar", () => {
-    expect(() => integer64("1.5")).toThrow(TypeError);
-    expect(() => integer64("abc")).toThrow(TypeError);
-    expect(() => integer64("01")).toThrow(TypeError);
+    expect(() => integer64("1.5")).toThrow(FhirValueError);
+    expect(() => integer64("abc")).toThrow(FhirValueError);
+    expect(() => integer64("01")).toThrow(FhirValueError);
   });
 
   it("rejects values outside the signed 64-bit range", () => {
-    expect(() => integer64("9223372036854775808")).toThrow(RangeError);
-    expect(() => integer64("-9223372036854775809")).toThrow(RangeError);
+    expect(() => integer64("9223372036854775808")).toThrow(FhirValueError);
+    expect(() => integer64("-9223372036854775809")).toThrow(FhirValueError);
   });
 });

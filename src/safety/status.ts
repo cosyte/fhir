@@ -2663,6 +2663,16 @@ export function readSafety(resource: FhirComplex): SafetyReadout {
   };
 }
 
+/** Stable codes for {@link FhirSafetyError}. */
+export const FHIR_SAFETY_ERROR_CODES = {
+  /** `assertSafeToSummarize` found an element this library must not flatten. */
+  FHIR_UNSAFE_TO_SUMMARIZE: "FHIR_UNSAFE_TO_SUMMARIZE",
+} as const;
+
+/** One of the {@link FHIR_SAFETY_ERROR_CODES}. */
+export type FhirSafetyErrorCode =
+  (typeof FHIR_SAFETY_ERROR_CODES)[keyof typeof FHIR_SAFETY_ERROR_CODES];
+
 /**
  * A refusal raised when a caller tries to flatten or summarize a resource this library cannot
  * summarize honestly: a resource root in it is of a type the safety layer does not model, or it
@@ -2697,6 +2707,8 @@ export function readSafety(resource: FhirComplex): SafetyReadout {
  * ```
  */
 export class FhirSafetyError extends Error {
+  /** Always `FHIR_UNSAFE_TO_SUMMARIZE`. */
+  readonly code: FhirSafetyErrorCode = FHIR_SAFETY_ERROR_CODES.FHIR_UNSAFE_TO_SUMMARIZE;
   /**
    * FHIRPath locations that forced the refusal (value-free). From {@link assertSafeToSummarize},
    * each location is listed once, in the order the readout's channels first name it.

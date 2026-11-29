@@ -26,6 +26,7 @@
  * @packageDocumentation
  */
 
+import { FHIR_PROFILE_ERROR_CODES } from "./errors.js";
 import { UNBOUNDED } from "../validate/schema.js";
 import type {
   Derivation,
@@ -54,6 +55,10 @@ import type {
  * ```
  */
 export class InvalidProfileError extends Error {
+  /** Always `FHIR_PROFILE_SPEC_INVALID`: the spec cannot be authored into a StructureDefinition. */
+  public readonly code: typeof FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID =
+    FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID;
+
   /**
    * @param message - A value-free description of the authoring error.
    */
