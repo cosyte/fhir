@@ -259,6 +259,6 @@ describe("defineProfile: flows into validateResource", () => {
       '{"resourceType":"Observation","status":"preliminary","code":{"text":"x"}}',
     );
     const { issues } = validateResource(resource, { profiles: [profile] });
-    expect(issues.some((i) => i.code === "PROFILE_FIXED_MISMATCH")).toBe(true);
+    expect(issues.some((i) => i.code === "FHIR_PROFILE_FIXED_MISMATCH")).toBe(true);
   });
 });

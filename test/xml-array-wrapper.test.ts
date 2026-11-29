@@ -9,7 +9,7 @@ import {
   primitive,
   readObservationValue,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   validateResource,
@@ -21,7 +21,7 @@ import {
  *
  * FHIR JSON writes a single-valued element as a name/value pair and reserves the array for a
  * repeating one (json.html §2.6.2.2), so `{"status":["entered-in-error"]}` is a shape the spec does
- * not define. The safety layer reports it (`ARRAY_WRAPPED_SCALAR`, error severity) and declines to
+ * not define. The safety layer reports it (`FHIR_ARRAY_WRAPPED_SCALAR`, error severity) and declines to
  * affirm `safeToSummarize` over it, because a single-value read finds no string in it at all.
  *
  * FHIR XML spells a repeat by **repeating the element** (xml.html) and carries no other mark for
@@ -68,7 +68,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
     it("refuses, on its own code, naming the location", () => {
       const { refused } = fromJson(REPORTED);
       expect(refused).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
         locations: ["Observation.status"],
       });
     });
@@ -91,8 +91,8 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
           (issue) => `${issue.code}/${issue.severity} at ${issue.expression}`,
         ),
       ).toEqual([
-        "CARDINALITY_MIN/error at Observation.code",
-        "RETRACTED_RESOURCE/information at Observation.status",
+        "FHIR_CARDINALITY_MIN/error at Observation.code",
+        "FHIR_RETRACTED_RESOURCE/information at Observation.status",
       ]);
     });
 
@@ -117,7 +117,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
     it.each(positions)("refuses a singleton wrapper on %s", (_n, type, element, item) => {
       const { refused } = fromJson(`{"resourceType":"${type}","${element}":[${item}]}`);
       expect(refused).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
         locations: [`${type}.${element}`],
       });
     });
@@ -127,7 +127,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       // laundering with even less left behind.
       const { refused } = fromJson(`{"resourceType":"${type}","${element}":[]}`);
       expect(refused).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       });
     });
 
@@ -160,7 +160,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       ["three", '["Observation","Patient","Condition"]'],
     ])("refuses a %s wrapper on resourceType", (_n, arr) => {
       const { refused } = fromJson(`{"resourceType":${arr},"subject":{"reference":"Patient/1"}}`);
-      expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER);
+      expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER);
     });
 
     it("what base emitted for a wrapped type gate, which is the sharper half", () => {
@@ -212,7 +212,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SCT}","code":["716186003"]}]}}`,
       );
       expect(refused).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
         locations: ["AllergyIntolerance.code.coding[0].code"],
       });
     });
@@ -234,7 +234,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":["${SCT}"],"code":["716186003","227493005"]}]}}`,
       );
       expect(refused).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
         locations: ["AllergyIntolerance.code.coding[0].system"],
       });
     });
@@ -248,7 +248,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
           '"code":["716186003","227493005"],"code":["716186003"]}]}}',
       );
       expect(oneShort.refused).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
         locations: ["AllergyIntolerance.code.coding[0].code"],
       });
 
@@ -258,7 +258,9 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       );
       // Not THIS refusal: both wrappers are writable. The repeated name is refused by the code
       // raised after it, which is what carries the document instead.
-      expect(bothLong.refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+      expect(bothLong.refused?.code).toBe(
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
+      );
     });
   });
 
@@ -271,7 +273,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         '{"resourceType":"Observation","status":["final","amended"],"status":["entered-in-error"]}',
       );
       expect(shadowedIsShort.refused?.code).toBe(
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       );
       expect(readSafety(shadowedIsShort.resource).arrayWrappedScalars).toEqual([
         "Observation.status",
@@ -281,7 +283,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         '{"resourceType":"Observation","status":["entered-in-error"],"status":["final","amended"]}',
       );
       expect(survivorIsShort.refused?.code).toBe(
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       );
     });
 
@@ -292,7 +294,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       // Both wrappers hold two items, so THIS refusal has nothing to say. The document is still
       // refused, by the repeated-name code raised after it, and the distinction is the point: this
       // one must not claim a location it did not decide.
-      expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+      expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY);
     });
   });
 
@@ -301,14 +303,14 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       const { refused } = fromJson(
         '{"resourceType":"Observation","status":["entered-in-error"],"name":[[{"family":"Roe"}]]}',
       );
-      expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE);
+      expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE);
     });
 
     it("keeps the element-name refusal when a model trips both", () => {
       const { refused } = fromJson(
         '{"resourceType":"Observation","status":["entered-in-error"],"zz value=\\"1\\"/><x":"1"}',
       );
-      expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
     });
 
     it("keeps the dropped-text refusal when a model trips both", () => {
@@ -319,7 +321,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         { name: "status", value: list([primitive("entered-in-error")]) },
         { name: "issued", value: { ...primitive(undefined), droppedText: true } },
       ]);
-      expect(refusal(resource)?.code).toBe(SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT);
+      expect(refusal(resource)?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT);
     });
   });
 
@@ -379,7 +381,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       // about it -- the code raised after it does, which is the assertion that keeps the two apart.
       const source = '{"resourceType":"Observation","status":"final","status":["a","b"]}';
       const { resource, refused } = fromJson(source);
-      expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+      expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY);
       expect(readSafety(resource).arrayWrappedScalars).toEqual(["Observation.status"]);
       // The JSON route is refused on the same code, so neither writer emits the flattened document
       // this test used to assert.
@@ -392,7 +394,9 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${"http://snomed.info/sct"}",` +
           '"code":"x","code":["a","b"]}]}}',
       );
-      expect(coding.refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+      expect(coding.refused?.code).toBe(
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
+      );
     });
 
     it("counts ITEMS, not emitted elements, and the two part on a hand-built node", () => {
@@ -418,7 +422,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       // What actually holds the gap shut, measured rather than assumed. The JSON reader models a
       // nested array as a marked COMPLEX, so `{"status":[["a"],["b"]]}` is `list([complex, complex])`
       // and the item count this refusal reads is 2 whatever order the guards run in; every spelling
-      // is refused on `UNSERIALIZABLE_JSON_ONLY_SHAPE` because that guard fires at all, not because
+      // is refused on `FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE` because that guard fires at all, not because
       // it fires first. An earlier revision of this test was named for a guard ORDER and did not
       // pin one; the ordering that IS load-bearing (which code a model tripping two reports) is
       // pinned by the "raised last" block above.
@@ -428,7 +432,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         '{"resourceType":"Observation","status":[[],[]]}',
       ]) {
         expect(fromJson(src).refused?.code).toBe(
-          SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+          FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
         );
       }
       // The model shape itself, which is the actual protection.
@@ -452,7 +456,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
 
     it("still does not extend the SAFETY layer's own window past the elements it reads", () => {
       // The bound that has NOT moved. `Observation.value[x]` is a `0..1` choice and is still not an
-      // element the safety layer reads a verdict out of, so it draws no ARRAY_WRAPPED_SCALAR and
+      // element the safety layer reads a verdict out of, so it draws no FHIR_ARRAY_WRAPPED_SCALAR and
       // THIS refusal still says nothing about it. What closed is the laundering, and it closed on a
       // cardinality the VALUE layer has for that one position (`xml-value-choice-wrapper`, below),
       // not by widening this window into the per-resource model the library does not have.
@@ -460,7 +464,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         '{"resourceType":"Observation","status":"final","valueQuantity":[{"value":5,"unit":"mg"}]}',
       );
       expect(readSafety(resource).arrayWrappedScalars).toEqual([]);
-      expect(refused?.code).not.toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER);
+      expect(refused?.code).not.toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER);
     });
   });
 
@@ -517,7 +521,7 @@ const REPORTED_VALUE =
  * **Where the cardinality comes from instead.** The value readout already walks the eleven
  * `value[x]` variant names, and R4 spells that choice at two positions, `Observation.value[x]` and
  * `Observation.component.value[x]`, both `0..1` (observation.html). That walk is the window, and the
- * validator's `ARRAY_WRAPPED_CHOICE`, the readout's own `encodingIssue` and this refusal all read it
+ * validator's `FHIR_ARRAY_WRAPPED_CHOICE`, the readout's own `encodingIssue` and this refusal all read it
  * rather than each deciding a cardinality. So this refusal can never name a location the library
  * does not already report, which is the discipline the element-level one holds.
  *
@@ -530,7 +534,7 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
   it("AC-4: refuses the write on its own stable code, naming the position", () => {
     const { refused } = fromJson(REPORTED_VALUE);
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
       locations: ["Observation.valueQuantity"],
     });
   });
@@ -556,7 +560,7 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
     // a reading: no magnitude was readable, and the encoding was reported.
     const resource = parseResource(REPORTED_VALUE);
     expect(readObservationValue(resource)?.quantity).toBeUndefined();
-    expect(readObservationValue(resource)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(readObservationValue(resource)?.encodingIssue).toBe("FHIR_ARRAY_WRAPPED_CHOICE");
   });
 
   it("AC-4: leaves the JSON route open, which is where the wrapper survives", () => {
@@ -565,10 +569,10 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
     expect(serializeResource(resource)).toBe(REPORTED_VALUE);
 
     const back = parseResource(serializeResource(resource));
-    expect(readObservationValue(back)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(readObservationValue(back)?.encodingIssue).toBe("FHIR_ARRAY_WRAPPED_CHOICE");
     expect(readObservationValue(back)?.quantity).toBeUndefined();
     expect(validateResource(back).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
     );
   });
 
@@ -579,7 +583,7 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
           '"valueQuantity":[{"value":5,"code":"mg"}]}]}',
       ).refused,
     ).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
       locations: ["Observation.component[0].valueQuantity"],
     });
 
@@ -589,7 +593,7 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
           '"valueQuantity":[{"value":5,"code":"mg"}]}]}',
       ).refused,
     ).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
       locations: ["Patient.contained[0].valueQuantity"],
     });
   });
@@ -607,10 +611,10 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
 
     const xml = serializeResourceXml(resource);
     const back = parseResourceXml(xml);
-    expect(readObservationValue(back)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(readObservationValue(back)?.encodingIssue).toBe("FHIR_ARRAY_WRAPPED_CHOICE");
     expect(readObservationValue(back)?.quantity).toBeUndefined();
     expect(validateResource(back).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
     );
     // And the trip is byte-exact, so nothing was traded for the report.
     expect(serializeResourceXml(back)).toBe(xml);
@@ -622,13 +626,13 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
     const empty = `{"resourceType":"Observation","status":"final",${CODE},"valueQuantity":[]}`;
     const { resource, refused } = fromJson(empty);
 
-    expect(readObservationValue(resource)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(readObservationValue(resource)?.encodingIssue).toBe("FHIR_ARRAY_WRAPPED_CHOICE");
     expect(readObservationValue(resource)?.quantity).toBeUndefined();
     expect(validateResource(resource).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
     );
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
       locations: ["Observation.valueQuantity"],
     });
     // What base emitted for this document, asserted rather than described: no `valueQuantity` at
@@ -650,27 +654,27 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
       // The element-level wrapper refusal, the nearest neighbour of all.
       [
         `{"resourceType":"Observation","status":["final"],${wrapped}}`,
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       ],
       // A shape only FHIR JSON can spell.
       [
         `{"resourceType":"Observation","status":"final","name":[[{"family":"Roe"}]],${wrapped}}`,
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       ],
       // A name that cannot occupy a tag.
       [
         `{"resourceType":"Observation","status":"final","zz value=\\"1\\"/><x":"1",${wrapped}}`,
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
       ],
       // A member a repeated property name shadowed.
       [
         `{"resourceType":"Observation","status":"final","status":"amended",${wrapped}}`,
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
       ],
       // A `resourceType` with no string to name a tag with.
       [
         `{"resourceType":"Observation","contained":[{"resourceType":42,${wrapped}}]}`,
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_RESOURCE_TYPE,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_RESOURCE_TYPE,
       ],
     ];
 
@@ -688,7 +692,7 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
         '"valueQuantity":[{"value":5,"code":"mg"}]}]}',
     ]) {
       expect(fromJson(json).refused?.code, json).toBe(
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
       );
     }
   });

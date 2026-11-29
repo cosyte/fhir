@@ -92,7 +92,7 @@ describe("a `null` that pads nothing is reported and written back", () => {
   it.each(shapes)("reports %s at the position it sat", (_label, input, expression) => {
     expect(parseResource(input).warnings).toEqual([
       {
-        code: "UNDEFINED_JSON_NULL",
+        code: "FHIR_UNDEFINED_JSON_NULL",
         message: expect.any(String) as string,
         position: { expression },
       },
@@ -106,7 +106,7 @@ describe("a `null` that pads nothing is reported and written back", () => {
 
   it.each(shapes)("re-reads %s to the same finding rather than losing it", (_label, input) => {
     const { codes, reReadCodes } = roundTrip(input);
-    expect(codes).toEqual(["UNDEFINED_JSON_NULL"]);
+    expect(codes).toEqual(["FHIR_UNDEFINED_JSON_NULL"]);
     // The laundering, stated as the property that failed: the finding must survive the round trip.
     expect(reReadCodes).toEqual(codes);
   });
@@ -164,7 +164,7 @@ describe("padding is what §2.6.2.3 defines, and padding is untouched", () => {
       '{"resourceType":"Patient","name":[{"given":[null,null],"_given":[{"id":"a"},null]}]}';
     expect(parseResource(mixed).warnings).toEqual([
       {
-        code: "UNDEFINED_JSON_NULL",
+        code: "FHIR_UNDEFINED_JSON_NULL",
         message: expect.any(String) as string,
         position: { expression: "Patient.name[0].given[1]" },
       },
@@ -195,7 +195,7 @@ describe("padding is what §2.6.2.3 defines, and padding is untouched", () => {
     ];
     for (const input of shapes) {
       const first = parseResource(input);
-      expect(first.warnings.map((issue) => issue.code)).toEqual(["UNDEFINED_JSON_NULL"]);
+      expect(first.warnings.map((issue) => issue.code)).toEqual(["FHIR_UNDEFINED_JSON_NULL"]);
       // And the two reads must agree. The writer normalizes an empty `_`-sibling away, so a guard
       // that leaned on it affirmed read 1 and then flagged the writer's own output on read 2.
       const reRead = parseResource(serializeResource(first));
@@ -213,7 +213,7 @@ describe("padding is what §2.6.2.3 defines, and padding is untouched", () => {
       '{"resourceType":"Observation","valueQuantity":{"value":null,"_value":{"id":"q1"},"unit":"mg"}}';
     for (const input of [withExtension, withId]) {
       expect(parseResource(input).warnings.map((issue) => issue.code)).toEqual([
-        "UNDEFINED_JSON_NULL",
+        "FHIR_UNDEFINED_JSON_NULL",
       ]);
       // Reported and handed back, so the round trip is byte-identical rather than tidied up.
       expect(serializeResource(parseResource(input))).toBe(input);
@@ -239,7 +239,7 @@ describe("the set the code walks is what the reader read, not what FHIR types", 
     ] as const) {
       expect(parseResource(input).warnings).toEqual([
         {
-          code: "UNDEFINED_JSON_NULL",
+          code: "FHIR_UNDEFINED_JSON_NULL",
           message: expect.any(String) as string,
           position: { expression },
         },
@@ -257,7 +257,7 @@ describe("the neighbouring positions keep the codes they already drew", () => {
       '{"resourceType":"Patient","identifier":[{"system":"http://hospital.example/mrn"},null]}';
     expect(parseResource(beside).warnings).toEqual([
       {
-        code: "UNKNOWN_PROPERTY",
+        code: "FHIR_UNKNOWN_PROPERTY",
         message: expect.any(String) as string,
         position: { expression: "Patient.identifier[1]" },
       },
@@ -269,7 +269,7 @@ describe("the neighbouring positions keep the codes they already drew", () => {
     const input = '{"resourceType":"Patient","active":true,"_active":{"extension":[null]}}';
     expect(parseResource(input).warnings).toEqual([
       {
-        code: "UNKNOWN_PROPERTY",
+        code: "FHIR_UNKNOWN_PROPERTY",
         message: expect.any(String) as string,
         position: { expression: "Patient.active.extension[0]" },
       },
@@ -299,21 +299,21 @@ describe("what this deliberately does not do, pinned so it cannot move in silenc
       parseResource('{"resourceType":"Patient","name":[{"given":[null]}]}'),
     );
     expect(result.issues.map((i) => [i.code, i.constraint, i.expression])).toEqual([
-      ["INVARIANT_VIOLATED", "ele-1", "Patient.name[0].given[0]"],
+      ["FHIR_INVARIANT_VIOLATED", "ele-1", "Patient.name[0].given[0]"],
     ]);
     expect(result.valid).toBe(false);
   });
 
-  it("leaves a `_`-sibling that is not an object to `UNKNOWN_PROPERTY`, not to this code", () => {
+  it("leaves a `_`-sibling that is not an object to `FHIR_UNKNOWN_PROPERTY`, not to this code", () => {
     // That channel used to be this code's declared gap: it drew nothing at all and the member was
     // deleted on emit. It is closed now, and closed on the neighbouring code rather than this one,
     // because it is the same observation the reader already makes at a complex position (something
     // FHIR JSON has an object for arrived as a scalar). See `underscore-sibling.test.ts` for the
-    // whole of that behaviour; what is pinned here is that no case moved onto UNDEFINED_JSON_NULL.
+    // whole of that behaviour; what is pinned here is that no case moved onto FHIR_UNDEFINED_JSON_NULL.
     const input = '{"resourceType":"Observation","status":"final","_status":null}';
     expect(parseResource(input).warnings).toEqual([
       {
-        code: "UNKNOWN_PROPERTY",
+        code: "FHIR_UNKNOWN_PROPERTY",
         message: expect.any(String) as string,
         position: { expression: "Observation.status" },
       },

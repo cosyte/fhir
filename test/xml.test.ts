@@ -8,7 +8,7 @@ import {
   FhirSerializeError,
   FhirXmlError,
   getProperty,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   isComplex,
   isForeignRoot,
   isList,
@@ -23,10 +23,10 @@ import {
   readRawXml,
   readSafety,
   resourceType,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
-  XML_FATAL_CODES,
+  FHIR_FATAL_CODES,
   type FhirComplex,
 } from "../src/index.js";
 import { req, withoutForeignMarks } from "./_util.js";
@@ -193,21 +193,25 @@ describe("XML reader: schema-free model mapping", () => {
     const issues = parseResourceXml(
       `<Patient xmlns="http://example.com/wrong"><active value="true"/></Patient>`,
     ).warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+      true,
+    );
   });
 
   it("flags stray character data on a FHIR element", () => {
     const issues = parseResourceXml(
       `<Patient ${FHIR_NS}>stray<active value="true"/></Patient>`,
     ).warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+      true,
+    );
   });
 
   it("flags an unknown attribute but preserves the element", () => {
     const issues = parseResourceXml(
       `<Patient ${FHIR_NS}><active value="true" foo="bar"/></Patient>`,
     ).warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toBe(true);
   });
 
   it("carries narrative <div> as an opaque XHTML string: conformant emit, no data loss on round-trip", () => {
@@ -231,14 +235,16 @@ describe("XML reader: schema-free model mapping", () => {
 
   it("flags a misplaced value attribute and an unknown attribute on a resource/complex element", () => {
     const issues = parseResourceXml(`<Patient ${FHIR_NS} value="x" foo="1"/>`).warnings;
-    expect(issues.filter((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toHaveLength(2);
+    expect(issues.filter((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toHaveLength(
+      2,
+    );
   });
 
   it("flags an unknown attribute on a nested complex element", () => {
     const issues = parseResourceXml(
       `<Patient ${FHIR_NS}><code foo="1"><text value="t"/></code></Patient>`,
     ).warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toBe(true);
   });
 
   it("flags a non-extension child on a value-bearing primitive (kept as a primitive)", () => {
@@ -246,7 +252,7 @@ describe("XML reader: schema-free model mapping", () => {
       `<Patient ${FHIR_NS}><active value="true"><bogus value="1"/></active></Patient>`,
     );
     const issues = resource.warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toBe(true);
     const active = req(resource.properties.find((p) => p.name === "active")).value;
     expect(isPrimitive(active) && active.value).toBe("true");
   });
@@ -312,7 +318,7 @@ describe("XML reader: safety: XXE / billion-laughs / DoS", () => {
       parseResourceXml(xxe);
     } catch (err) {
       expect(err).toBeInstanceOf(FhirXmlError);
-      expect((err as FhirXmlError).code).toBe(XML_FATAL_CODES.DTD_FORBIDDEN);
+      expect((err as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN);
       expect((err as FhirXmlError).message).not.toContain("etc/passwd");
     }
   });
@@ -328,7 +334,7 @@ describe("XML reader: safety: XXE / billion-laughs / DoS", () => {
       thrown = err;
     }
     expect(thrown).toBeInstanceOf(FhirXmlError);
-    expect((thrown as FhirXmlError).code).toBe(XML_FATAL_CODES.DTD_FORBIDDEN);
+    expect((thrown as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN);
   });
 
   it("refuses an undefined entity even without a DTD (second, independent guard)", () => {
@@ -338,7 +344,7 @@ describe("XML reader: safety: XXE / billion-laughs / DoS", () => {
       expect.unreachable("should have thrown");
     } catch (err) {
       expect(err).toBeInstanceOf(FhirXmlError);
-      expect((err as FhirXmlError).code).toBe(XML_FATAL_CODES.UNDEFINED_ENTITY);
+      expect((err as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY);
       // Value-free: the diagnostic must not echo the offending entity name.
       expect((err as FhirXmlError).message).not.toContain("secret");
     }
@@ -347,21 +353,21 @@ describe("XML reader: safety: XXE / billion-laughs / DoS", () => {
   it("refuses an undefined entity in text content too", () => {
     const xml = `<Patient ${FHIR_NS}><name><family value="x"/>&oops;</name></Patient>`;
     expect(() => parseResourceXml(xml)).toThrow(
-      expect.objectContaining({ code: XML_FATAL_CODES.UNDEFINED_ENTITY }),
+      expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY }),
     );
   });
 
   it("refuses a malformed numeric character reference", () => {
     const xml = `<Patient ${FHIR_NS}><name><family value="&#xZZ;"/></name></Patient>`;
     expect(() => parseResourceXml(xml)).toThrow(
-      expect.objectContaining({ code: XML_FATAL_CODES.UNDEFINED_ENTITY }),
+      expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY }),
     );
   });
 
   it("refuses a numeric character reference outside the Unicode range", () => {
     const xml = `<Patient ${FHIR_NS}><name><family value="&#x110000;"/></name></Patient>`;
     expect(() => parseResourceXml(xml)).toThrow(
-      expect.objectContaining({ code: XML_FATAL_CODES.UNDEFINED_ENTITY }),
+      expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY }),
     );
   });
 
@@ -372,7 +378,7 @@ describe("XML reader: safety: XXE / billion-laughs / DoS", () => {
       expect.unreachable("should have thrown");
     } catch (err) {
       expect(err).toBeInstanceOf(FhirXmlError);
-      expect((err as FhirXmlError).code).toBe(XML_FATAL_CODES.MAX_DEPTH_EXCEEDED);
+      expect((err as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     }
   });
 });
@@ -394,20 +400,20 @@ describe("XML reader: well-formedness fatals", () => {
     ["unterminated processing instruction", `<?xml version="1.0" <Patient ${FHIR_NS}/>`],
   ];
 
-  it.each(cases)("throws MALFORMED_XML on %s", (_label, xml) => {
+  it.each(cases)("throws FHIR_MALFORMED_XML on %s", (_label, xml) => {
     try {
       parseResourceXml(xml);
       expect.unreachable("should have thrown");
     } catch (err) {
       expect(err).toBeInstanceOf(FhirXmlError);
-      expect((err as FhirXmlError).code).toBe(XML_FATAL_CODES.MALFORMED_XML);
+      expect((err as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_MALFORMED_XML);
       expect((err as FhirXmlError).offset).toBeTypeOf("number");
     }
   });
 
   it("refuses a stray markup declaration inside content as a DTD refusal", () => {
     expect(() => parseResourceXml(`<Patient ${FHIR_NS}><!ELEMENT x></Patient>`)).toThrow(
-      expect.objectContaining({ code: XML_FATAL_CODES.DTD_FORBIDDEN }),
+      expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN }),
     );
   });
 });
@@ -458,7 +464,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
     // widening that produces is reported, and nothing else is.
     expect(issues).toEqual([
       {
-        code: ISSUE_CODES.MIXED_XML_SPELLING,
+        code: FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING,
         message: expect.any(String) as string,
         position: { expression: "Patient.name" },
       },
@@ -484,20 +490,26 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
     ).warnings;
     // The re-bound child leaves the FHIR namespace, and it is flagged where it leaves it: once, at
     // the boundary, not again on the descendant that merely inherits it.
-    expect(issues.filter((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toHaveLength(1);
+    expect(
+      issues.filter((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT),
+    ).toHaveLength(1);
   });
 
   it("flags a prefix bound to a namespace that is not FHIR", () => {
     const issues = parseResourceXml(
       `<f:Patient xmlns:f="http://example.org/not-fhir"><f:active value="true"/></f:Patient>`,
     ).warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+      true,
+    );
   });
 
   it("flags an unresolvable prefix and keeps the tag verbatim rather than guessing a binding", () => {
     const resource = parseResourceXml(`<Patient ${FHIR_NS}><f:active value="true"/></Patient>`);
     const issues = resource.warnings;
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+      true,
+    );
     // Not read as `active`: an undeclared prefix binds to nothing, so inventing a binding for it
     // would model an element under a name the document never gave it.
     expect(resource.properties.some((p) => p.name === "active")).toBe(false);
@@ -508,10 +520,14 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
     expect(
       parseResourceXml(`<Patient xmlns="http://example.com/wrong"><active value="true"/></Patient>`)
         .warnings,
-    ).toContainEqual(expect.objectContaining({ code: ISSUE_CODES.UNEXPECTED_XML_CONTENT }));
+    ).toContainEqual(
+      expect.objectContaining({ code: FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT }),
+    );
     expect(
       parseResourceXml(`<Patient ${FHIR_NS}><active xmlns="" value="true"/></Patient>`).warnings,
-    ).toContainEqual(expect.objectContaining({ code: ISSUE_CODES.UNEXPECTED_XML_CONTENT }));
+    ).toContainEqual(
+      expect.objectContaining({ code: FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT }),
+    );
   });
 
   it("no longer reports a redundant FHIR namespace declaration as an unknown attribute", () => {
@@ -571,10 +587,10 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       expect(withForeign.valid).toBe(false);
       // The vendor element is reported where it sits, as an element R4 does not define there;
       // every other finding is the clean document's.
-      const unknown = withForeign.issues.filter((i) => i.code === "UNKNOWN_ELEMENT");
+      const unknown = withForeign.issues.filter((i) => i.code === "FHIR_UNKNOWN_ELEMENT");
       expect(unknown.map((i) => i.expression)).toEqual(["Observation.category.coding.<withheld>"]);
       expect(
-        withForeign.issues.filter((i) => i.code !== "UNKNOWN_ELEMENT").map((i) => i.code),
+        withForeign.issues.filter((i) => i.code !== "FHIR_UNKNOWN_ELEMENT").map((i) => i.code),
       ).toEqual(clean.issues.map((i) => i.code));
     });
 
@@ -609,7 +625,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = resource.warnings;
       // Not re-emitted as a conformant FHIR extension the sender never wrote.
       expect(serializeResource(resource)).not.toContain("extension");
-      expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
+      expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toBe(true);
     });
 
     it("does not unwrap a foreign resource-shaped element as a contained resource", () => {
@@ -628,7 +644,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = parseResourceXml(
         `<Patient ${FHIR_NS} ${VENDOR}><name><v:family value="Roe"/></name></Patient>`,
       ).warnings;
-      expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+      expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+        true,
+      );
     });
 
     /**
@@ -641,7 +659,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      *
      * What it does change is the **count** an element presents with, and that is not free: a check
      * that reads a `0..1` element as a single value gets nothing from a repeat. So the read carries
-     * `MIXED_XML_SPELLING` at that element, which is the one channel on which the two documents
+     * `FHIR_MIXED_XML_SPELLING` at that element, which is the one channel on which the two documents
      * deliberately differ.
      */
     it("reads two spellings of one namespace exactly as it reads one spelling", () => {
@@ -677,7 +695,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       // the retraction is seen, and the `0..1` breach is reported rather than resolved.
       expect(readSafety(resource).retracted).toBe(true);
       const { valid, issues } = validateResource(resource);
-      expect(issues.map((i) => i.code)).toContain("ARRAY_WRAPPED_SCALAR");
+      expect(issues.map((i) => i.code)).toContain("FHIR_ARRAY_WRAPPED_SCALAR");
       expect(valid).toBe(false);
     });
 
@@ -695,7 +713,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       // The prose is not in the model, and the writer will not re-emit the document as though it
       // never carried any: the loss no longer disappears across a round trip.
       expect(() => serializeResource(resource)).toThrow(FhirSerializeError);
-      expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+      expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+        true,
+      );
     });
   });
 
@@ -755,7 +775,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      * contained resource).
      */
     const narrativeErrorsOnly = (findings: readonly string[]): boolean =>
-      findings.filter((f) => f.endsWith("/error")).every((f) => f.startsWith("NARRATIVE_"));
+      findings.filter((f) => f.endsWith("/error")).every((f) => f.startsWith("FHIR_NARRATIVE_"));
 
     /** The narrative text a reading preserved, as a single searchable string. */
     const carried = (src: string) => {
@@ -837,11 +857,11 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       // unbound-prefix residual, unchanged.
       const unbound = reading(narrative("", "<f:div>x</f:div>"));
       // Not the narrative, so the prose is dropped, so neither writer will re-emit the document.
-      expect(unbound.json).toBe("<refused:DROPPED_ELEMENT_TEXT>");
-      expect(unbound.xml).toBe("<refused:DROPPED_ELEMENT_TEXT>");
-      expect(unbound.issues.some((i) => i.startsWith(ISSUE_CODES.UNEXPECTED_XML_CONTENT))).toBe(
-        true,
-      );
+      expect(unbound.json).toBe("<refused:FHIR_DROPPED_ELEMENT_TEXT>");
+      expect(unbound.xml).toBe("<refused:FHIR_DROPPED_ELEMENT_TEXT>");
+      expect(
+        unbound.issues.some((i) => i.startsWith(FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)),
+      ).toBe(true);
     });
 
     it("escapes a `<` in an inherited namespace URI, so the emitted document stays well-formed", () => {
@@ -864,7 +884,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      *
      * Carrying the element as a string necessarily stops modelling anything inside it as FHIR, so a
      * `<modifierExtension>` written inside a prefixed narrative no longer raises
-     * `UNHANDLED_MODIFIER_EXTENSION`, and such a document goes from `valid: false` to `valid: true`.
+     * `FHIR_UNHANDLED_MODIFIER_EXTENSION`, and such a document goes from `valid: false` to `valid: true`.
      *
      * That is not a weakening, and the only yardstick that settles it is the **same document spelled
      * with a default `xmlns`**, not the previous release: the finding existed only because a prefixed
@@ -892,7 +912,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       expect(prefixed.issues).toEqual(dflt.issues);
       // The `modifierExtension` is not an XHTML element, so the narrative breaks the R4 narrative
       // rules; what it no longer does is raise a FHIR modifier finding.
-      expect(prefixed.findings).toContain("NARRATIVE_ELEMENT_ILLEGAL/error");
+      expect(prefixed.findings).toContain("FHIR_NARRATIVE_ELEMENT_ILLEGAL/error");
       expect(narrativeErrorsOnly(prefixed.findings)).toBe(true);
       expect(prefixed.json).toContain("Take 5 mg");
     });
@@ -924,7 +944,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         // `<BR/>` is not XHTML's `br`, so the narrative breaks the R4 rules, and the spelling with
         // no namespace breaks them at its root too; nothing in it was read as a FHIR resource.
         expect(narrativeErrorsOnly(r.findings)).toBe(true);
-        expect(r.findings).toContain("NARRATIVE_ELEMENT_ILLEGAL/error");
+        expect(r.findings).toContain("FHIR_NARRATIVE_ELEMENT_ILLEGAL/error");
         expect(r.valid).toBe(false);
         // And the re-emitted document re-reads to the same narrative rather than laundering the
         // loss: the XHTML namespace the writer used to strip is carried on the fragment itself.
@@ -947,7 +967,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      * **WHAT TAKING THE NARRATIVE FIRST COSTS, AND THE YARDSTICK THAT SETTLES IT.**
      *
      * A `<modifierExtension>` written inside a narrative that the reader used to model as FHIR no
-     * longer raises `UNHANDLED_MODIFIER_EXTENSION`, so such a document goes from `valid: false` to
+     * longer raises `FHIR_UNHANDLED_MODIFIER_EXTENSION`, so such a document goes from `valid: false` to
      * `valid: true`. The only yardstick that settles that is **the same document spelled the other
      * way** -- here, a lowercase child rather than an uppercase one -- not the previous release: an
      * uppercase tag and a lowercase one are the same XHTML element, the finding existed only because
@@ -977,7 +997,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       expect(upper.findings).toEqual(lower.findings);
       expect(upper.issues).toEqual(lower.issues);
       expect(upper.safeToSummarize).toBe(lower.safeToSummarize);
-      expect(upper.findings).toContain("NARRATIVE_ELEMENT_ILLEGAL/error");
+      expect(upper.findings).toContain("FHIR_NARRATIVE_ELEMENT_ILLEGAL/error");
       expect(narrativeErrorsOnly(upper.findings)).toBe(true);
       // The two differ only in the byte the document wrote, which is preserved on both sides.
       expect(upper.json).toContain("<Table>");
@@ -1001,13 +1021,13 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      * the unwrap models the child and nothing else, so character data written beside it is
      * discarded. It is reported now rather than dropped in silence. The text is still **not**
      * preserved -- there is no slot on the model for it, and minting one is a separate decision,
-     * which is why `UNEXPECTED_XML_CONTENT` documents this as its one lossy site.
+     * which is why `FHIR_UNEXPECTED_XML_CONTENT` documents this as its one lossy site.
      */
     it("reports character data the resource-valued unwrap discards, without doubling a report", () => {
       const at = (src: string) =>
         parseResourceXml(src).warnings.filter(
           (i) =>
-            i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT &&
+            i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT &&
             i.position.expression === "Patient.contained",
         ).length;
       // Text beside the child: base dropped it in silence, this reports it.
@@ -1062,7 +1082,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       expect(droppedText(resource, "Patient")).not.toHaveLength(0);
       // Foreign vocabulary AND discarded text at one position, reached through the unwrap, which is
       // the one site that checks: one report, not two. Elsewhere the code does double, unchanged.
-      expect(issues.filter((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toHaveLength(1);
+      expect(
+        issues.filter((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT),
+      ).toHaveLength(1);
     });
 
     it("reports two spellings of the narrative as the repeat they are, rather than dropping one", () => {
@@ -1072,7 +1094,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = resource.warnings;
       // Both are `{xhtml}div`, so they are one element written twice: grouped, both kept, and the
       // widened count reported exactly as it is for any other mixed spelling.
-      expect(issues.map((i) => i.code)).toContain(ISSUE_CODES.MIXED_XML_SPELLING);
+      expect(issues.map((i) => i.code)).toContain(FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING);
       const json = serializeResource(resource);
       expect(json).toContain(">A<");
       expect(json).toContain(">B<");
@@ -1088,7 +1110,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
    * reads as the narrative `div`. That is not a regression, it is what a reader that did not resolve
    * namespaces at all already did, and these pin it as the residual it is.
    *
-   * **What must hold is that none of it is silent.** `UNEXPECTED_XML_CONTENT` is raised at every one
+   * **What must hold is that none of it is silent.** `FHIR_UNEXPECTED_XML_CONTENT` is raised at every one
    * of those positions, which is the guarantee that covers all foreign content rather than only the
    * prefixed half. These four documents each lost that diagnostic once, because the extension and
    * resource-unwrap branches modeled a child without passing it through the flagging site.
@@ -1109,7 +1131,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       expect(serializeResource(withoutForeignMarks(resource))).toContain('"extension"');
       expect(() => serializeResource(resource)).toThrow(FhirSerializeError);
       // And it is reported at exactly the position it was promoted into.
-      expect(at(issues, ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toContain(
+      expect(at(issues, FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toContain(
         "Patient.birthDate.extension[0]",
       );
     });
@@ -1123,7 +1145,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         '"resourceType":"Patient"',
       );
       expect(() => serializeResource(resource)).toThrow(FhirSerializeError);
-      expect(at(issues, ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toContain("Patient.contained");
+      expect(at(issues, FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toContain(
+        "Patient.contained",
+      );
     });
 
     it("reports a foreign element it joins to a FHIR element's occurrences", () => {
@@ -1135,7 +1159,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         '{"resourceType":"Patient","name":[{"given":"Peter"},{"given":"Jane"}]}',
       );
       expect(() => serializeResource(resource)).toThrow(FhirSerializeError);
-      expect(at(issues, ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toContain("Patient.name[1]");
+      expect(at(issues, FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toContain(
+        "Patient.name[1]",
+      );
     });
 
     it("reports a foreign div it stores as Narrative.div", () => {
@@ -1145,7 +1171,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = resource.warnings;
       expect(serializeResource(withoutForeignMarks(resource))).toContain('"div"');
       expect(() => serializeResource(resource)).toThrow(FhirSerializeError);
-      expect(at(issues, ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toContain("Patient.text.div");
+      expect(at(issues, FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toContain(
+        "Patient.text.div",
+      );
     });
   });
 
@@ -1162,7 +1190,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       ).warnings;
       expect(
         issues
-          .filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)
+          .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)
           .map((i) => i.position.expression),
       ).toEqual(["Observation.status"]);
     });
@@ -1172,7 +1200,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         `<Patient ${FHIR_NS} xmlns:z="http://hl7.org/fhir"><name><family value="a"/></name>` +
           `<z:name><family value="b"/></z:name><z:name><family value="c"/></z:name></Patient>`,
       ).warnings;
-      expect(issues.filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)).toHaveLength(1);
+      expect(
+        issues.filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING),
+      ).toHaveLength(1);
     });
 
     it("says nothing when every occurrence is spelled the same way", () => {
@@ -1180,7 +1210,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = parseResourceXml(
         `<Patient ${FHIR_NS}><name><family value="a"/></name><name><family value="b"/></name></Patient>`,
       ).warnings;
-      expect(issues.some((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)).toBe(false);
+      expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)).toBe(false);
     });
 
     /**
@@ -1206,7 +1236,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = resource.warnings;
       expect(
         issues
-          .filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)
+          .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)
           .map((i) => i.position.expression),
       ).toEqual(["Composition.text.div"]);
       // The merge itself is unchanged and is still the reading: dropping the grouping would be a
@@ -1264,11 +1294,13 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         const issues = parseResourceXml(`<Patient ${FHIR_NS}>${inner}</Patient>`).warnings;
         expect(
           issues
-            .filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)
+            .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)
             .map((i) => i.position.expression),
         ).toEqual([at]);
         // The group already carried this, and it stays the code to read for "that one is foreign".
-        expect(issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)).toBe(true);
+        expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)).toBe(
+          true,
+        );
       },
     );
 
@@ -1278,12 +1310,12 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const issues = parseResourceXml(
         `<Patient ${FHIR_NS} xmlns:v="urn:vendor"><name><family value="a"/></name><v:name><family value="b"/></v:name></Patient>`,
       ).warnings;
-      expect(issues.some((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)).toBe(false);
+      expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)).toBe(false);
     });
 
     /**
      * The measured case. A `Reference.reference` written under two spellings reads as a repeat, and
-     * `REFERENCE_UNRESOLVED` is a single-value read, so the finding a one-spelling document raises
+     * `FHIR_REFERENCE_UNRESOLVED` is a single-value read, so the finding a one-spelling document raises
      * disappears. It is the disappearance that had to stop being silent, not the repeat.
      */
     it("accompanies a finding that a single-value read drops on a repeat", () => {
@@ -1298,11 +1330,11 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
       const one = parseResourceXml(doc(""));
       const two = parseResourceXml(doc('<z:reference value="Organization/2"/>'));
       const codes = (r: FhirComplex) => validateResource(r).issues.map((i) => i.code);
-      expect(codes(one)).toContain("REFERENCE_UNRESOLVED");
-      expect(codes(two)).not.toContain("REFERENCE_UNRESOLVED");
+      expect(codes(one)).toContain("FHIR_REFERENCE_UNRESOLVED");
+      expect(codes(two)).not.toContain("FHIR_REFERENCE_UNRESOLVED");
       expect(
         two.warnings
-          .filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)
+          .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)
           .map((i) => i.position.expression),
       ).toEqual(["Bundle.entry[0].resource.managingOrganization.reference"]);
     });
@@ -1314,7 +1346,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
     ).warnings;
     // The attribute is still unmodeled (FHIR carries language in an element), but it is reported as
     // an unknown attribute rather than as an unresolvable namespace.
-    expect(issues.map((i) => i.code)).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
+    expect(issues.map((i) => i.code)).toEqual([FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY]);
   });
 
   /**
@@ -1349,7 +1381,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      *
      * The merge is still the reading. What changed is that it is no longer silent: the report now
      * compares the namespace as well as the tag, so **both** the prefixed spelling (different tags)
-     * and this one (same tag, different bindings) draw `MIXED_XML_SPELLING`. The harm is bounded by
+     * and this one (same tag, different bindings) draw `FHIR_MIXED_XML_SPELLING`. The harm is bounded by
      * the flag rather than by the name: both occurrences are foreign to the FHIR parent, so both are
      * reported, and neither can be mistaken for the FHIR element beside them. What is still lost in
      * the MODEL is the distinction BETWEEN THE TWO VENDOR VOCABULARIES, and only the issue list says
@@ -1378,7 +1410,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
        * it, so `<p:x xmlns:p="urn:a"/>` and `<p:x xmlns:p="urn:b"/>` came back as two `<p:x/>` with
        * `p` bound to nothing, measured at the pin as
        * `<Observation xmlns="http://hl7.org/fhir"><status value="final"/><p:x value="1"/><p:x value="2"/></Observation>`.
-       * Re-reading that, the two occurrences shared one expanded name, so `MIXED_XML_SPELLING` was
+       * Re-reading that, the two occurrences shared one expanded name, so `FHIR_MIXED_XML_SPELLING` was
        * gone. The binding is still not modeled; what closed is the write of a name whose prefix the
        * output cannot declare, which is refused at the tag site on its own code. The read above and
        * the report beside it are untouched. `serializeResource` used to write the model; it now
@@ -1394,7 +1426,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         }
         expect(refused).toBeInstanceOf(FhirSerializeError);
         expect((refused as FhirSerializeError).code).toBe(
-          SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME,
+          FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME,
         );
         expect((refused as FhirSerializeError).locations).toEqual([
           "Observation.<withheld>[0]",
@@ -1409,7 +1441,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         }
         expect(viaJson).toBeInstanceOf(FhirSerializeError);
         expect((viaJson as FhirSerializeError).code).toBe(
-          SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_NAMESPACE,
+          FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE,
         );
         expect((viaJson as FhirSerializeError).locations).toEqual([
           "Observation.<withheld>[0]",
@@ -1419,13 +1451,13 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
 
       it("reports the merge, because that report keys on the namespace as well as the tag", () => {
         const issues = parseResourceXml(REBOUND).warnings;
-        // `MIXED_XML_SPELLING` fires when one group's occurrences did not all arrive under the same
+        // `FHIR_MIXED_XML_SPELLING` fires when one group's occurrences did not all arrive under the same
         // EXPANDED name. Here the two tags are identical and it is the BINDING that differs, which
         // is exactly the case a tag-only comparison was silent about. The model still cannot tell
         // the two namespaces apart, and that is what this says out loud.
         expect(
           issues
-            .filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING)
+            .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)
             .map((i) => i.position.expression),
         ).toEqual(["Observation.<withheld>"]);
       });
@@ -1436,7 +1468,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         // position rather than echoing the vendor spelling back.
         expect(
           issues
-            .filter((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)
+            .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)
             .map((i) => i.position.expression),
         ).toEqual(["Observation.<withheld>[0]", "Observation.<withheld>[1]"]);
         // Nothing was absorbed into the FHIR element beside it.
@@ -1472,7 +1504,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
      * differently in every respect: the tag is kept verbatim, so the resource is modeled as
      * `v:Observation`, its children are foreign to it in turn and are flagged too, and the locations
      * withhold the unresolvable name. Its XML write is refused too, but on a code of its own
-     * (`UNSERIALIZABLE_PREFIXED_NAME`, at the tag sites, beside `xml-tag-name.test.ts`), and none of
+     * (`FHIR_UNSERIALIZABLE_PREFIXED_NAME`, at the tag sites, beside `xml-tag-name.test.ts`), and none of
      * the sentences here reach it. A root declaring **no** namespace at all is not in either class:
      * it is read as FHIR, unflagged, and still written, on purpose.
      */
@@ -1511,7 +1543,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         const issues = parseResourceXml(VENDOR_ROOT).warnings;
         expect(issues).toEqual([
           {
-            code: ISSUE_CODES.UNEXPECTED_XML_CONTENT,
+            code: FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT,
             message: expect.any(String) as string,
             position: { expression: "Observation" },
           },
@@ -1537,7 +1569,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         const resource = parseResourceXml(VENDOR_ROOT);
         const refusal = refusalOf(resource);
         expect(refusal).toBeInstanceOf(FhirSerializeError);
-        expect(refusal?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT);
+        expect(refusal?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT);
         expect(refusal?.locations).toEqual(["Observation"]);
         // The thing base emitted here is what the refusal exists to stop, so it is named rather than
         // implied: nothing produces it now.
@@ -1551,7 +1583,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         // Asserted present before its code is read, so this cannot pass by comparing one `undefined`
         // to another on a tree where neither the refusal nor the code exists.
         expect(refusal).toBeInstanceOf(FhirSerializeError);
-        expect(refusal?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT);
+        expect(refusal?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT);
         expect(refusal?.locations).toEqual(["Observation"]);
       });
 
@@ -1595,7 +1627,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         ]);
         const refusal = refusalOf(bundle);
         expect(refusal).toBeInstanceOf(FhirSerializeError);
-        expect(refusal?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT);
+        expect(refusal?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT);
         expect(refusal?.locations).toEqual(["Bundle.entry[0].resource"]);
       });
 
@@ -1605,7 +1637,9 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         const resource = parseResourceXml(
           `<v:Observation xmlns:v="urn:vendor"><v:status>entered-in-error</v:status></v:Observation>`,
         );
-        expect(refusalOf(resource)?.code).toBe(SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT);
+        expect(refusalOf(resource)?.code).toBe(
+          FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
+        );
       });
 
       it("refuses it in the JSON writer as well, on the same code", () => {
@@ -1622,7 +1656,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         }
         expect(refused).toBeInstanceOf(FhirSerializeError);
         expect((refused as FhirSerializeError).code).toBe(
-          SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT,
+          FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT,
         );
         expect((refused as FhirSerializeError).locations).toEqual(["Observation"]);
       });
@@ -1664,7 +1698,7 @@ describe("XML reader: namespace prefixes are resolved, not modeled as part of th
         expect(isForeignRoot(resource)).toBe(false);
         const refusal = refusalOf(resource);
         expect(refusal).toBeInstanceOf(FhirSerializeError);
-        expect(refusal?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME);
+        expect(refusal?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME);
         expect(refusal?.locations).toEqual(["<withheld>", "<withheld>.<withheld>"]);
       });
     });
@@ -1735,13 +1769,13 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
   });
   const OBSERVATION_FINDINGS = [
     {
-      code: "UNKNOWN_ELEMENT",
+      code: "FHIR_UNKNOWN_ELEMENT",
       severity: "warning",
       type: "structure",
       expression: "Observation.<withheld>",
     },
     {
-      code: "CARDINALITY_MIN",
+      code: "FHIR_CARDINALITY_MIN",
       severity: "error",
       type: "required",
       expression: "Observation.code",
@@ -1752,7 +1786,7 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
     valid: true,
     findings: [
       {
-        code: "UNKNOWN_ELEMENT",
+        code: "FHIR_UNKNOWN_ELEMENT",
         severity: "warning",
         type: "structure",
         expression: "Patient.<withheld>",
@@ -1768,17 +1802,17 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
       {
         issues: [
           {
-            code: "MIXED_XML_SPELLING",
+            code: "FHIR_MIXED_XML_SPELLING",
             message: expect.any(String) as string,
             position: { expression: "Observation.<withheld>" },
           },
           {
-            code: "UNEXPECTED_XML_CONTENT",
+            code: "FHIR_UNEXPECTED_XML_CONTENT",
             message: expect.any(String) as string,
             position: { expression: "Observation.<withheld>[0]" },
           },
           {
-            code: "UNEXPECTED_XML_CONTENT",
+            code: "FHIR_UNEXPECTED_XML_CONTENT",
             message: expect.any(String) as string,
             position: { expression: "Observation.<withheld>[1]" },
           },
@@ -1799,17 +1833,17 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
       {
         issues: [
           {
-            code: "UNEXPECTED_XML_CONTENT",
+            code: "FHIR_UNEXPECTED_XML_CONTENT",
             message: expect.any(String) as string,
             position: { expression: "<withheld>" },
           },
           {
-            code: "UNEXPECTED_XML_CONTENT",
+            code: "FHIR_UNEXPECTED_XML_CONTENT",
             message: expect.any(String) as string,
             position: { expression: "<withheld>.<withheld>" },
           },
           {
-            code: "UNEXPECTED_XML_CONTENT",
+            code: "FHIR_UNEXPECTED_XML_CONTENT",
             message: expect.any(String) as string,
             position: { expression: "<withheld>.<withheld>" },
           },
@@ -1817,7 +1851,7 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
         valid: true,
         findings: [
           {
-            code: "RESOURCE_NOT_MODELED",
+            code: "FHIR_RESOURCE_NOT_MODELED",
             severity: "information",
             type: "informational",
             expression: "<withheld>",
@@ -1838,7 +1872,7 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
       {
         issues: [
           {
-            code: "UNEXPECTED_XML_CONTENT",
+            code: "FHIR_UNEXPECTED_XML_CONTENT",
             message: expect.any(String) as string,
             position: { expression: "Observation.<withheld>" },
           },
@@ -1870,11 +1904,13 @@ describe("AC-8: reading every document the prefix refusal is measured on is unch
   it("AC-8: still reports D1's merge and D2's root as the pin did, D2 unmarked", () => {
     const d1 = parseResourceXml(D1).warnings;
     expect(
-      d1.filter((i) => i.code === ISSUE_CODES.MIXED_XML_SPELLING).map((i) => i.position.expression),
+      d1
+        .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING)
+        .map((i) => i.position.expression),
     ).toEqual(["Observation.<withheld>"]);
     expect(
       d1
-        .filter((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT)
+        .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT)
         .map((i) => i.position.expression),
     ).toEqual(["Observation.<withheld>[0]", "Observation.<withheld>[1]"]);
     expect(isForeignRoot(parseResourceXml(D2))).toBe(false);

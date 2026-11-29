@@ -8,14 +8,14 @@
  *
  * 1. **System (content-free, no service needed).** A bound coding's `system` is checked against the
  *    binding's known systems and the frozen {@link ../terminology/systems.js known-systems registry}:
- *    - a system the binding's value set does **not** draw from is `CODE_SYSTEM_UNEXPECTED`, an
+ *    - a system the binding's value set does **not** draw from is `FHIR_CODE_SYSTEM_UNEXPECTED`, an
  *      `error` for a `required` binding, a `warning` for `extensible`/`preferred` (a code from another
  *      system may be a legitimate extension), nothing for `example`;
- *    - a system not in the registry at all is `CODE_SYSTEM_UNKNOWN` (`information`), an unrecognized
+ *    - a system not in the registry at all is `FHIR_CODE_SYSTEM_UNKNOWN` (`information`), an unrecognized
  *      (perhaps local) system is not a defect; the library just cannot validate its codes.
  * 2. **Membership (needs a terminology service).** When a {@link ../terminology/service.js
  *    TerminologyService} is supplied and the system is one the binding expects, the coding is checked
- *    for value-set membership. A definitive `not-in` is `CODE_NOT_IN_VALUESET` at the strength's
+ *    for value-set membership. A definitive `not-in` is `FHIR_CODE_NOT_IN_VALUESET` at the strength's
  *    severity (`required`/`extensible` → `error`, `preferred` → `warning`, `example` →
  *    `information`). An `"unknown"` answer, or **no service at all**, emits nothing: the layer
  *    degrades to the content-free system checks and never invents a false "not a member" error
@@ -185,12 +185,12 @@ function checkCoding(
       // A known system the value set does not draw from, strength-scaled, never for `example`.
       const severity = systemUnexpectedSeverity(binding.strength);
       if (severity !== undefined) {
-        issues.push(validationIssue("CODE_SYSTEM_UNEXPECTED", severity, `${path}.system`));
+        issues.push(validationIssue("FHIR_CODE_SYSTEM_UNEXPECTED", severity, `${path}.system`));
       }
     } else {
       // An unrecognized system, informational only; codes from it cannot be validated.
       issues.push(
-        validationIssue("CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
+        validationIssue("FHIR_CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
       );
     }
     return; // A wrong/unknown system is decided; do not also ask a service about membership.
@@ -199,7 +199,7 @@ function checkCoding(
   // The binding declares no closed system set and the system is unrecognized, cannot validate.
   if (binding.systems === undefined && !isKnownSystem(system)) {
     issues.push(
-      validationIssue("CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
+      validationIssue("FHIR_CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
     );
     return;
   }
@@ -214,7 +214,13 @@ function checkCoding(
   /* v8 ignore else -- unreachable: notInSeverity() answers every BindingStrength */
   if (severity !== undefined) {
     issues.push(
-      validationIssue("CODE_NOT_IN_VALUESET", severity, path, undefined, declaredRelease(answer)),
+      validationIssue(
+        "FHIR_CODE_NOT_IN_VALUESET",
+        severity,
+        path,
+        undefined,
+        declaredRelease(answer),
+      ),
     );
   }
 }

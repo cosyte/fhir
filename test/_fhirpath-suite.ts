@@ -4,7 +4,7 @@
  *
  * This module is the measurement; `fhirpath-suite.test.ts` is the assertions over it. It exists to
  * turn a claim into a number. `src/fhirpath/` is a deliberately capped subset whose
- * declared fallback is `INVARIANT_UNCHECKED`, and until this landed nothing in the repo had ever
+ * declared fallback is `FHIR_INVARIANT_UNCHECKED`, and until this landed nothing in the repo had ever
  * measured how big that subset is against a suite neither side wrote.
  *
  * ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ import { readFileSync } from "node:fs";
 
 import {
   convertToBoolean,
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
   parseFhirPath,
   parseResource,
@@ -112,7 +112,7 @@ export const TOTAL_CASES = RAW_TEST_TAG_OCCURRENCES - COMMENTED_OUT_CASES;
  * forbidden here: it would retire a finding a shipped layer emits today.
  */
 export const READER_REFUSED_INPUTS: ReadonlyMap<string, string> = new Map([
-  ["patient-name-extensions.json", FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED],
+  ["patient-name-extensions.json", FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED],
 ]);
 
 /**
@@ -208,8 +208,8 @@ export interface LenientPolymorphicCase {
  * none, which is the same reason FHIR-type `is` / `as` is out of the subset's scope. The built-in
  * element schema in `src/validate/schema.ts` does model `Observation.value[x]`, so refusing the
  * spelling is buildable, and it was built and measured: it withdraws a finding a shipped layer emits
- * today (a caller-supplied `valueQuantity.value < 2` invariant goes from `INVARIANT_VIOLATED` at
- * error to `INVARIANT_UNCHECKED` at information) and reds two tests that predate this measurement,
+ * today (a caller-supplied `valueQuantity.value < 2` invariant goes from `FHIR_INVARIANT_VIOLATED` at
+ * error to `FHIR_INVARIANT_UNCHECKED` at information) and reds two tests that predate this measurement,
  * so it is not shippable here. Correcting the answer instead makes
  * `Observation.valueQuantity.empty()` a silent pass for the spelling every FHIR instance uses.
  *
@@ -870,7 +870,7 @@ type EngineOutcome =
  * Run one expression through the engine, separating a **refusal** from every other failure.
  *
  * `evaluateInvariant` deliberately collapses the two (its fail-safe catch-all is what makes an
- * unevaluable invariant `INVARIANT_UNCHECKED`), so this harness calls the parser and evaluator
+ * unevaluable invariant `FHIR_INVARIANT_UNCHECKED`), so this harness calls the parser and evaluator
  * directly: a case may only be counted unsupported when the engine raised
  * {@link UnsupportedFhirPathError} itself.
  */

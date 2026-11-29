@@ -46,7 +46,7 @@ const resource = parseResource(document);
 const warnings = resource.warnings;
 
 resource.kind; // => "complex"
-warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["FHIR_DECIMAL_PRECISION_AT_RISK"]
 ```
 
 That single diagnostic is the point of the codec rather than a complaint about the document. The
@@ -112,7 +112,7 @@ const resource = parseResource(
 const outcome = validateResource(resource);
 
 outcome.valid; // => false
-outcome.issues.map((issue) => issue.code); // => ["UNHANDLED_MODIFIER_EXTENSION"]
+outcome.issues.map((issue) => issue.code); // => ["FHIR_UNHANDLED_MODIFIER_EXTENSION"]
 outcome.issues.map((issue) => issue.expression); // => ["Patient.modifierExtension[0]"]
 ```
 

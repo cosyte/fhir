@@ -126,7 +126,7 @@ describe("no PHI in validation output (the redaction chokepoint)", () => {
     const outcomeJson = serializeResource(result.toOperationOutcome());
     expect(JSON.stringify(result.issues)).not.toContain("99999999");
     expect(outcomeJson).not.toContain("99999999");
-    const finding = result.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET");
     expect(finding?.expression).toContain("MedicationRequest.medicationCodeableConcept.coding");
   });
 });

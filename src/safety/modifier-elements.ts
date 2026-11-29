@@ -144,7 +144,7 @@
  *    otherwise the root is `WITHHELD`. A type name the library defines is structural vocabulary; an
  *    unmodeled one is an attacker-controlled string, and a bounded echo of it would be a NEW
  *    surface that carries document text. Nothing a caller can read today is lost: the
- *    `RESOURCE_NOT_MODELED` issue in the same readout still names the type exactly as it did.
+ *    `FHIR_RESOURCE_NOT_MODELED` issue in the same readout still names the type exactly as it did.
  *
  * @packageDocumentation
  */

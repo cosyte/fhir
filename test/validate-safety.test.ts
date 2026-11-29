@@ -6,7 +6,7 @@ import {
   parseResource,
   serializeResource,
   validateResource,
-  type ValidationCode,
+  type FhirValidationCode,
   type ValidationIssue,
 } from "../src/index.js";
 
@@ -19,7 +19,7 @@ function check(json: string): ReturnType<typeof validateResource> {
   return validateResource(parseResource(json));
 }
 
-function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {
+function codes(result: ReturnType<typeof validateResource>): FhirValidationCode[] {
   return result.issues.map((i) => i.code);
 }
 
@@ -28,13 +28,13 @@ function invariant(
   result: ReturnType<typeof validateResource>,
   key: string,
 ): ValidationIssue | undefined {
-  return result.issues.find((i) => i.code === "INVARIANT_VIOLATED" && i.constraint === key);
+  return result.issues.find((i) => i.code === "FHIR_INVARIANT_VIOLATED" && i.constraint === key);
 }
 
 describe("fail-closed on an unknown modifierExtension (the FHIR ?! rule)", () => {
   it("rejects any resource carrying a modifierExtension we do not understand", () => {
     const result = check(fixture("unknown-modifier.json"));
-    const mod = result.issues.find((i) => i.code === "UNHANDLED_MODIFIER_EXTENSION");
+    const mod = result.issues.find((i) => i.code === "FHIR_UNHANDLED_MODIFIER_EXTENSION");
     expect(mod).toBeDefined();
     expect(mod?.severity).toBe("error");
     expect(mod?.type).toBe("not-supported");
@@ -46,7 +46,7 @@ describe("fail-closed on an unknown modifierExtension (the FHIR ?! rule)", () =>
     const result = check(
       '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/x"}]}',
     );
-    expect(codes(result)).toContain("UNHANDLED_MODIFIER_EXTENSION");
+    expect(codes(result)).toContain("FHIR_UNHANDLED_MODIFIER_EXTENSION");
     expect(result.valid).toBe(false);
   });
 
@@ -54,14 +54,14 @@ describe("fail-closed on an unknown modifierExtension (the FHIR ?! rule)", () =>
     const result = check(
       '{"resourceType":"Patient","extension":[{"url":"http://example.org/x","valueString":"ok"}]}',
     );
-    expect(codes(result)).not.toContain("UNHANDLED_MODIFIER_EXTENSION");
+    expect(codes(result)).not.toContain("FHIR_UNHANDLED_MODIFIER_EXTENSION");
   });
 });
 
 describe("entered-in-error is surfaced as a retraction (information)", () => {
   it("surfaces a retracted AllergyIntolerance via verificationStatus", () => {
     const result = check(fixture("allergy-entered-in-error.json"));
-    const retracted = result.issues.find((i) => i.code === "RETRACTED_RESOURCE");
+    const retracted = result.issues.find((i) => i.code === "FHIR_RETRACTED_RESOURCE");
     expect(retracted?.severity).toBe("information");
     expect(retracted?.expression).toBe("AllergyIntolerance.verificationStatus");
     // Information does not fail validity.
@@ -70,7 +70,7 @@ describe("entered-in-error is surfaced as a retraction (information)", () => {
 
   it("surfaces a retracted resource via a status primitive", () => {
     const result = check('{"resourceType":"DiagnosticReport","status":"entered-in-error"}');
-    const retracted = result.issues.find((i) => i.code === "RETRACTED_RESOURCE");
+    const retracted = result.issues.find((i) => i.code === "FHIR_RETRACTED_RESOURCE");
     expect(retracted?.expression).toBe("DiagnosticReport.status");
   });
 });

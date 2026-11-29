@@ -24,7 +24,7 @@ import { propertyRun } from "./_property-run.js";
  * FHIR JSON uses an array for a repeating element of one type, so a mixed array is not a shape the
  * spec defines, and the reader keeps it leniently. The defect this file pins: an object that came
  * AFTER a scalar was read into a repeating primitive, where an object has no value, so its content
- * was dropped with only an `UNKNOWN_PROPERTY` warning that did not say so, and the writer emitted
+ * was dropped with only an `FHIR_UNKNOWN_PROPERTY` warning that did not say so, and the writer emitted
  * `null` in its place. The same object written FIRST was read as an element and kept. Order decided
  * whether content survived.
  *
@@ -66,7 +66,7 @@ describe("an object after a scalar in one array", () => {
       expect(second.properties.map((p) => p.name)).toEqual(["url", "valueString"]);
       // The string the sender wrote first is the shape the element cannot hold: that position, and
       // only that one, is reported.
-      expect(codes(resource.warnings)).toEqual(["UNKNOWN_PROPERTY at Patient.extension[0]"]);
+      expect(codes(resource.warnings)).toEqual(["FHIR_UNKNOWN_PROPERTY at Patient.extension[0]"]);
     }
   });
 
@@ -98,9 +98,9 @@ describe("an object after a scalar in one array", () => {
       if (third === undefined || !isComplex(third)) return;
       expect(third.properties.map((p) => p.name)).toEqual(["url", "valueString"]);
       expect(codes(resource.warnings)).toEqual([
-        "UNKNOWN_PROPERTY at Patient.extension[0]",
-        "UNKNOWN_PROPERTY at Patient.extension[1]",
-        "UNKNOWN_PROPERTY at Patient.extension[3]",
+        "FHIR_UNKNOWN_PROPERTY at Patient.extension[0]",
+        "FHIR_UNKNOWN_PROPERTY at Patient.extension[1]",
+        "FHIR_UNKNOWN_PROPERTY at Patient.extension[3]",
       ]);
       expect(serializeResource(resource)).toBe(json);
       expect(readSafety(resource).notAssessed).toEqual([
@@ -296,7 +296,7 @@ describe("property: no member of a mixed array is lost silently", () => {
         // missing from the write.
         const dropped = new Set(
           fromText.warnings
-            .filter((issue) => issue.code === "MISPLACED_PRIMITIVE_EXTENSION")
+            .filter((issue) => issue.code === "FHIR_MISPLACED_PRIMITIVE_EXTENSION")
             .map((issue) => issue.position.expression.replace(/^Patient\./, "")),
         );
         expect(document.written(dropped)).toContain(canonical(written));

@@ -281,8 +281,8 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
     // clauses survive and are still worth the next reader's time: the validator is NOT schema-free
     // (`validateResource` takes `{ schemas }` and decides `boolean` on the resolved datatype), and
     // "with a schema it cannot separate readable from unreadable either" was refuted ON THE JSON
-    // WIRE, where a conformant `true` validates clean while `"Y"` draws TYPE_MISMATCH. On the XML
-    // wire both spellings draw TYPE_MISMATCH, which is why neither sentence may be written without
+    // WIRE, where a conformant `true` validates clean while `"Y"` draws FHIR_TYPE_MISMATCH. On the XML
+    // wire both spellings draw FHIR_TYPE_MISMATCH, which is why neither sentence may be written without
     // naming its wire. The safety layer knows the datatype unconditionally, which is why the report
     // belongs there and not here.
     const unreadable = parseResourceXml(xmlMedicationRequest('<doNotPerform value="Y"/>'));
@@ -306,11 +306,11 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
     // table resolves as the `medication[x]` choice, so no element of it is left unaccounted for.
     expect(validateResource(unreadable).valid).toBe(false);
     expect(validateResource(unreadable).issues.map((issue) => issue.code)).toEqual([
-      "TYPE_MISMATCH",
+      "FHIR_TYPE_MISMATCH",
     ]);
     // Available on request too, and identical: the report itself adds nothing on either path.
     expect(validateResource(unreadable, { schemas }).issues.map((issue) => issue.code)).toEqual([
-      "TYPE_MISMATCH",
+      "FHIR_TYPE_MISMATCH",
     ]);
   });
 
@@ -327,13 +327,13 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
   });
 
   it("reports nothing for a JSON null, which is left to its own parse issue", () => {
-    // `{"doNotPerform":null}` draws `UNDEFINED_JSON_NULL` at parse time and leaves a value-less
+    // `{"doNotPerform":null}` draws `FHIR_UNDEFINED_JSON_NULL` at parse time and leaves a value-less
     // primitive, so it is on a channel already, but not on this one, and not on `safeToSummarize`.
-    // That gap is `UNDEFINED_JSON_NULL`'s, deliberately open and pinned where it was closed.
+    // That gap is `FHIR_UNDEFINED_JSON_NULL`'s, deliberately open and pinned where it was closed.
     const resource = parseResource('{"resourceType":"MedicationRequest","doNotPerform":null}');
     const issues = resource.warnings;
 
-    expect(issues.map((issue) => issue.code)).toEqual(["UNDEFINED_JSON_NULL"]);
+    expect(issues.map((issue) => issue.code)).toEqual(["FHIR_UNDEFINED_JSON_NULL"]);
     expect(readSafety(resource).unreadableBooleans).toEqual([]);
     expect(readSafety(resource).safeToSummarize).toBe(true);
   });
@@ -341,7 +341,7 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
   it("reports nothing for the two profile booleans, still lost from XML in silence", () => {
     // `ElementDefinition.mustSupport` and `slicing.ordered` go through `primitiveBoolean`, the
     // convenience read, which `#79` left matching a JS `boolean` alone because filling in a value
-    // there RETIRES a `MUST_SUPPORT_ABSENT`. They are not on this channel either: `SafetyReadout` is
+    // there RETIRES a `FHIR_MUST_SUPPORT_ABSENT`. They are not on this channel either: `SafetyReadout` is
     // the safety spine's readout and a StructureDefinition is not a safety resource, so a report
     // for them needs a home this change does not build. Both remain lost, silently.
     const resource = parseResourceXml(

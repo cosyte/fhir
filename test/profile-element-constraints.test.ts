@@ -22,7 +22,7 @@ import { req } from "./_util.js";
 /**
  * Validating a resource directly against a profile checks the profile's narrowed types, reference
  * targets, `maxLength`, `minValue[x]` and `maxValue[x]`, or reports each constraint it does not
- * check as `PROFILE_CONSTRAINT_UNCHECKED` at the element: never a clean result over a constraint
+ * check as `FHIR_PROFILE_CONSTRAINT_UNCHECKED` at the element: never a clean result over a constraint
  * nobody looked at. Every profile and document here is synthetic: example.org canonicals, plainly
  * fake ids, codes and names.
  */
@@ -56,7 +56,7 @@ function parse(obj: unknown): FhirComplex {
 /** The profile layer's findings, as [code, location, unchecked kind or invariant key]. */
 function profileFindings(issues: readonly ValidationIssue[]): [string, string, string?][] {
   return issues
-    .filter((i) => i.code.startsWith("PROFILE_") || i.constraint === "sqty-1")
+    .filter((i) => i.code.startsWith("FHIR_PROFILE_") || i.constraint === "sqty-1")
     .map((i) => {
       const detail = i.uncheckedConstraint ?? i.constraint;
       return detail === undefined ? [i.code, i.expression] : [i.code, i.expression, detail];
@@ -75,7 +75,7 @@ describe("a narrowed choice type", () => {
       profiles: [quantityOnly],
     });
     expect(profileFindings(wrong.issues)).toEqual([
-      ["PROFILE_TYPE_MISMATCH", "Observation.value[x]"],
+      ["FHIR_PROFILE_TYPE_MISMATCH", "Observation.value[x]"],
     ]);
     expect(wrong.valid).toBe(false);
 
@@ -98,7 +98,7 @@ describe("a narrowed choice type", () => {
       profileFindings(collectProfileIssues(parse({ ...OBS, ...doc }), dateTimeOnly));
     expect(issues({ effectiveDateTime: "2020-01-01" })).toEqual([]);
     expect(issues({ effectivePeriod: { start: "2020-01-01" } })).toEqual([
-      ["PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],
+      ["FHIR_PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],
     ]);
   });
 
@@ -126,7 +126,7 @@ describe("a narrowed choice type", () => {
       ],
     });
     expect(profileFindings(collectProfileIssues(doc, sliced))).toEqual([
-      ["PROFILE_TYPE_MISMATCH", "Observation.component[1].value[x]"],
+      ["FHIR_PROFILE_TYPE_MISMATCH", "Observation.component[1].value[x]"],
     ]);
   });
 });
@@ -150,7 +150,7 @@ describe("a reference's target profiles", () => {
 
   it("draws an error on a reference whose Type/id names a type no target profile allows", () => {
     expect(findings(patientOnly, { subject: { reference: "Group/fake-1" } })).toEqual([
-      ["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
+      ["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
     ]);
     expect(findings(patientOnly, { subject: { reference: "Patient/fake-1" } })).toEqual([]);
     expect(
@@ -169,7 +169,7 @@ describe("a reference's target profiles", () => {
       subject: { reference: "#g1" },
     };
     expect(findings(patientOnly, doc)).toEqual([
-      ["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
+      ["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
     ]);
     const patientDoc = {
       contained: [{ resourceType: "Patient", id: "p1" }],
@@ -179,7 +179,9 @@ describe("a reference's target profiles", () => {
   });
 
   it("reports a target whose type cannot be read as not checked", () => {
-    const unchecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]];
+    const unchecked = [
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
+    ];
     expect(findings(patientOnly, { subject: { display: "fake" } })).toEqual(unchecked);
     expect(
       findings(patientOnly, {
@@ -209,7 +211,7 @@ describe("a reference's target profiles", () => {
     expect(findings(either, { subject: { reference: "Patient/fake-1" } })).toEqual([]);
     expect(findings(either, { subject: { reference: "Group/fake-1" } })).toEqual([]);
     expect(findings(either, { subject: { reference: "Device/fake-1" } })).toEqual([
-      ["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
+      ["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
     ]);
   });
 
@@ -218,18 +220,18 @@ describe("a reference's target profiles", () => {
     const constrained = subjectProfile([`${BASE}fake-patient`]);
     expect(
       findings(constrained, { subject: { reference: "Patient/fake-1" } }, [fakePatient]),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]]);
     expect(
       findings(constrained, { subject: { reference: "Group/fake-1" } }, [fakePatient]),
-    ).toEqual([["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"]]);
+    ).toEqual([["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"]]);
     // A profile nobody supplied names no type, so nothing is decided against it.
     expect(findings(constrained, { subject: { reference: "Group/fake-1" } })).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
     ]);
     // A lower-case core tail is a profile, not a type.
     const vitals = subjectProfile([`${CORE}vitalsigns`, `${CORE}Patient`]);
     expect(findings(vitals, { subject: { reference: "Group/fake-1" } })).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
     ]);
   });
 
@@ -251,7 +253,7 @@ describe("a reference's target profiles", () => {
           focus,
         ),
       ),
-    ).toEqual([["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.focus[1]"]]);
+    ).toEqual([["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.focus[1]"]]);
   });
 
   it("reports a canonical's target profile as not checked, and a type without one as nothing", () => {
@@ -269,7 +271,7 @@ describe("a reference's target profiles", () => {
       profileFindings(
         collectProfileIssues(parse({ ...OBS, focus: [{ reference: "Group/fake-1" }] }), canonical),
       ),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Observation.focus", "target-profile"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.focus", "target-profile"]]);
   });
 
   it("checks a reference choice variant against its own type's targets", () => {
@@ -284,7 +286,7 @@ describe("a reference's target profiles", () => {
       profileFindings(collectProfileIssues(parse({ ...OBS, ...doc }), choice));
     expect(issues({ valueString: "fake" })).toEqual([]);
     expect(issues({ valueReference: { reference: "Group/fake-1" } })).toEqual([
-      ["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.value[x]"],
+      ["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.value[x]"],
     ]);
   });
 });
@@ -299,11 +301,11 @@ describe("maxLength", () => {
 
   it("draws an error on a longer string and nothing at the limit", () => {
     expect(findings({ name: [{ family: "Chalmers" }] })).toEqual([
-      ["PROFILE_MAX_LENGTH", "Patient.name.family"],
+      ["FHIR_PROFILE_MAX_LENGTH", "Patient.name.family"],
     ]);
     expect(findings({ name: [{ family: "James" }] })).toEqual([]);
     expect(findings({ name: [{ family: "James" }, { family: "Chalmers" }] })).toEqual([
-      ["PROFILE_MAX_LENGTH", "Patient.name[1].family"],
+      ["FHIR_PROFILE_MAX_LENGTH", "Patient.name[1].family"],
     ]);
     expect(
       validateResource(parse({ resourceType: "Patient", name: [{ family: "Chalmers" }] }), {
@@ -323,7 +325,7 @@ describe("maxLength", () => {
       profileFindings(
         collectProfileIssues(parse({ resourceType: "Patient", active: true }), onNumber),
       ),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Patient.active", "max-length"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Patient.active", "max-length"]]);
   });
 
   it("keeps the tighter of a base's and a differential's maxLength", () => {
@@ -354,8 +356,8 @@ describe("maxLength", () => {
           resolve,
         }),
       );
-    expect(issues(9, "other")).toEqual([["PROFILE_MAX_LENGTH", "Patient.gender"]]);
-    expect(issues(3, "male")).toEqual([["PROFILE_MAX_LENGTH", "Patient.gender"]]);
+    expect(issues(9, "other")).toEqual([["FHIR_PROFILE_MAX_LENGTH", "Patient.gender"]]);
+    expect(issues(3, "male")).toEqual([["FHIR_PROFILE_MAX_LENGTH", "Patient.gender"]]);
     expect(issues(9, "male")).toEqual([]);
   });
 });
@@ -376,10 +378,10 @@ describe("minValue and maxValue", () => {
   it("draws an error below the minimum and above the maximum, and nothing at either", () => {
     const zeroToTen = range({ minValueInteger: 0, maxValueInteger: 10 });
     expect(findings(zeroToTen, { valueInteger: -1 })).toEqual([
-      ["PROFILE_MIN_VALUE", "Observation.value[x]"],
+      ["FHIR_PROFILE_MIN_VALUE", "Observation.value[x]"],
     ]);
     expect(findings(zeroToTen, { valueInteger: 11 })).toEqual([
-      ["PROFILE_MAX_VALUE", "Observation.value[x]"],
+      ["FHIR_PROFILE_MAX_VALUE", "Observation.value[x]"],
     ]);
     expect(findings(zeroToTen, { valueInteger: 0 })).toEqual([]);
     expect(findings(zeroToTen, { valueInteger: 10 })).toEqual([]);
@@ -410,20 +412,20 @@ describe("minValue and maxValue", () => {
       );
     expect(at("0.2500")).toEqual([]);
     expect(at("25.000")).toEqual([]);
-    expect(at("0.249")).toEqual([["PROFILE_MIN_VALUE", "Observation.value[x]"]]);
-    expect(at("-1e3")).toEqual([["PROFILE_MIN_VALUE", "Observation.value[x]"]]);
-    expect(at("25.01")).toEqual([["PROFILE_MAX_VALUE", "Observation.value[x]"]]);
-    expect(at("1e9999")).toEqual([["PROFILE_MAX_VALUE", "Observation.value[x]"]]);
+    expect(at("0.249")).toEqual([["FHIR_PROFILE_MIN_VALUE", "Observation.value[x]"]]);
+    expect(at("-1e3")).toEqual([["FHIR_PROFILE_MIN_VALUE", "Observation.value[x]"]]);
+    expect(at("25.01")).toEqual([["FHIR_PROFILE_MAX_VALUE", "Observation.value[x]"]]);
+    expect(at("1e9999")).toEqual([["FHIR_PROFILE_MAX_VALUE", "Observation.value[x]"]]);
   });
 
   it("reports a bound of another type, or an occurrence of another type, as not checked", () => {
     const dates = range({ minValueDate: "2020-01-01" }, "date");
     expect(findings(dates, { valueDateTime: "2019-01-01" })).toEqual([
-      ["PROFILE_TYPE_MISMATCH", "Observation.value[x]"],
+      ["FHIR_PROFILE_TYPE_MISMATCH", "Observation.value[x]"],
     ]);
     const dateTimes = range({ maxValueDateTime: "2020-01-01" }, "dateTime");
     expect(findings(dateTimes, { valueDateTime: "2021-01-01" })).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.value[x]", "value-range"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.value[x]", "value-range"],
     ]);
     const mixed = sd("Observation", [
       {
@@ -434,7 +436,7 @@ describe("minValue and maxValue", () => {
       },
     ]);
     expect(findings(mixed, { valueString: "fake" })).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.value[x]", "value-range"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.value[x]", "value-range"],
     ]);
     expect(findings(mixed, { valueInteger: 2 })).toEqual([]);
   });
@@ -455,7 +457,7 @@ describe("minValue and maxValue", () => {
         `<Patient xmlns="http://hl7.org/fhir"><multipleBirthInteger value="${n}"/></Patient>`,
       );
     expect(profileFindings(collectProfileIssues(xmlDoc("4"), xmlProfile))).toEqual([
-      ["PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"],
+      ["FHIR_PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"],
     ]);
     expect(profileFindings(collectProfileIssues(xmlDoc("3"), xmlProfile))).toEqual([]);
 
@@ -504,11 +506,11 @@ describe("type profiles", () => {
     expect(
       profileFindings(collectProfileIssues(doc({ value: 1, comparator: "<" }), profile)),
     ).toEqual([
-      ["INVARIANT_VIOLATED", "Observation.referenceRange.low", "sqty-1"],
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.high", "type-profile"],
+      ["FHIR_INVARIANT_VIOLATED", "Observation.referenceRange.low", "sqty-1"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.high", "type-profile"],
     ]);
     expect(profileFindings(collectProfileIssues(doc({ value: 1 }), profile))).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.high", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.high", "type-profile"],
     ]);
   });
 });
@@ -530,7 +532,7 @@ describe("constraints reported as not checked", () => {
         { id: "Observation.status", path: "Observation.status", binding: { strength, valueSet } },
       ]);
     const observationStatus = "http://hl7.org/fhir/ValueSet/observation-status";
-    const notChecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "binding"]];
+    const notChecked = [["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "binding"]];
     expect(findings(binding("required", `${observationStatus}|4.0.1`), OBS)).toEqual([]);
     expect(findings(binding("extensible", observationStatus), OBS)).toEqual([]);
     expect(findings(binding("preferred", `${BASE}fake-vs`), OBS)).toEqual([]);
@@ -553,7 +555,7 @@ describe("constraints reported as not checked", () => {
       },
     ]);
     expect(findings(nested, OBS)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.code.text", "binding"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.code.text", "binding"],
     ]);
     // An element the schema carries with no enumerated binding.
     const unbound = sd("Observation", [
@@ -564,7 +566,7 @@ describe("constraints reported as not checked", () => {
       },
     ]);
     expect(findings(unbound, OBS)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "binding"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "binding"],
     ]);
   });
 
@@ -634,7 +636,7 @@ describe("constraints reported as not checked", () => {
         OBS,
         false,
       );
-    const notChecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "unread"]];
+    const notChecked = [["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "unread"]];
     expect(unread({ contentReference: "#Observation.status" })).toEqual(notChecked);
     expect(unread({ extension: [{ url: `${BASE}fake-ext`, valueBoolean: true }] })).toEqual(
       notChecked,
@@ -736,13 +738,15 @@ describe("constraints reported as not checked", () => {
       ]);
     const one = { ...OBS, category: [{ text: "fake-a" }] };
     const two = { ...OBS, category: [{ text: "fake-a" }, { text: "fake-b" }] };
-    const notChecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category", "slice-order"]];
+    const notChecked = [
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category", "slice-order"],
+    ];
     expect(findings(slicing({ ordered: true, rules: "open" }), two, false)).toEqual(notChecked);
     expect(findings(slicing({ rules: "openAtEnd" }), two, false)).toEqual(notChecked);
     expect(findings(slicing({ ordered: true }), one, false)).toEqual([]);
     expect(findings(slicing({ ordered: false, rules: "closed" }), two, false)).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Observation.category[0]"],
-      ["PROFILE_SLICE_UNMATCHED", "Observation.category[1]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.category[0]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.category[1]"],
     ]);
   });
 
@@ -768,12 +772,12 @@ describe("constraints reported as not checked", () => {
     ]);
     const doc = { ...OBS, category: [{ text: "fake-b" }, { text: "fake-a" }] };
     expect(findings(profile, doc, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category[1]", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category[1]", "type-profile"],
     ]);
     expect(findings(profile, { ...OBS, category: [{ text: "fake-a" }] }, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category", "type-profile"],
     ]);
     // A slice with no member asks nothing; one whose invariants the sliced element shares adds nothing.
     expect(findings(profile, { ...OBS, category: [{ text: "fake-b" }] }, false)).toEqual([]);
@@ -809,7 +813,7 @@ describe("constraints reported as not checked", () => {
       },
     ]);
     expect(findings(differs, { ...OBS, category: [{ text: "fake-a" }] }, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
     ]);
     // A slice whose only invariant the sliced element carries among others adds nothing.
     const among = sd("Observation", [
@@ -848,7 +852,7 @@ describe("constraints reported as not checked", () => {
       },
     ]);
     expect(findings(otherKey, { ...OBS, category: [{ text: "fake-a" }] }, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
     ]);
     // A sliced element with no invariant of its own shares none.
     const bare = sd("Observation", [
@@ -866,7 +870,7 @@ describe("constraints reported as not checked", () => {
       },
     ]);
     expect(findings(bare, { ...OBS, category: [{ text: "fake-a" }] }, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.category:fake", "slice-invariant"],
     ]);
   });
 
@@ -880,7 +884,7 @@ describe("constraints reported as not checked", () => {
         },
       ]);
     expect(findings(invariant("fake-1"), OBS, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "primitive-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "primitive-invariant"],
     ]);
     expect(findings(invariant("ele-1"), OBS, false)).toEqual([]);
     const both = sd("Observation", [
@@ -894,7 +898,7 @@ describe("constraints reported as not checked", () => {
       },
     ]);
     expect(findings(both, OBS, false)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "primitive-invariant"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.status", "primitive-invariant"],
     ]);
     const onComplex = sd("Observation", [
       {
@@ -1026,11 +1030,11 @@ describe("what the model records it does not read", () => {
         collectProfileIssues(parse({ resourceType: "Patient", ...doc }), derived, { resolve }),
       );
     expect(findingsFor({ multipleBirthInteger: 1, gender: "other" })).toEqual([
-      ["PROFILE_MIN_VALUE", "Patient.multipleBirth[x]"],
-      ["PROFILE_MAX_LENGTH", "Patient.gender"],
+      ["FHIR_PROFILE_MIN_VALUE", "Patient.multipleBirth[x]"],
+      ["FHIR_PROFILE_MAX_LENGTH", "Patient.gender"],
     ]);
     expect(findingsFor({ multipleBirthInteger: 4, gender: "male" })).toEqual([
-      ["PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"],
+      ["FHIR_PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"],
     ]);
     // A differential silent on them keeps the base's.
     const silent = req(
@@ -1056,8 +1060,8 @@ describe("what the model records it does not read", () => {
           resolve: chain,
         }),
       );
-    expect(silentFindings(1)).toEqual([["PROFILE_MIN_VALUE", "Patient.multipleBirth[x]"]]);
-    expect(silentFindings(4)).toEqual([["PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"]]);
+    expect(silentFindings(1)).toEqual([["FHIR_PROFILE_MIN_VALUE", "Patient.multipleBirth[x]"]]);
+    expect(silentFindings(4)).toEqual([["FHIR_PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"]]);
   });
 });
 
@@ -1085,8 +1089,8 @@ describe("the edges of each check", () => {
         OBS,
       ),
     ).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "type-profile"],
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "max-length"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "max-length"],
     ]);
   });
 
@@ -1114,7 +1118,9 @@ describe("the edges of each check", () => {
         type: [{ code: "Reference", targetProfile: [`${CORE}Patient`] }],
       },
     ];
-    const unchecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]];
+    const unchecked = [
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
+    ];
     expect(findings(subject, { ...OBS, subject: "Patient/fake-1" })).toEqual(unchecked);
     expect(findings(subject, { ...OBS, subject: { reference: "xPatient/fake-1" } })).toEqual(
       unchecked,
@@ -1133,7 +1139,9 @@ describe("the edges of each check", () => {
       },
     ];
     const group = { ...OBS, subject: { reference: "Group/fake-1" } };
-    const unchecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]];
+    const unchecked = [
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
+    ];
     expect(findings(subject(`${CORE}fakePatient`), group)).toEqual(unchecked);
     expect(findings(subject(`${CORE}Patient-fake`), group)).toEqual(unchecked);
     expect(findings(subject(`${CORE}Group`), group)).toEqual([]);
@@ -1146,7 +1154,7 @@ describe("the edges of each check", () => {
   it("reports a maxLength on a complex value, a bound with no number, and an unreadable number", () => {
     expect(
       findings([{ id: "Observation.code", path: "Observation.code", maxLength: 3 }], OBS),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "max-length"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.code", "max-length"]]);
     const bound = (value: unknown): Record<string, unknown>[] => [
       {
         id: "Observation.value[x]",
@@ -1155,7 +1163,9 @@ describe("the edges of each check", () => {
         maxValueInteger: value,
       },
     ];
-    const notChecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.value[x]", "value-range"]];
+    const notChecked = [
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.value[x]", "value-range"],
+    ];
     expect(findings(bound("fake"), { ...OBS, valueInteger: 1 })).toEqual(notChecked);
     expect(findings(bound(true), { ...OBS, valueInteger: 1 })).toEqual(notChecked);
     expect(findings(bound({ value: 1 }), { ...OBS, valueInteger: 1 })).toEqual(notChecked);
@@ -1171,7 +1181,7 @@ describe("the edges of each check", () => {
       },
     ]);
     expect(profileFindings(collectProfileIssues(xml, profile))).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Patient.multipleBirth[x]", "value-range"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Patient.multipleBirth[x]", "value-range"],
     ]);
   });
 
@@ -1185,7 +1195,7 @@ describe("the edges of each check", () => {
       ];
       const suffix = code.charAt(0).toUpperCase() + code.slice(1);
       expect(findings(elements, { ...OBS, [`value${suffix}`]: 3 })).toEqual([
-        ["PROFILE_MAX_VALUE", "Observation.value[x]"],
+        ["FHIR_PROFILE_MAX_VALUE", "Observation.value[x]"],
       ]);
     }
     expect(
@@ -1201,12 +1211,12 @@ describe("the edges of each check", () => {
         { birthDate: "2020" },
         "Patient",
       ),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Patient.birthDate", "value-range"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Patient.birthDate", "value-range"]]);
   });
 
   it("reads no own type for an element of no type or of several", () => {
     const notChecked = [
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low.value", "value-range"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low.value", "value-range"],
     ];
     const doc = { ...OBS, referenceRange: [{ low: { value: 9 } }] };
     const elements = (types: readonly string[]): Record<string, unknown>[] => [
@@ -1222,7 +1232,7 @@ describe("the edges of each check", () => {
     expect(findings(elements([]), doc)).toEqual(notChecked);
     expect(findings(elements(["decimal", "integer"]), doc)).toEqual(notChecked);
     expect(findings(elements(["decimal"]), doc)).toEqual([
-      ["PROFILE_MAX_VALUE", "Observation.referenceRange.low.value"],
+      ["FHIR_PROFILE_MAX_VALUE", "Observation.referenceRange.low.value"],
     ]);
   });
 });
@@ -1325,7 +1335,7 @@ describe("a list of profiles is met by any one of them", () => {
     ]);
     const result = validateResource(withLow(comparator), { profiles: [either] });
     expect(profileFindings(result.issues)).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low", "type-profile"],
     ]);
     expect(result.valid).toBe(true);
     // Without a comparator the value fits SimpleQuantity, so it fits the list.
@@ -1335,7 +1345,7 @@ describe("a list of profiles is met by any one of them", () => {
       { code: "Quantity", profile: [`${CORE}SimpleQuantity`, `${CORE}SimpleQuantity|4.0.1`] },
     ]);
     expect(profileFindings(collectProfileIssues(withLow(comparator), twice))).toEqual([
-      ["INVARIANT_VIOLATED", "Observation.referenceRange.low", "sqty-1"],
+      ["FHIR_INVARIANT_VIOLATED", "Observation.referenceRange.low", "sqty-1"],
     ]);
   });
 
@@ -1358,7 +1368,7 @@ describe("a list of profiles is met by any one of them", () => {
       { code: "Quantity", profile: [`${BASE}fake-quantity`] },
     ]);
     expect(profileFindings(collectProfileIssues(withLow(comparator), twoProfiles))).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low", "type-profile"],
     ]);
     // Two entries each left unchecked for the same kind report it once.
     const twoUnread = lowTyped([
@@ -1366,14 +1376,14 @@ describe("a list of profiles is met by any one of them", () => {
       { code: "Quantity", profile: [`${BASE}fake-quantity-b`] },
     ]);
     expect(profileFindings(collectProfileIssues(withLow({ value: 1 }), twoUnread))).toEqual([
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low", "type-profile"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.referenceRange.low", "type-profile"],
     ]);
     const bothSimple = lowTyped([
       { code: "Quantity", profile: [`${CORE}SimpleQuantity`] },
       { code: "Quantity", profile: [`${CORE}SimpleQuantity|4.0.1`] },
     ]);
     expect(profileFindings(collectProfileIssues(withLow(comparator), bothSimple))).toEqual([
-      ["INVARIANT_VIOLATED", "Observation.referenceRange.low", "sqty-1"],
+      ["FHIR_INVARIANT_VIOLATED", "Observation.referenceRange.low", "sqty-1"],
     ]);
   });
 
@@ -1389,7 +1399,7 @@ describe("a list of profiles is met by any one of them", () => {
     expect(issues("Group/fake-1")).toEqual([]);
     expect(issues("Patient/fake-1")).toEqual([]);
     expect(issues("Device/fake-1")).toEqual([
-      ["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
+      ["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
     ]);
     // One entry that fails and one that cannot be decided: not checked, never an error.
     const fakePatient = sd("Patient", [], "fake-patient");
@@ -1400,7 +1410,7 @@ describe("a list of profiles is met by any one of them", () => {
     const doc = parse({ ...OBS, subject: { reference: "Patient/fake-1" } });
     expect(
       profileFindings(collectProfileIssues(doc, failOrOpen, { profiles: [fakePatient] })),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]]);
   });
 });
 
@@ -1415,14 +1425,16 @@ describe("a target profile that names a kind of resource", () => {
     ]);
   const issues = (profile: StructureDefinition, value: object): [string, string, string?][] =>
     profileFindings(collectProfileIssues(parse({ ...OBS, subject: value }), profile));
-  const unchecked = [["PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"]];
+  const unchecked = [
+    ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.subject", "target-profile"],
+  ];
 
   it("reads DomainResource as any resource but Binary, Bundle and Parameters", () => {
     const domain = subject(`${CORE}DomainResource`);
     expect(issues(domain, { reference: "Group/fake-1" })).toEqual([]);
     for (const type of ["Binary", "Bundle", "Parameters"]) {
       expect(issues(domain, { reference: `${type}/fake-1` })).toEqual([
-        ["PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
+        ["FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", "Observation.subject"],
       ]);
     }
     // A target whose type cannot be read may be one of the three.

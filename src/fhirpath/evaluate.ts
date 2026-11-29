@@ -276,7 +276,7 @@ function isTypeQualifier(name: string): boolean {
  * revision of this comment claimed the opposite.** Where the qualifier does NOT match the focus this
  * still withdraws a finding: pre-change the head was navigated as an ordinary member and selected
  * nothing, so `Encounter.name.exists()` over a Patient answered `false` and the profile layer
- * reported `INVARIANT_VIOLATED` at *error* with `valid: false`; it now reports `INVARIANT_UNCHECKED`
+ * reported `FHIR_INVARIANT_VIOLATED` at *error* with `valid: false`; it now reports `FHIR_INVARIANT_UNCHECKED`
  * at *information* with `valid: true`. That answer was correct, so this is a withdrawal and not a
  * correction. It ships because the previous engine reached it by accident rather than by deciding
  * it, and because a diagnostic a caller can see beats a silent `false`. The full set is tabled in
@@ -530,7 +530,7 @@ function compareTemporal(a: TemporalValue, b: TemporalValue): -1 | 0 | 1 | "unde
  * **`{}`, never a refusal, and that distinction is the whole point.** An
  * {@link ./errors.js UnsupportedFhirPathError} here reaches
  * {@link ../fhirpath/index.js evaluateInvariant} as `unchecked`, so the profile layer downgrades a
- * constraint it used to report to `INVARIANT_UNCHECKED` at *information* with
+ * constraint it used to report to `FHIR_INVARIANT_UNCHECKED` at *information* with
  * `validateResource(...).valid` flipping to `true`: a diagnostic withdrawn and re-severitied, which
  * is the one direction this package's fail-safe contract forbids. `{}` coerces through
  * {@link convertToBoolean} exactly as `false` did, so a constraint whose ordering the engine cannot

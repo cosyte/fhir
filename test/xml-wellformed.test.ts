@@ -1,14 +1,14 @@
 /**
  * `serializeResourceXml` refuses a document a conforming XML 1.0 processor must reject for a name or
  * a character: a tag name that is not an XML 1.0 `Name` (production [5]) draws
- * `UNSERIALIZABLE_XML_NAME`, and a code point outside `Char` (production [2]) in an attribute value
+ * `FHIR_UNSERIALIZABLE_XML_NAME`, and a code point outside `Char` (production [2]) in an attribute value
  * or a spliced `div` string, raw or denoted by a character reference, draws
- * `UNSERIALIZABLE_XML_CHARACTER`. Nothing is repaired, escaped into a reference or dropped.
+ * `FHIR_UNSERIALIZABLE_XML_CHARACTER`. Nothing is repaired, escaped into a reference or dropped.
  *
  * The models are `test/_xml-wellformed-models.ts`; what the base tree did with each one is the
  * committed record `test/__data__/xml-wellformed-base.json`, captured by
  * `scripts/capture-xml-wellformed.ts`. The codes are compared as string literals rather than read
- * off `SERIALIZE_ERROR_CODES`, so a tree that lacks them cannot pass by comparing `undefined` with
+ * off `FHIR_SERIALIZE_ERROR_CODES`, so a tree that lacks them cannot pass by comparing `undefined` with
  * `undefined`. What head must keep as the base did is `test/xml-wellformed-base.test.ts`.
  *
  * All names, values and namespace URIs here are synthetic.
@@ -44,8 +44,8 @@ import {
   type Outcome,
 } from "./_xml-wellformed-models.js";
 
-const XML_NAME = "UNSERIALIZABLE_XML_NAME";
-const XML_CHARACTER = "UNSERIALIZABLE_XML_CHARACTER";
+const XML_NAME = "FHIR_UNSERIALIZABLE_XML_NAME";
+const XML_CHARACTER = "FHIR_UNSERIALIZABLE_XML_CHARACTER";
 
 /** Head's own readers and constructors, behind the surface the capture called the base through. */
 const HEAD: ModelCodec<FhirNode, FhirComplex> = {

@@ -51,7 +51,7 @@ function reportsOf(json: string): readonly ModifierElementReport[] {
  * The `code/severity at location` triples the validator emits, the base pin's finding set.
  *
  * Joined with ` at ` rather than an `@`, deliberately: this package spells a diagnostic
- * `IssueCode@FHIRPath`, which no email recogniser can tell from an address by shape, and the PHI
+ * `FhirWarningCode@FHIRPath`, which no email recogniser can tell from an address by shape, and the PHI
  * gate's remedy for that collision is a declared domain per FHIRPath root. Not writing the shape
  * costs nothing here and keeps that declaration list from growing by a dozen entries.
  */
@@ -111,10 +111,10 @@ describe("Quantity.comparator is reported wherever the walk reaches it, and lowe
     // element the readout reports is still invisible to the validator, which is the asymmetry this
     // channel exists to close and the reason the readout carries it.
     expect(findingsOf(json)).toEqual([
-      "CARDINALITY_MIN/error at MedicationRequest.status",
-      "CARDINALITY_MIN/error at MedicationRequest.intent",
-      "CARDINALITY_MIN/error at MedicationRequest.medication[x]",
-      "CARDINALITY_MIN/error at MedicationRequest.subject",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.status",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.intent",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.medication[x]",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.subject",
     ]);
     expect(validateResource(parseResource(json)).valid).toBe(false);
   });
@@ -517,8 +517,8 @@ describe("reporting only: nothing already emitted moves", () => {
     // AC-6 (S0374): the extension carries neither a value nor nested extensions, so it also
     // violates the R4 base constraint ext-1, a finding gained beside the one pinned here.
     expect(findingsOf(json)).toEqual([
-      "UNHANDLED_MODIFIER_EXTENSION/error at Patient.modifierExtension[0]",
-      "INVARIANT_VIOLATED/error at Patient.modifierExtension[0]",
+      "FHIR_UNHANDLED_MODIFIER_EXTENSION/error at Patient.modifierExtension[0]",
+      "FHIR_INVARIANT_VIOLATED/error at Patient.modifierExtension[0]",
     ]);
   });
 
@@ -1136,7 +1136,7 @@ describe("a closed residual: an object after a string in an identifier array", (
     expect(readSafety(resource).notAssessed).toEqual(["Practitioner.identifier[0]"]);
     expect(readSafety(resource).safeToSummarize).toBe(false);
     expect(issues.map((issue) => `${issue.code} at ${issue.position.expression ?? ""}`)).toEqual([
-      "UNKNOWN_PROPERTY at Practitioner.identifier[0]",
+      "FHIR_UNKNOWN_PROPERTY at Practitioner.identifier[0]",
     ]);
   });
 });

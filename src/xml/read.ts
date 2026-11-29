@@ -81,7 +81,7 @@
  */
 
 import {
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   mixedXmlSpelling,
   unexpectedXmlContent,
   unknownProperty,
@@ -212,7 +212,7 @@ interface ScopedElement {
  * **"Every element the reader models" is the scope, and it is narrower than "every element".** A
  * child element beside a `value` attribute is not modeled at all: the primitive branch of
  * {@link buildSingle} discards it whole and reports {@link unknownProperty}, so a foreign child
- * there never reaches this predicate and never draws an `UNEXPECTED_XML_CONTENT`. That is the
+ * there never reaches this predicate and never draws an `FHIR_UNEXPECTED_XML_CONTENT`. That is the
  * reader's behavior with or without namespace resolution, and it is a residual of the lenient read
  * rather than anything this predicate governs. Do not write a claim that says otherwise.
  */
@@ -293,7 +293,7 @@ function rootVocabularyIsForeign(resolved: ResolvedName): boolean {
  *
  * **What does cover it is the marker {@link buildSingle} puts on the node**, under every spelling:
  * the safety readout lists a marked node on `notAssessed` and the validator reports it as
- * `UNKNOWN_ELEMENT`, so the readout never reads it as the FHIR element it is spelled as. The model
+ * `FHIR_UNKNOWN_ELEMENT`, so the readout never reads it as the FHIR element it is spelled as. The model
  * name, the grouping, the extension test and the resource unwrap are unchanged by the marker.
  */
 function modelNameOf(element: XmlElement, resolved: ResolvedName, parentNamespace: string): string {
@@ -664,7 +664,9 @@ function elementTextValue(children: readonly XmlNode[]): string | undefined {
  * change what the reader reports at other positions, so it is not done here.
  */
 function unexpectedXmlContentAt(issues: readonly FhirIssue[], path: string): boolean {
-  return issues.some((i) => i.code === ISSUE_CODES.UNEXPECTED_XML_CONTENT && i.expression === path);
+  return issues.some(
+    (i) => i.code === FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT && i.expression === path,
+  );
 }
 
 /**
@@ -679,7 +681,7 @@ function unexpectedXmlContentAt(issues: readonly FhirIssue[], path: string): boo
  *
  * @returns Whether any was found, so the caller can mark the node it builds. The report says a
  *   position was odd; the marker is what lets the safety layer see that content is **missing** there,
- *   and the two are separate because `UNEXPECTED_XML_CONTENT` also covers foreign content, which is
+ *   and the two are separate because `FHIR_UNEXPECTED_XML_CONTENT` also covers foreign content, which is
  *   modeled and loses nothing.
  */
 function flagStrayText(children: readonly XmlNode[], path: string, issues: FhirIssue[]): boolean {
@@ -717,7 +719,7 @@ function buildNode(
  * marker goes on whatever the element is modeled as (a primitive, a complex element, or the resource
  * a resource-valued wrapper unwraps to), under every spelling of the namespace change: a bound
  * prefix, a default declaration, `xmlns=""`, or a prefix bound to nothing. The safety readout lists
- * a marked node on `notAssessed` and the validator reports it as `UNKNOWN_ELEMENT`, so it is never
+ * a marked node on `notAssessed` and the validator reports it as `FHIR_UNKNOWN_ELEMENT`, so it is never
  * read as the FHIR element it is spelled as. Nothing below a marked element is marked again unless
  * it changes namespace in turn.
  */
@@ -768,7 +770,7 @@ function buildElement(
   //
   // WHAT READING THE NARRATIVE COSTS, AND THE ONLY YARDSTICK THAT SETTLES IT. Carrying the element
   // as a string necessarily stops modeling anything inside it as FHIR, so every finding the reader
-  // used to raise from in there goes: including an `UNHANDLED_MODIFIER_EXTENSION` **error**, which
+  // used to raise from in there goes: including an `FHIR_UNHANDLED_MODIFIER_EXTENSION` **error**, which
   // takes such a document from `valid: false` to `valid: true`. That is not a weakening, and the
   // measurement that shows it is a comparison against THE SAME DOCUMENT SPELLED THE OTHER WAY (a
   // default `xmlns` rather than a prefix, a lowercase child rather than an uppercase one) not
@@ -794,7 +796,7 @@ function buildElement(
       //
       // REPORTED AFTER THE CHILD, AND ONLY WHERE THIS LOCATION IS OTHERWISE SILENT. The child is
       // modeled AT THIS PATH, so two other things can already have reported
-      // `UNEXPECTED_XML_CONTENT` here: the foreign-namespace flag at the top of this function, and
+      // `FHIR_UNEXPECTED_XML_CONTENT` here: the foreign-namespace flag at the top of this function, and
       // the child's own stray text inside `readComplex`. Raising unconditionally would emit the same
       // `code@expression` twice at a position where base emitted it once, and running last is what
       // lets one check cover both, because by then `issues` holds whatever either of them raised.
@@ -876,7 +878,7 @@ function buildElement(
  * @param input - XML text, or an {@link XmlElement} tree from `readRawXml`.
  * @param options - Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
  *   applies to text input, since a tree is already read.
- * @throws {FhirCodecError} `INVALID_OPTIONS` when a limit is not a whole number from 1 to the
+ * @throws {FhirCodecError} `FHIR_INVALID_OPTIONS` when a limit is not a whole number from 1 to the
  *   reader's default, and, in strict mode, the first warning's code.
  * @example
  * ```ts

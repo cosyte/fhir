@@ -7,22 +7,22 @@
  *
  * Five value-free findings (all consistent with the diagnostic model):
  *
- * - **`FULLURL_ID_MISMATCH`** (error), an entry whose `fullUrl` is a RESTful URL (`Type/id`) that
+ * - **`FHIR_FULLURL_ID_MISMATCH`** (error), an entry whose `fullUrl` is a RESTful URL (`Type/id`) that
  *   disagrees with the wrapped `resource.id`. A `urn:uuid:` fullUrl constrains nothing, so it is
  *   exempt.
- * - **`REFERENCE_UNRESOLVED`** (warning), a `#fragment` naming an absent contained resource, or a
+ * - **`FHIR_REFERENCE_UNRESOLVED`** (warning), a `#fragment` naming an absent contained resource, or a
  *   relative `Type/id` naming no entry in the Bundle. Never fatal: the reference is preserved, the
  *   target may live outside the Bundle. An absolute/logical reference that is simply external draws
  *   nothing.
- * - **`CONTAINED_CYCLE`** (error), a resource whose `contained` resources reference each other in a
+ * - **`FHIR_CONTAINED_CYCLE`** (error), a resource whose `contained` resources reference each other in a
  *   cycle, caught by the bounded, iterative cycle guard rather than an unbounded resolver loop.
- * - **`FULLURL_DUPLICATE`** (error), an entry whose `fullUrl` and `meta.versionId` an earlier entry
+ * - **`FHIR_FULLURL_DUPLICATE`** (error), an entry whose `fullUrl` and `meta.versionId` an earlier entry
  *   carries too, outside a `history` Bundle (R4's `bdl-7`).
- * - **`CONTAINED_ID_DUPLICATE`** (error), an entry resource's contained resource whose `id` an
+ * - **`FHIR_CONTAINED_ID_DUPLICATE`** (error), an entry resource's contained resource whose `id` an
  *   earlier contained resource of it carries too.
  *
  * A reference to a `fullUrl` or contained id that repeats is never resolved to the first: it draws
- * `REFERENCE_UNRESOLVED`, reported or not as a duplicate.
+ * `FHIR_REFERENCE_UNRESOLVED`, reported or not as a duplicate.
  *
  * Every finding is a FHIRPath *location*, never a value, a resource id, a reference string, and a
  * fullUrl are all kept out of the emitted issue.
@@ -58,7 +58,7 @@ import { ISSUE_SEVERITIES, validationIssue, type ValidationIssue } from "./issue
  *   '{"resourceType":"Bundle","type":"collection","entry":[' +
  *     '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"2"}}]}',
  * );
- * collectBundleIssues(resource).map((i) => i.code); // ["FULLURL_ID_MISMATCH"]
+ * collectBundleIssues(resource).map((i) => i.code); // ["FHIR_FULLURL_ID_MISMATCH"]
  * ```
  */
 export function collectBundleIssues(resource: FhirComplex): ValidationIssue[] {
@@ -79,7 +79,7 @@ export function collectBundleIssues(resource: FhirComplex): ValidationIssue[] {
       const versions = versionsSeen.get(entry.fullUrl) ?? new Set<string | undefined>();
       if (versions.has(version)) {
         issues.push(
-          validationIssue("FULLURL_DUPLICATE", ISSUE_SEVERITIES.ERROR, `${entryPath}.fullUrl`),
+          validationIssue("FHIR_FULLURL_DUPLICATE", ISSUE_SEVERITIES.ERROR, `${entryPath}.fullUrl`),
         );
       }
       versions.add(version);
@@ -95,7 +95,11 @@ export function collectBundleIssues(resource: FhirComplex): ValidationIssue[] {
         parsed.id !== entry.resourceId
       ) {
         issues.push(
-          validationIssue("FULLURL_ID_MISMATCH", ISSUE_SEVERITIES.ERROR, `${entryPath}.fullUrl`),
+          validationIssue(
+            "FHIR_FULLURL_ID_MISMATCH",
+            ISSUE_SEVERITIES.ERROR,
+            `${entryPath}.fullUrl`,
+          ),
         );
       }
     }
@@ -108,7 +112,7 @@ export function collectBundleIssues(resource: FhirComplex): ValidationIssue[] {
     if (hasContainedCycle(entry.resource)) {
       issues.push(
         validationIssue(
-          "CONTAINED_CYCLE",
+          "FHIR_CONTAINED_CYCLE",
           ISSUE_SEVERITIES.ERROR,
           `${entryPath}.resource.contained`,
         ),
@@ -122,7 +126,9 @@ export function collectBundleIssues(resource: FhirComplex): ValidationIssue[] {
       const resolution = resolveReference(reference, { bundle: index, contained });
       if (resolution.status === "unresolved") {
         const location = `${at.text()}.reference`;
-        issues.push(validationIssue("REFERENCE_UNRESOLVED", ISSUE_SEVERITIES.WARNING, location));
+        issues.push(
+          validationIssue("FHIR_REFERENCE_UNRESOLVED", ISSUE_SEVERITIES.WARNING, location),
+        );
       }
     });
   }
@@ -139,7 +145,7 @@ function versionIdOf(resource: FhirComplex): string | undefined {
 }
 
 /**
- * The `CONTAINED_ID_DUPLICATE` findings for one resource: one at each contained resource whose `id`
+ * The `FHIR_CONTAINED_ID_DUPLICATE` findings for one resource: one at each contained resource whose `id`
  * an earlier contained resource of it carries. A `#id` reference to such an id names no one of them,
  * and reference resolution reads it as unresolved.
  *
@@ -160,7 +166,7 @@ export function collectContainedIdIssues(resource: FhirComplex, path: string): V
     if (seen.has(id)) {
       issues.push(
         validationIssue(
-          "CONTAINED_ID_DUPLICATE",
+          "FHIR_CONTAINED_ID_DUPLICATE",
           ISSUE_SEVERITIES.ERROR,
           `${path}.contained[${String(i)}].id`,
         ),

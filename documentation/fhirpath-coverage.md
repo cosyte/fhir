@@ -1,7 +1,7 @@
 # FHIRPath coverage against the shared R4 conformance suite
 
 This package ships a **bounded** FHIRPath engine. An expression it cannot lex, parse or evaluate
-raises `UnsupportedFhirPathError`, and the validator reports `INVARIANT_UNCHECKED` rather than a
+raises `UnsupportedFhirPathError`, and the validator reports `FHIR_INVARIANT_UNCHECKED` rather than a
 pass, so a constraint the engine cannot evaluate is surfaced and never silently satisfied.
 
 What this file records is how big that bound actually is, measured against a suite neither side
@@ -137,7 +137,7 @@ decision with its own trade-offs; this file only says where the boundary is toda
 
 The corpus names eleven input documents. Ten load. The eleventh,
 `r4/patient-name-extensions.json`, is refused by this package's JSON reader with
-`PRIMITIVE_EXTENSION_MISALIGNED`, and that refusal is correct: the published example writes
+`FHIR_PRIMITIVE_EXTENSION_MISALIGNED`, and that refusal is correct: the published example writes
 
 ```json
 "given": [null, "James"],
@@ -200,8 +200,8 @@ which is the direction the fail-safe contract forbids.
   corpus reads `190 / 710 / 0 / 35` with nothing moving out of `evaluated`. It also **withdraws a
   finding a shipped layer emits today**: on
   `{"resourceType":"Observation","valueQuantity":{"value":9,"unit":"mg"}}`, a caller-supplied
-  invariant `valueQuantity.value < 2` goes from `INVARIANT_VIOLATED` at **error** with
-  `validateResource(...).valid === false` to `INVARIANT_UNCHECKED` at **information** with
+  invariant `valueQuantity.value < 2` goes from `FHIR_INVARIANT_VIOLATED` at **error** with
+  `validateResource(...).valid === false` to `FHIR_INVARIANT_UNCHECKED` at **information** with
   `valid === true`. Two tests that predate this measurement red on it
   (`test/fhirpath.test.ts`, "compares a decimal element to a numeric literal precisely" and
   "!= operator, decimal comparison, and Decimal type of a decimal element"), which is the existing
@@ -242,7 +242,7 @@ reaches, which is why they are declared as a mode difference rather than fixed.
    root whose `resourceType` the qualifier names**, and refuses everywhere else, which is any focus
    the generic model carries no type for. Refusing it _unconditionally_ was tried and withdrawn: on
    a Patient with no name, a caller-supplied `Patient.name.exists()` invariant went from
-   `INVARIANT_VIOLATED` at error to `INVARIANT_UNCHECKED` at information and `validateResource`
+   `FHIR_INVARIANT_VIOLATED` at error to `FHIR_INVARIANT_UNCHECKED` at information and `validateResource`
    returned `valid: true` for a document it rejects today. The narrow refusal that shipped is
    narrower and still withdraws a finding where the qualifier does not match the focus: the shapes
    are enumerated in full [below](#what-these-four-move-and-what-they-do-not), which is where this
@@ -295,7 +295,7 @@ reaches, which is why they are declared as a mode difference rather than fixed.
    this engine cannot decide and an expression it cannot evaluate: `{}` coerces through
    `convertToBoolean` exactly as a lexical `false` did, so a constraint the lexical comparison
    answered `false` for stays reported at its own code, severity and location, while a refusal would
-   downgrade it to `INVARIANT_UNCHECKED` at information with `valid: true`. **That is a comparison
+   downgrade it to `FHIR_INVARIANT_UNCHECKED` at information with `valid: true`. **That is a comparison
    with the refusal, not with the lexical comparison this remedy replaced**, and it says nothing
    about a pair the lexical comparison answered `true` for or ordered the other way round: those
    movements are rows 17 to 21 of the table below, measured on both trees. Two values the engine
@@ -305,7 +305,7 @@ reaches, which is why they are declared as a mode difference rather than fixed.
    An earlier revision of this remedy **refused** the non-temporal pair instead of answering `{}`,
    and that withdrew and re-severitied a correct finding in one step: `HumanName.family` is a FHIR
    `string`, String-against-String is a comparison FHIRPath defines, and a caller-supplied
-   `name.all(family < 'A')` went from `INVARIANT_VIOLATED` at error to `INVARIANT_UNCHECKED` at
+   `name.all(family < 'A')` went from `FHIR_INVARIANT_VIOLATED` at error to `FHIR_INVARIANT_UNCHECKED` at
    information with `valid: true`. The corpus case that forced the remedy,
    `testLiteralDecimalLessThanInvalid`, is the only case in the 935 that reaches this branch, it is
    one the corpus marks `invalid="execution"`, and `{}` places it in the invalid bucket exactly as
@@ -315,7 +315,7 @@ reaches, which is why they are declared as a mode difference rather than fixed.
    An earlier revision of this remedy **refused** any pair carrying different timezone designators
    rather than normalising them, which withdrew a true finding: `13:00:00+02:00` is `11:00:00Z`, so a
    period ending at `10:00:00Z` is genuinely inverted, and `per-1` over it went from
-   `INVARIANT_VIOLATED` at error to `INVARIANT_UNCHECKED` at information with
+   `FHIR_INVARIANT_VIOLATED` at error to `FHIR_INVARIANT_UNCHECKED` at information with
    `validateResource(...).valid` flipping to `true`. Normalising is the correction that owed;
    refusing was not a safe default. **Normalising moves the report in both directions and this
    paragraph used to state only one of them**: the same arithmetic takes a report away where the
@@ -338,8 +338,8 @@ of is not ruled out by anything here.
 (`git checkout --detach origin/main`) and once against this change, at `collectInvariantIssues` /
 `validateResource` over a caller-supplied Patient profile carrying a single root constraint at
 `error`, and the two outputs diffed. Neither column is inferred from the other or from a green suite.
-In the tables, `VIOLATED` abbreviates `INVARIANT_VIOLATED` at **error** with
-`validateResource(...).valid === false`, `UNCHECKED` abbreviates `INVARIANT_UNCHECKED` at
+In the tables, `VIOLATED` abbreviates `FHIR_INVARIANT_VIOLATED` at **error** with
+`validateResource(...).valid === false`, `UNCHECKED` abbreviates `FHIR_INVARIANT_UNCHECKED` at
 **information** with `valid === true`, and `(none)` is no issue at all with `valid === true`. Every
 "this change" cell is pinned by `test/profile-invariant-withdrawn-findings.test.ts`, so the table is
 a checked statement rather than a remembered one, in both directions: change the engine back and
@@ -369,7 +369,7 @@ determination the model has not made, the wrong-answer-with-no-diagnostic shape
 silent `false` is not. **Rows 3 and 4 are the same refusal's other face:** where the accidental
 navigation happened to _satisfy_ a constraint the package reported nothing at all, and it now reports
 an information-level notice, `valid` unchanged. **Row 5 removes a false positive**, which is the
-permitted correction rather than a withdrawal: a conformant Patient was reported `INVARIANT_VIOLATED`
+permitted correction rather than a withdrawal: a conformant Patient was reported `FHIR_INVARIANT_VIOLATED`
 because the head selected nothing.
 
 #### Remedy 2, the `is` / `as` precedence level
@@ -404,7 +404,7 @@ denying.
 
 **Rows 6 and 7 remove a finding into silence**, with no diagnostic of any kind on the other side of
 it, which is set out under "the cost" below rather than folded into a summary here. **Row 10 is a
-removal too**, of an `INVARIANT_UNCHECKED`: the shipped package refused the expression outright and
+removal too**, of an `FHIR_INVARIANT_UNCHECKED`: the shipped package refused the expression outright and
 this one evaluates it, so what goes away there is a refusal, not a verdict.
 
 #### Remedy 3, a type test outside the System primitives, and `{} is T`
@@ -507,7 +507,7 @@ which is what the corpus caught.
 
 **The withdrawals that land on `UNCHECKED` (rows 1, 2, 8, 11, 12, 13) are a real loss of a
 diagnostic**, and it is not softened here: `validateResource` hands back `valid: true` for a document
-this package used to reject. What replaces the error is an `INVARIANT_UNCHECKED` at information
+this package used to reject. What replaces the error is an `FHIR_INVARIANT_UNCHECKED` at information
 naming the constraint, so the caller is told the constraint was not evaluated rather than told it
 passed: the whole of the difference between a refusal and a wrong answer, and the reason ADR 0002
 makes refusal this engine's declared fallback. A reader who needs those constraints decided needs an
@@ -516,7 +516,7 @@ ship. (Rows 11 and 12 are the exception since the FHIR-type test widening, which
 the node's kind; the other four still land on `UNCHECKED`.)
 
 **Rows 6, 7, 17 and 18 remove a finding into SILENCE, and the sentence above is not available for
-them.** There is no `INVARIANT_UNCHECKED` on the other side of these four: the caller is told the
+them.** There is no `FHIR_INVARIANT_UNCHECKED` on the other side of these four: the caller is told the
 constraint PASSED, not that it was not evaluated. That sentence is the argument for everything else
 on this branch and it is deliberately not stretched to cover these. They have two different accounts,
 and only one of them is comfortable:
@@ -569,7 +569,7 @@ stated here rather than measured, because nothing in the shared corpus reaches i
 
 This one is a **widening**, not a correction, and it was made for one caller: someone validating
 against the regulated US Core profiles, whose own constraints (`us-core-3`, the UCUM rule, first
-among them) this engine used to report `INVARIANT_UNCHECKED`. Two constructs came in, and nothing
+among them) this engine used to report `FHIR_INVARIANT_UNCHECKED`. Two constructs came in, and nothing
 else.
 
 **FHIR-type tests** (`is` / `as` / `ofType`, operator and function forms) are answered where the
@@ -671,7 +671,7 @@ Measured the same way as every table above, at `collectInvariantIssues` / `valid
 caller-supplied profile carrying one root constraint at `error`, once against the engine before the
 widening and once against this change, the two outputs diffed; `test/profile-invariant-withdrawn-findings.test.ts`
 pins every "this change" cell (`TYPE_TEST_MOVEMENTS`). **Every row moves from `UNCHECKED` to a
-determination, in both directions, and none moves the other way**: no `INVARIANT_VIOLATED`, error or
+determination, in both directions, and none moves the other way**: no `FHIR_INVARIANT_VIOLATED`, error or
 warning the engine reported before is withdrawn, re-severitied or relocated, because every path this
 widening answers is one that raised `UnsupportedFhirPathError` before it.
 
@@ -724,7 +724,7 @@ evaluated the constraint. **T12 and T17 add a finding over an ABSENT element**: 
 engine's documented coercion (the reference validator's) applied to a construct it now evaluates.
 `test/invariants.test.ts` carried T17's constraint as its example of an unchecked invariant, and now
 carries `text.div.toString().exists()`, which is still outside the subset. **T3, T5, T6, T8, T9,
-T13, T14, T16, T18, T19, T22 and T23 remove an `INVARIANT_UNCHECKED` into a satisfied constraint**: what goes away is a
+T13, T14, T16, T18, T19, T22 and T23 remove an `FHIR_INVARIANT_UNCHECKED` into a satisfied constraint**: what goes away is a
 notice that the constraint was not evaluated, replaced by an evaluation that holds, and `valid` does
 not move (it was already `true`).
 

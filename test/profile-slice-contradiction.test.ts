@@ -138,8 +138,8 @@ function issues(resource: FhirComplex, profile: StructureDefinition): string[] {
  * pair, `min` first, so a descendant stating BOTH (an unsatisfiable `min 1 / max 0`, which is what
  * a `0..0` prohibition beneath a required base element composes to) silently discarded the
  * prohibition and resolved toward *present*. Every occurrence carrying the forbidden element was
- * then admitted into the slice, retiring a `PROFILE_SLICE_UNMATCHED` under `closed` slicing and the
- * slice's own `CARDINALITY_MIN`.
+ * then admitted into the slice, retiring a `FHIR_PROFILE_SLICE_UNMATCHED` under `closed` slicing and the
+ * slice's own `FHIR_CARDINALITY_MIN`.
  *
  * The contradiction is recorded as unsatisfiable instead of resolved toward either side, and an
  * `exists` discriminator on such a path assigns no occurrence to the slice. That answer is `no`,
@@ -157,14 +157,14 @@ describe("a contradictory slice descendant assigns no occurrence", () => {
   it("draws both findings the ordered read used to retire, under closed slicing", () => {
     // The closure, stated as the whole issue list rather than a `toContain`: the two findings named
     // in the defect are the two that arrive, and nothing else. The list once carried a third entry,
-    // a `CARDINALITY_MAX` on the component's `dataAbsentReason` drawn by applying the slice's own
+    // a `FHIR_CARDINALITY_MAX` on the component's `dataAbsentReason` drawn by applying the slice's own
     // descendant to a component the slicing did not assign to the slice. A slice's descendants
     // constrain its members alone, so that entry went with the defect that drew it.
     const profile = load(json(slicedProfile({ min: 1, max: "0" })));
 
     expect(issues(componentWithReason(), profile)).toEqual([
-      "error:PROFILE_SLICE_UNMATCHED at Observation.component[0]",
-      "error:CARDINALITY_MIN at Observation.component:Missing",
+      "error:FHIR_PROFILE_SLICE_UNMATCHED at Observation.component[0]",
+      "error:FHIR_CARDINALITY_MIN at Observation.component:Missing",
     ]);
   });
 
@@ -199,8 +199,8 @@ describe("a contradictory slice descendant assigns no occurrence", () => {
     // both states, since the two spellings agreed at base as well; only a literal separates them.
     expect([...fromXml.unsatisfiableExists]).toEqual(["dataAbsentReason"]);
     expect(issues(componentWithReason(), load(xml(serializeResourceXml(resource))))).toEqual([
-      "error:PROFILE_SLICE_UNMATCHED at Observation.component[0]",
-      "error:CARDINALITY_MIN at Observation.component:Missing",
+      "error:FHIR_PROFILE_SLICE_UNMATCHED at Observation.component[0]",
+      "error:FHIR_CARDINALITY_MIN at Observation.component:Missing",
     ]);
   });
 
@@ -275,8 +275,8 @@ describe("a contradictory slice descendant assigns no occurrence", () => {
         (issue) => `${issue.severity}:${issue.code} at ${issue.expression}`,
       ),
     ).toEqual([
-      "error:PROFILE_SLICE_UNMATCHED at Observation.component[0]",
-      "error:CARDINALITY_MIN at Observation.component:Missing",
+      "error:FHIR_PROFILE_SLICE_UNMATCHED at Observation.component[0]",
+      "error:FHIR_CARDINALITY_MIN at Observation.component:Missing",
     ]);
   });
 });
@@ -374,7 +374,7 @@ describe("the neighbours of the contradiction, unchanged in both states", () => 
     // No error on the conformant document. The re-slice itself sits under an element that declares
     // no slicing, so it assigns no member and is reported not checked, at information.
     expect(issues(componentWithReason(), profile)).toEqual([
-      "information:PROFILE_SLICE_NO_SLICING at Observation.component.dataAbsentReason:Z",
+      "information:FHIR_PROFILE_SLICE_NO_SLICING at Observation.component.dataAbsentReason:Z",
     ]);
   });
 
@@ -405,8 +405,8 @@ describe("the neighbours of the contradiction, unchanged in both states", () => 
  * Occurrences that used to be admitted into the slice no longer are, and findings that existed only
  * because of that wrongful admission go with them. That is the direction this library refuses to
  * move in, so the classes are enumerated rather than summarised into a count: a slice-level
- * `CARDINALITY_MAX` fired by the wrongful count, and a LATER slice's `CARDINALITY_MIN` and
- * `MUST_SUPPORT_ABSENT`, which the contradictory slice had been shadowing in the match loop.
+ * `FHIR_CARDINALITY_MAX` fired by the wrongful count, and a LATER slice's `FHIR_CARDINALITY_MIN` and
+ * `FHIR_MUST_SUPPORT_ABSENT`, which the contradictory slice had been shadowing in the match loop.
  *
  * These rows once also pinned an element-level error standing behind every retirement: the slice's
  * own contradictory descendant was checked against every component, so `min 1 / max 0` fired on each
@@ -414,16 +414,16 @@ describe("the neighbours of the contradiction, unchanged in both states", () => 
  * descendants constrain the occurrences the slicing assigned to the slice, and no other. A slice
  * whose discriminator path is contradictory has no members, so its descendants constrain nothing,
  * and an occurrence it does not admit is judged by the slicing alone: unmatched under `closed`
- * rules (`PROFILE_SLICE_UNMATCHED`), allowed under `open` ones, with a required slice left empty
- * still drawing its `CARDINALITY_MIN`. An optional contradictory slice under `open` rules therefore
+ * rules (`FHIR_PROFILE_SLICE_UNMATCHED`), allowed under `open` ones, with a required slice left empty
+ * still drawing its `FHIR_CARDINALITY_MIN`. An optional contradictory slice under `open` rules therefore
  * draws nothing, which is what the profile says: the occurrence is an open slicing's unmatched
  * extra. Both polarities are asserted below, beside the required-slice rows that still draw an
  * error. The record stays scoped away from re-slices, and two rows here name that route.
  */
 describe("the bound on what the change can retire", () => {
-  it("retires a slice CARDINALITY_MAX that only fired on a wrongful admission", () => {
+  it("retires a slice FHIR_CARDINALITY_MAX that only fired on a wrongful admission", () => {
     // A cost, not a capability: before the contradiction was recorded this list carried
-    // `error:CARDINALITY_MAX at Observation.component:Missing` from two occurrences admitted into a
+    // `error:FHIR_CARDINALITY_MAX at Observation.component:Missing` from two occurrences admitted into a
     // `max 1` slice. Under `open` rules nothing replaces it at the slice, because an unmatched
     // occurrence is only a finding under `closed`. The element-level pair that used to stand here
     // was the slice's descendant applied to two components the slice does not hold, so the list is
@@ -450,8 +450,8 @@ describe("the bound on what the change can retire", () => {
     // `unchecked` - the findings their emptiness earned go with them. This row covers the matching
     // half; the unevaluable half is recorded in the note rather than pinned, because it is the same
     // de-shadowing through a control-flow arm this module already owns. Here the retired
-    // findings are a slice `CARDINALITY_MIN` (the very code this change exists to draw elsewhere) and a slice
-    // `MUST_SUPPORT_ABSENT`. Head is the more correct reading - both were artefacts of the wrongful
+    // findings are a slice `FHIR_CARDINALITY_MIN` (the very code this change exists to draw elsewhere) and a slice
+    // `FHIR_MUST_SUPPORT_ABSENT`. Head is the more correct reading - both were artefacts of the wrongful
     // admission - but the count is a disclosure, so it is pinned rather than described. The
     // component is `B`'s member and meets `B`'s `dataAbsentReason 1..1`; `A`'s contradictory
     // descendant constrains `A`'s members, of which there are none, so nothing is left.
@@ -579,8 +579,8 @@ describe("the bound on what the change can retire", () => {
     // The re-slice `X` sits under an element that declares no slicing, so it is reported not
     // checked (information), which leaves the verdict where the base tree puts it.
     expect(issues(withInterpretation, profile)).toEqual([
-      "error:CARDINALITY_MIN at Observation.component:B",
-      "information:PROFILE_SLICE_NO_SLICING at Observation.component.interpretation:X",
+      "error:FHIR_CARDINALITY_MIN at Observation.component:B",
+      "information:FHIR_PROFILE_SLICE_NO_SLICING at Observation.component.interpretation:X",
     ]);
   });
 
@@ -604,10 +604,10 @@ describe("the bound on what the change can retire", () => {
     const profile = load(json(slicedProfile({ min: 1, max: "0" }, "open", { min: 1, max: "1" })));
 
     expect(issues(componentWithReason(), profile)).toEqual([
-      "error:CARDINALITY_MIN at Observation.component:Missing",
+      "error:FHIR_CARDINALITY_MIN at Observation.component:Missing",
     ]);
     expect(issues(componentWithoutReason(), profile)).toEqual([
-      "error:CARDINALITY_MIN at Observation.component:Missing",
+      "error:FHIR_CARDINALITY_MIN at Observation.component:Missing",
     ]);
   });
 });

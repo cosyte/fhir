@@ -541,7 +541,7 @@ describe("evaluate: a type-qualified path head resolves against a matching resou
   it("resolves a leading resource-type qualifier to the focus it names", () => {
     // Navigated as an ordinary member this is `false` on a Patient that HAS a name (no resource has
     // a property called `Patient`): a wrong answer with no diagnostic. Refused outright it is
-    // INVARIANT_UNCHECKED on a Patient that has NO name, which withdraws a true finding. Resolving
+    // FHIR_INVARIANT_UNCHECKED on a Patient that has NO name, which withdraws a true finding. Resolving
     // it against the focus whose resourceType the qualifier names is neither.
     expect(run("Patient.name.exists()")).toEqual([{ t: "bool", value: true }]);
     expect(evalOn("Patient.name.exists()", patient)).toEqual({ unchecked: false, satisfied: true });

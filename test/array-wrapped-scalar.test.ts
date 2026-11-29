@@ -17,7 +17,7 @@ import {
   readSafety,
   serializeResource,
   serializeResourceXml,
-  VALIDATION_CODES,
+  FHIR_VALIDATION_CODES,
   validateResource,
 } from "../src/index.js";
 
@@ -76,11 +76,11 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const result = validateResource(resource);
 
       expect(result.valid).toBe(false);
-      const wrapped = req(result.issues.find((i) => i.code === "ARRAY_WRAPPED_SCALAR"));
+      const wrapped = req(result.issues.find((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR"));
       expect(wrapped.severity).toBe("error");
       expect(wrapped.expression).toBe("Observation.status");
       // The retraction is surfaced alongside it, not swallowed by the structural finding.
-      expect(result.issues.some((i) => i.code === "RETRACTED_RESOURCE")).toBe(true);
+      expect(result.issues.some((i) => i.code === "FHIR_RETRACTED_RESOURCE")).toBe(true);
     });
   });
 
@@ -124,9 +124,9 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
 
       expect(result.valid).toBe(false);
-      expect(result.issues.map((i) => i.code)).toContain("RESOURCE_TYPE_UNKNOWN");
+      expect(result.issues.map((i) => i.code)).toContain("FHIR_RESOURCE_TYPE_UNKNOWN");
       // …and does not stop there: the safety layer still runs against the type the document names.
-      expect(result.issues.filter((i) => i.code === "ARRAY_WRAPPED_SCALAR")).toHaveLength(2);
+      expect(result.issues.filter((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR")).toHaveLength(2);
     });
   });
 
@@ -192,16 +192,16 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("fails closed on a doubly-wrapped value the JSON reader cannot model", () => {
       // The JSON reader still does not model a nested array: it reads `[["entered-in-error"]]` as a
       // list holding an empty object and the inner value is not recoverable from the model. What it
-      // no longer does is leave that unsaid. `NESTED_ARRAY` now names the position on both channels
-      // (see test/nested-array.test.ts); the older UNKNOWN_PROPERTY warning is still raised too. The
+      // no longer does is leave that unsaid. `FHIR_NESTED_ARRAY` now names the position on both channels
+      // (see test/nested-array.test.ts); the older FHIR_UNKNOWN_PROPERTY warning is still raised too. The
       // direction is what matters here and it is unchanged: the document is **refused**, never
       // affirmed.
       const resource = parseResource(
         '{"resourceType":"Observation","status":[["entered-in-error"]]}',
       );
       const issues = resource.warnings;
-      expect(issues.map((i) => i.code)).toContain("UNKNOWN_PROPERTY");
-      expect(issues.map((i) => i.code)).toContain("NESTED_ARRAY");
+      expect(issues.map((i) => i.code)).toContain("FHIR_UNKNOWN_PROPERTY");
+      expect(issues.map((i) => i.code)).toContain("FHIR_NESTED_ARRAY");
       expect(readSafety(resource).nestedArrays).toEqual(["Observation.status[0]"]);
 
       const safety = readSafety(resource);
@@ -259,9 +259,9 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
       expect(isRetracted(resource)).toBe(true);
       expect(readSafety(resource).retracted).toBe(true);
-      expect(validateResource(resource).issues.some((i) => i.code === "RETRACTED_RESOURCE")).toBe(
-        true,
-      );
+      expect(
+        validateResource(resource).issues.some((i) => i.code === "FHIR_RETRACTED_RESOURCE"),
+      ).toBe(true);
     });
 
     it("reads it when both halves are wrapped, and when the element is wrapped too", () => {
@@ -348,7 +348,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
       const result = validateResource(resource);
       expect(result.valid).toBe(false);
-      const wrapped = result.issues.filter((i) => i.code === "ARRAY_WRAPPED_SCALAR");
+      const wrapped = result.issues.filter((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR");
       expect(wrapped).toHaveLength(2);
       expect(wrapped.every((i) => i.severity === "error")).toBe(true);
     });
@@ -414,7 +414,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
       const ait1Result = validateResource(ait1);
       expect(ait1Result.issues.some((i) => i.constraint === "ait-1")).toBe(false);
-      expect(ait1Result.issues.some((i) => i.code === "ARRAY_WRAPPED_SCALAR")).toBe(true);
+      expect(ait1Result.issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR")).toBe(true);
       expect(ait1Result.valid).toBe(false);
 
       const con4 = parseResource(
@@ -424,7 +424,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
       const con4Result = validateResource(con4);
       expect(con4Result.issues.some((i) => i.constraint === "con-4")).toBe(false);
-      expect(con4Result.issues.some((i) => i.code === "ARRAY_WRAPPED_SCALAR")).toBe(true);
+      expect(con4Result.issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR")).toBe(true);
       expect(con4Result.valid).toBe(false);
     });
 
@@ -446,7 +446,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       // `Observation.component[i].code`, a backbone element nobody reports, and takes the FIRST LOINC
       // coding that has a vital-signs units entry. Making the wrapped `8867-4` readable let it win
       // over the `8480-6` (systolic BP, requires `mm[Hg]`) written beside it, so a TRUE
-      // VITAL_SIGN_UNIT_NONCONFORMANT error against a `/min` value disappeared and the document came
+      // FHIR_VITAL_SIGN_UNIT_NONCONFORMANT error against a `/min` value disappeared and the document came
       // back `valid: true` with no diagnostic at all. Base refused it; a false valid is the one
       // direction the fail-safe contract forbids. All codes/values here are synthetic.
       const resource = parseResource(
@@ -460,7 +460,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
       const result = validateResource(resource);
 
-      expect(result.issues.some((i) => i.code === "VITAL_SIGN_UNIT_NONCONFORMANT")).toBe(true);
+      expect(result.issues.some((i) => i.code === "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT")).toBe(true);
       expect(result.valid).toBe(false);
     });
 
@@ -628,7 +628,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
       expect(readSafety(questionnaire).arrayWrappedScalars).toEqual([]);
       expect(
-        validateResource(questionnaire).issues.some((i) => i.code === "ARRAY_WRAPPED_SCALAR"),
+        validateResource(questionnaire).issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR"),
       ).toBe(false);
 
       const structureDefinition = parseResource(
@@ -666,8 +666,8 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
       // `taken` is the STU3 spelling R4 replaced, so it is a real value outside the R4 code set.
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toEqual([
-        "CODE_INVALID at MedicationStatement.status[0]",
-        "ARRAY_WRAPPED_SCALAR at MedicationStatement.status",
+        "FHIR_CODE_INVALID at MedicationStatement.status[0]",
+        "FHIR_ARRAY_WRAPPED_SCALAR at MedicationStatement.status",
       ]);
       expect(result.valid).toBe(false);
       expect(readSafety(resource).arrayWrappedScalars).toEqual(["MedicationStatement.status"]);
@@ -685,10 +685,10 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const result = validateResource(resource);
 
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-        "CARDINALITY_MAX at Immunization.status",
+        "FHIR_CARDINALITY_MAX at Immunization.status",
       );
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-        "ARRAY_WRAPPED_SCALAR at Immunization.status",
+        "FHIR_ARRAY_WRAPPED_SCALAR at Immunization.status",
       );
       // …and the negation written inside the wrapper is still read, which is the whole point of
       // reading through it rather than past it.
@@ -704,7 +704,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const result = validateResource(resource);
 
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toEqual([
-        "ARRAY_WRAPPED_SCALAR at DiagnosticReport.status",
+        "FHIR_ARRAY_WRAPPED_SCALAR at DiagnosticReport.status",
       ]);
       expect(result.valid).toBe(false);
     });
@@ -790,7 +790,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
      * the two: the retraction read `true` on both sides. What vanished was the refusal to affirm
      * over a document nobody can read unambiguously.
      *
-     * Closed by `UNSERIALIZABLE_ARRAY_WRAPPER` (`xml-array-wrapper.test.ts` owns the predicate). What
+     * Closed by `FHIR_UNSERIALIZABLE_ARRAY_WRAPPER` (`xml-array-wrapper.test.ts` owns the predicate). What
      * this asserts is the boundary: the JSON route is unchanged and still hands the wrapper back.
      */
     it("no longer launders it across the format boundary: the XML writer refuses", () => {
@@ -808,7 +808,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       }
       expect(err).toBeInstanceOf(FhirSerializeError);
       expect(err).toMatchObject({
-        code: "UNSERIALIZABLE_ARRAY_WRAPPER",
+        code: "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
         locations: ["Observation.status"],
       });
 
@@ -825,7 +825,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("still does not extend the SAFETY layer's cardinality rule to reach it", () => {
       // The bound that has NOT moved, and the one the scope of this whole rule rests on: `value[x]`
       // is a `0..1` choice, and it is still not one of the elements this layer reads to reach a
-      // safety verdict, so an array around it draws **no** ARRAY_WRAPPED_SCALAR and does not move
+      // safety verdict, so an array around it draws **no** FHIR_ARRAY_WRAPPED_SCALAR and does not move
       // `safeToSummarize`. Widening that table to every `0..1` element in R4 is a per-resource
       // model, which this library does not have and this layer must not become. What closed is the
       // silence, and it closed in the VALUE layer, which has a cardinality for this one position
@@ -853,7 +853,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
  * per-resource model this library does not have. So the report takes its cardinality from the walk
  * the VALUE readout already does -- the eleven `value[x]` variant names -- at the two positions R4
  * spells them, `Observation.value[x]` and `Observation.component.value[x]`, both `0..1`
- * (observation.html). One window, and the validator's `ARRAY_WRAPPED_CHOICE`, the readout's own
+ * (observation.html). One window, and the validator's `FHIR_ARRAY_WRAPPED_CHOICE`, the readout's own
  * `encodingIssue` channel and the XML write refusal all read it rather than each deciding one.
  *
  * All values here are synthetic.
@@ -863,14 +863,14 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     const resource = parseResource(REPORTED_VALUE);
     const result = validateResource(resource);
 
-    const wrapped = req(result.issues.find((i) => i.code === "ARRAY_WRAPPED_CHOICE"));
+    const wrapped = req(result.issues.find((i) => i.code === "FHIR_ARRAY_WRAPPED_CHOICE"));
     expect(wrapped.severity).toBe("error");
     expect(wrapped.expression).toBe("Observation.valueQuantity");
     expect(wrapped.type).toBe("structure");
     expect(result.valid).toBe(false);
     // The published registry is the switch: the code is a member of it, not a string this test made
     // up, which is what makes it something a caller can branch on.
-    expect(VALIDATION_CODES.ARRAY_WRAPPED_CHOICE).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE).toBe("FHIR_ARRAY_WRAPPED_CHOICE");
   });
 
   it("AC-3: hands back no magnitude, unit or code taken from inside the wrapper", () => {
@@ -896,7 +896,7 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     const resource = parseResource(REPORTED_VALUE);
     const value = req(readObservationValue(resource));
 
-    expect(value.encodingIssue).toBe(VALIDATION_CODES.ARRAY_WRAPPED_CHOICE);
+    expect(value.encodingIssue).toBe(FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE);
     expect(validateResource(resource).issues.some((i) => i.code === value.encodingIssue)).toBe(
       true,
     );
@@ -911,7 +911,7 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
         '"component":[{"code":{"text":"synthetic"},"valueQuantity":[{"value":5,"code":"mg"}]}]}',
     );
     expect(validateResource(component).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.component[0].valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.component[0].valueQuantity",
     );
 
     const contained = parseResource(
@@ -919,7 +919,7 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
         '"valueQuantity":[{"value":5,"code":"mg"}]}]}',
     );
     expect(validateResource(contained).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Patient.contained[0].valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Patient.contained[0].valueQuantity",
     );
   });
 
@@ -935,9 +935,9 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     const value = req(readObservationValue(resource));
 
     expect(value.quantity).toBeUndefined();
-    expect(value.encodingIssue).toBe(VALIDATION_CODES.ARRAY_WRAPPED_CHOICE);
+    expect(value.encodingIssue).toBe(FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE);
     expect(validateResource(resource).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
     );
     expect(validateResource(resource).valid).toBe(false);
   });
@@ -966,7 +966,7 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     for (const json of outside) {
       const resource = parseResource(json);
       expect(
-        validateResource(resource).issues.some((i) => i.code === "ARRAY_WRAPPED_CHOICE"),
+        validateResource(resource).issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_CHOICE"),
         json,
       ).toBe(false);
       expect(readSafety(resource).arrayWrappedScalars, json).toEqual([]);

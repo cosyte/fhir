@@ -38,9 +38,9 @@ export interface JsonQuirks {
   readonly unknownElement: boolean;
   /** Add an empty array, which the writer leaves out. */
   readonly emptyArray: boolean;
-  /** Add a bare `null` (`UNDEFINED_JSON_NULL`). */
+  /** Add a bare `null` (`FHIR_UNDEFINED_JSON_NULL`). */
   readonly undefinedNull: boolean;
-  /** Add an array inside an array (`NESTED_ARRAY`). */
+  /** Add an array inside an array (`FHIR_NESTED_ARRAY`). */
   readonly nestedArray: boolean;
 }
 

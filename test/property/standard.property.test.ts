@@ -7,7 +7,7 @@
  *    - **JSON.** For any generated resource `m`, `parseResource(serializeResource(m))`
  *      deep-equals `m`: the same properties in the same order, every primitive the same kind with
  *      the same value (a decimal by its exact text, never by number), the same `id` and extensions
- *      on every primitive. The read raises no issue but `DECIMAL_PRECISION_AT_RISK`, which is
+ *      on every primitive. The read raises no issue but `FHIR_DECIMAL_PRECISION_AT_RISK`, which is
  *      advice that a decimal has more digits than a double holds, and changes nothing. Writing
  *      again gives the same text, byte for byte.
  *    - **XML.** The XML reader is schema-free and keeps every primitive as its lexical string, and
@@ -22,10 +22,10 @@
  *    writer does not refuse.
  * 3. **Never throws in lenient mode.** The readers are lenient by design. Any input comes back as a
  *    model whose issues carry registered codes, or is refused with one of the documented fatal
- *    errors (`FhirCodecError` with a `FATAL_CODES` code from the JSON reader, `FhirXmlError` with an
- *    `XML_FATAL_CODES` code from the XML reader), which are what lenient reading may still throw.
+ *    errors (`FhirCodecError` with a `FHIR_FATAL_CODES` code from the JSON reader, `FhirXmlError` with an
+ *    `FHIR_FATAL_CODES` code from the XML reader), which are what lenient reading may still throw.
  *    What is accepted then validates, reads for safety and renders an `OperationOutcome` without
- *    throwing, and a writer either writes it or refuses with a `SERIALIZE_ERROR_CODES` code.
+ *    throwing, and a writer either writes it or refuses with a `FHIR_SERIALIZE_ERROR_CODES` code.
  *
  * Each runs through the shared invariant runners in `@cosyte/test-utils` (`roundTripProperty`,
  * `idempotentNormalizeProperty`, `lenientNeverThrowsProperty`), or `assertProperty` where a check
@@ -45,14 +45,13 @@ import fc from "fast-check";
 import { describe, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
   FhirSerializeError,
   FhirXmlError,
-  ISSUE_CODES,
-  NDJSON_ERROR_CODES,
-  SERIALIZE_ERROR_CODES,
-  XML_FATAL_CODES,
+  FHIR_WARNING_CODES,
+  FHIR_NDJSON_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   nodesEquivalent,
   parseNdjsonLine,
   parseResource,
@@ -80,17 +79,17 @@ import { propertyTimeout } from "../_property-run.js";
 /** Each test's budget, scaled to the depth `COSYTE_PROPERTY_RUNS` sets. */
 const TIMEOUT = propertyTimeout();
 
-const JSON_FATAL: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const XML_FATAL: ReadonlySet<string> = new Set(Object.values(XML_FATAL_CODES));
-const ISSUES: ReadonlySet<string> = new Set(Object.values(ISSUE_CODES));
-const NDJSON: ReadonlySet<string> = new Set(Object.values(NDJSON_ERROR_CODES));
-const REFUSALS: ReadonlySet<string> = new Set(Object.values(SERIALIZE_ERROR_CODES));
+const JSON_FATAL: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
+const XML_FATAL: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
+const ISSUES: ReadonlySet<string> = new Set(Object.values(FHIR_WARNING_CODES));
+const NDJSON: ReadonlySet<string> = new Set(Object.values(FHIR_NDJSON_ERROR_CODES));
+const REFUSALS: ReadonlySet<string> = new Set(Object.values(FHIR_SERIALIZE_ERROR_CODES));
 
 /** The issues a read raised, other than the advice that a decimal outruns a double. */
 function repairs(read: FhirResource): string[] {
   return read.warnings
     .map((i) => i.code)
-    .filter((code) => code !== ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
+    .filter((code) => code !== FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK);
 }
 
 /** Read JSON the writer wrote: the model, after checking the read repaired nothing. */

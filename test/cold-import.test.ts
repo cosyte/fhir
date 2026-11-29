@@ -71,7 +71,9 @@ function baseFindings(fhir: typeof Fhir, json: string): string[] {
   const resource = fhir.parseResource(json);
   return fhir
     .validateResource(resource)
-    .issues.filter((i) => i.code === "INVARIANT_VIOLATED" || i.code === "INVARIANT_UNCHECKED")
+    .issues.filter(
+      (i) => i.code === "FHIR_INVARIANT_VIOLATED" || i.code === "FHIR_INVARIANT_UNCHECKED",
+    )
     .map((i) => `${i.code} ${i.constraint ?? ""} ${i.expression}`);
 }
 
@@ -95,8 +97,8 @@ describe("importing the package", () => {
     const second = baseFindings(fhir, PATIENT);
     expect(seen.calls.length).toBe(parsedOnce);
     expect(second).toEqual(first);
-    expect(first).toContain("INVARIANT_VIOLATED pat-1 Patient.contact[0]");
-    expect(first).toContain("INVARIANT_UNCHECKED dom-3 Patient");
+    expect(first).toContain("FHIR_INVARIANT_VIOLATED pat-1 Patient.contact[0]");
+    expect(first).toContain("FHIR_INVARIANT_UNCHECKED dom-3 Patient");
   });
 });
 
@@ -108,16 +110,16 @@ describe("a first validation whose parses fail", () => {
 
     const failed = baseFindings(fhir, PATIENT);
     // Never satisfied, never violated on a parse that did not happen: unchecked.
-    expect(failed.some((line) => line.startsWith("INVARIANT_VIOLATED"))).toBe(false);
-    expect(failed).toContain("INVARIANT_UNCHECKED pat-1 Patient.contact[0]");
-    expect(failed).toContain("INVARIANT_UNCHECKED dom-2 Patient");
-    expect(failed).toContain("INVARIANT_UNCHECKED dom-3 Patient");
+    expect(failed.some((line) => line.startsWith("FHIR_INVARIANT_VIOLATED"))).toBe(false);
+    expect(failed).toContain("FHIR_INVARIANT_UNCHECKED pat-1 Patient.contact[0]");
+    expect(failed).toContain("FHIR_INVARIANT_UNCHECKED dom-2 Patient");
+    expect(failed).toContain("FHIR_INVARIANT_UNCHECKED dom-3 Patient");
     const afterFailure = seen.calls.length;
 
     failing = false;
     const recovered = baseFindings(fhir, PATIENT);
     expect(seen.calls.length).toBeGreaterThan(afterFailure);
-    expect(recovered).toContain("INVARIANT_VIOLATED pat-1 Patient.contact[0]");
+    expect(recovered).toContain("FHIR_INVARIANT_VIOLATED pat-1 Patient.contact[0]");
 
     const warm = await (async () => {
       vi.doUnmock("../src/fhirpath/parser.js");
@@ -197,7 +199,7 @@ describe("the first read and validation after import", () => {
 /** Every validation code's diagnostic line and issue type, and a few primitive checks, as one value. */
 function tablesRead(fhir: typeof Fhir): unknown {
   return {
-    codes: Object.values(fhir.VALIDATION_CODES).map((code) => [
+    codes: Object.values(fhir.FHIR_VALIDATION_CODES).map((code) => [
       code,
       fhir.diagnosticFor(code),
       fhir.validationIssue(code, "error", "Patient").type,
@@ -215,9 +217,9 @@ describe("the validator's tables after import", () => {
   it("answer from a fresh import, each asked first, as a warm import does", async () => {
     // Each table is made on its first use: ask each one first, on its own fresh copy.
     const diagnostic = await importFresh();
-    const firstLine = diagnostic.diagnosticFor("CARDINALITY_MIN");
+    const firstLine = diagnostic.diagnosticFor("FHIR_CARDINALITY_MIN");
     const issueType = await importFresh();
-    const firstType = issueType.validationIssue("CARDINALITY_MIN", "error", "Patient").type;
+    const firstType = issueType.validationIssue("FHIR_CARDINALITY_MIN", "error", "Patient").type;
     const primitive = await importFresh();
     const firstCheck = primitive.validatePrimitiveValue("2013-13-40", "date");
     const registry = await importFresh();
@@ -225,9 +227,9 @@ describe("the validator's tables after import", () => {
 
     const warm = await importFresh();
     tablesRead(warm);
-    expect(firstLine).toBe(warm.diagnosticFor("CARDINALITY_MIN"));
+    expect(firstLine).toBe(warm.diagnosticFor("FHIR_CARDINALITY_MIN"));
     expect(firstLine).toBe("Required element is missing.");
-    expect(firstType).toBe(warm.validationIssue("CARDINALITY_MIN", "error", "Patient").type);
+    expect(firstType).toBe(warm.validationIssue("FHIR_CARDINALITY_MIN", "error", "Patient").type);
     expect(firstCheck).toBe("invalid");
     expect(Object.keys(firstSchema?.elements ?? {})).toContain("gender");
     expect(tablesRead(diagnostic)).toEqual(tablesRead(warm));

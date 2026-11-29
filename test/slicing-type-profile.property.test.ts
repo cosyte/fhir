@@ -107,17 +107,17 @@ describe("property: a type discriminator on a choice element", () => {
         const profile = valueSlicing(types, "type", rule);
         const obs = parse({ resourceType: "Observation", [`value${suffix}`]: VARIANTS[suffix] });
         const found = collectProfileIssues(obs, profile).map((i) => `${i.code} ${i.expression}`);
-        expect(found.filter((f) => f.startsWith("PROFILE_SLICE_UNCHECKED"))).toEqual([]);
+        expect(found.filter((f) => f.startsWith("FHIR_PROFILE_SLICE_UNCHECKED"))).toEqual([]);
         const named = types.includes(suffix);
         // Every other slice is required and has no member.
         for (const other of types.filter((t) => t !== suffix)) {
-          expect(found).toContain(`CARDINALITY_MIN Observation.value[x]:value${other}`);
+          expect(found).toContain(`FHIR_CARDINALITY_MIN Observation.value[x]:value${other}`);
         }
         // A slice naming the occurrence's type has its member, and no slice is invented for it.
-        expect(found).not.toContain(`CARDINALITY_MIN Observation.value[x]:value${suffix}`);
+        expect(found).not.toContain(`FHIR_CARDINALITY_MIN Observation.value[x]:value${suffix}`);
         // The member's own slice requires an `id` it does not carry, and only a member draws that.
-        expect(found.includes("CARDINALITY_MIN Observation.value[x].id")).toBe(named);
-        expect(found.includes("PROFILE_SLICE_UNMATCHED Observation.value[x][0]")).toBe(
+        expect(found.includes("FHIR_CARDINALITY_MIN Observation.value[x].id")).toBe(named);
+        expect(found.includes("FHIR_PROFILE_SLICE_UNMATCHED Observation.value[x][0]")).toBe(
           !named && rule === "closed",
         );
       }),
@@ -204,7 +204,7 @@ describe("property: a profile discriminator", () => {
           const issues = collectProfileIssues(obs, profile, { profiles: [profile] });
           expect(
             issues
-              .filter((i) => i.code === "PROFILE_SLICE_UNCHECKED")
+              .filter((i) => i.code === "FHIR_PROFILE_SLICE_UNCHECKED")
               .map((i) => [i.expression, i.sliceReason]),
           ).toEqual([["Observation.value[x]", SLICE_UNCHECKED_REASONS.PROFILE_DISCRIMINATOR]]);
           // Nothing is assigned, so no slice is missing, no occurrence is outside the slicing, and

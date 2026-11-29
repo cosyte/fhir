@@ -18,7 +18,7 @@
  *   never a FHIR primitive or a System primitive type. That answers a non-match on its own.
  *
  * Everything else raises {@link ./errors.js UnsupportedFhirPathError}, which the validator reports as
- * `INVARIANT_UNCHECKED`: a complex element not reached through a known choice element and not the
+ * `FHIR_INVARIANT_UNCHECKED`: a complex element not reached through a known choice element and not the
  * resource root, a property named like a choice variant the tables do not declare on that parent, a
  * property whose type-name suffix contradicts the node's own shape (a primitive under
  * `valueQuantity`), a type name that resolves in neither the FHIR nor the System model, and a

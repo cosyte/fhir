@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   FhirSerializeError,
-  ISSUE_CODES,
-  SERIALIZE_ERROR_CODES,
+  FHIR_WARNING_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   getProperty,
   isList,
   parseResource,
@@ -31,7 +31,7 @@ import {
  * it, because a caller reading `issues` still sees nothing. So every case here asserts the read
  * codes, the emitted text, **and** the codes the emitted text reads back with.
  *
- * **The code is the neighbouring `UNKNOWN_PROPERTY`, and nothing moved onto or off any code.** This
+ * **The code is the neighbouring `FHIR_UNKNOWN_PROPERTY`, and nothing moved onto or off any code.** This
  * is the same observation the reader already makes where a scalar or `null` sits at a **complex**
  * position: something FHIR JSON has an object for arrived as a scalar, nothing is modeled, the text
  * is preserved, and the writer hands it back. A consumer acts on it identically. These positions
@@ -55,7 +55,7 @@ function roundTrip(input: string): { out: string; codes: string[]; reReadCodes: 
 function expectClosed(input: string, expression: string): void {
   const first = parseResource(input);
   expect(first.warnings).toContainEqual({
-    code: ISSUE_CODES.UNKNOWN_PROPERTY,
+    code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
     message: expect.any(String) as string,
     position: { expression },
   });
@@ -152,17 +152,23 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
       // survives the round trip on its own marker.
       const input = '{"resourceType":"Patient","name":[{"given":[null],"_given":["x"]}]}';
       const { out, codes, reReadCodes } = roundTrip(input);
-      expect(codes).toEqual([ISSUE_CODES.UNDEFINED_JSON_NULL, ISSUE_CODES.UNKNOWN_PROPERTY]);
+      expect(codes).toEqual([
+        FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL,
+        FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+      ]);
       expect(out).toBe(input);
       expect(reReadCodes).toEqual(codes);
     });
 
     it("keeps the array-inside-an-array case on its own code and text", () => {
-      // An array in the `_`-channel is `NESTED_ARRAY` with its own preserved text, and is deliberately
+      // An array in the `_`-channel is `FHIR_NESTED_ARRAY` with its own preserved text, and is deliberately
       // excluded from this rule. Both slots of this document round-trip, on two different mechanisms.
       const input = '{"resourceType":"Patient","given":["a","b"],"_given":[["z"],"junk"]}';
       const { out, codes, reReadCodes } = roundTrip(input);
-      expect(codes).toEqual([ISSUE_CODES.NESTED_ARRAY, ISSUE_CODES.UNKNOWN_PROPERTY]);
+      expect(codes).toEqual([
+        FHIR_WARNING_CODES.FHIR_NESTED_ARRAY,
+        FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+      ]);
       expect(out).toBe(input);
       expect(reReadCodes).toEqual(codes);
     });
@@ -190,7 +196,7 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
     it("leaves a mixed `_`-array's padding alone while reporting the junk beside it", () => {
       const input = '{"resourceType":"Patient","_given":["x",null]}';
       const { out, codes, reReadCodes } = roundTrip(input);
-      expect(codes).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
+      expect(codes).toEqual([FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY]);
       expect(out).toBe(input);
       expect(reReadCodes).toEqual(codes);
     });
@@ -204,7 +210,9 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
           '"valueQuantity":{"value":0.010,"unit":"mg"}}',
       ]) {
         const { out, codes, reReadCodes } = roundTrip(input);
-        expect(codes.filter((code) => code === ISSUE_CODES.UNKNOWN_PROPERTY)).toEqual([]);
+        expect(codes.filter((code) => code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toEqual(
+          [],
+        );
         expect(out).toBe(input);
         expect(reReadCodes).toEqual(codes);
       }
@@ -250,7 +258,7 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
 
     it("does not move `valid` or `safeToSummarize`", () => {
       // Characterization, not endorsement. Nothing was unreadable at that position in the sense
-      // `NESTED_ARRAY` and `DROPPED_ELEMENT_TEXT` mean it: a scalar in the metadata channel carries
+      // `FHIR_NESTED_ARRAY` and `FHIR_DROPPED_ELEMENT_TEXT` mean it: a scalar in the metadata channel carries
       // no clinical content, and the element itself is read exactly as before. If a later slice
       // decides the safety layer should decline here, this is the test that has to move.
       //
@@ -268,13 +276,13 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
     });
 
     it("does not reach a `_`-sibling beside a NON-primitive, which has its own code", () => {
-      // `MISPLACED_PRIMITIVE_EXTENSION`, whose contract is that content was unreadable there. It is
+      // `FHIR_MISPLACED_PRIMITIVE_EXTENSION`, whose contract is that content was unreadable there. It is
       // reported on the read and is still lost across a round trip: a declared open residual, not
       // something this rule closes.
       const { out, codes, reReadCodes } = roundTrip(
         '{"resourceType":"Observation","code":{"text":"t"},"_code":null}',
       );
-      expect(codes).toEqual([ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION]);
+      expect(codes).toEqual([FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION]);
       expect(out).toBe('{"resourceType":"Observation","code":{"text":"t"}}');
       expect(reReadCodes).toEqual([]);
     });
@@ -306,7 +314,7 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
         '{"resourceType":"Observation","status":"final","_status":{"id":"q","foo":1}}',
       ]) {
         const { codes, reReadCodes } = roundTrip(input);
-        expect(codes).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
+        expect(codes).toEqual([FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY]);
         expect(reReadCodes).toEqual([]);
       }
     });
@@ -334,7 +342,7 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
       }
       expect(raised).toBeInstanceOf(FhirSerializeError);
       expect(raised).toMatchObject({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
         locations: ["Observation.status"],
       });
       // What base emitted was exactly the XML above, indistinguishable from the document whose

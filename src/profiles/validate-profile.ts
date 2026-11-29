@@ -5,18 +5,18 @@
  * → **profile** → invariant). Given a resource model and a profile, it walks the profile's snapshot
  * (generating one from the differential when needed, {@link ./snapshot.js}) and checks, per element:
  *
- * - **must-support**, an absent must-support element is `MUST_SUPPORT_ABSENT` (**`information`, never
+ * - **must-support**, an absent must-support element is `FHIR_MUST_SUPPORT_ABSENT` (**`information`, never
  *   an error**): must-support is a *system obligation*, not an instance-presence requirement.
  * - **`fixed[x]` / `pattern[x]`**, a value that is not exactly the fixed value is
- *   `PROFILE_FIXED_MISMATCH`; one that does not contain the pattern is `PROFILE_PATTERN_MISMATCH`
+ *   `FHIR_PROFILE_FIXED_MISMATCH`; one that does not contain the pattern is `FHIR_PROFILE_PATTERN_MISMATCH`
  *   (both `error`). {@link ./fixed-pattern.js} draws the equality-vs-subset distinction.
  * - **profile-tightened cardinality**, an element the profile makes required (min ≥ 1) that is absent
- *   is `CARDINALITY_MIN`; one exceeding a profile max is `CARDINALITY_MAX`.
+ *   is `FHIR_CARDINALITY_MIN`; one exceeding a profile max is `FHIR_CARDINALITY_MAX`.
  * - **slicing**, each occurrence of a sliced element is matched to a slice ({@link ./slicing.js}); an
- *   unmatched occurrence under `closed` slicing is `PROFILE_SLICE_UNMATCHED`, a required slice with no
- *   occurrence is `CARDINALITY_MIN`, a slicing whose discriminator cannot be evaluated is
- *   `PROFILE_SLICE_UNCHECKED`, and a slice under an element that declares no slicing is
- *   `PROFILE_SLICE_NO_SLICING` (both `information`, never silently passed).
+ *   unmatched occurrence under `closed` slicing is `FHIR_PROFILE_SLICE_UNMATCHED`, a required slice with no
+ *   occurrence is `FHIR_CARDINALITY_MIN`, a slicing whose discriminator cannot be evaluated is
+ *   `FHIR_PROFILE_SLICE_UNCHECKED`, and a slice under an element that declares no slicing is
+ *   `FHIR_PROFILE_SLICE_NO_SLICING` (both `information`, never silently passed).
  *
  * **A slice's constraints apply to its members alone.** An element under a slice
  * (`Observation.component:SystolicBP.code`) constrains only the occurrences the slicing assigned to
@@ -25,7 +25,7 @@
  * within its parent slice's members, and its `fixed[x]` / `pattern[x]` values still decide the
  * parent slice's membership (the R4 blood-pressure shape, where
  * `component:SystolicBP.code.coding:SBPCode.code` fixes the code the component slicing
- * discriminates on). A slicing reported `PROFILE_SLICE_UNCHECKED` assigns no occurrence, so its
+ * discriminates on). A slicing reported `FHIR_PROFILE_SLICE_UNCHECKED` assigns no occurrence, so its
  * slices' own constraints are not checked either: membership is never assumed. The finding carries
  * its `sliceReason`.
  *
@@ -33,13 +33,13 @@
  * concrete type (a choice suffix or a `resourceType`), through `resolve()` over the resource's
  * `contained` set or, for a Bundle, its entries when the path ends in it; a slice's `targetProfile`
  * there names a type through the base definitions or {@link ProfileOptions.profiles}. A `profile`
- * discriminator is not decided yet: a slicing that uses one is reported `PROFILE_SLICE_UNCHECKED`
+ * discriminator is not decided yet: a slicing that uses one is reported `FHIR_PROFILE_SLICE_UNCHECKED`
  * with the `profile-discriminator` reason.
  *
  * **Types, targets, lengths and ranges.** Each element's narrowed `choice[x]` types, `Reference`
  * `targetProfile`s, `maxLength` and numeric `minValue[x]` / `maxValue[x]` are checked on its
  * occurrences, a slice's on its members, and any constraint on a present element that no layer
- * checks is reported `PROFILE_CONSTRAINT_UNCHECKED` with its kind ({@link ./element-constraints.js}),
+ * checks is reported `FHIR_PROFILE_CONSTRAINT_UNCHECKED` with its kind ({@link ./element-constraints.js}),
  * so a clean result never stands over a constraint nothing looked at.
  *
  * Every finding is **value-free**, a code, a severity, and a FHIRPath location, never a value.
@@ -206,7 +206,9 @@ export function collectProfileIssues(
     // must-support: informational, never an error (the rule everything here rests on). Evaluated at
     // the element level (absent across every present parent) so an optional repeat does not multiply it.
     if (el.mustSupport === true && totalChildren === 0) {
-      issues.push(validationIssue("MUST_SUPPORT_ABSENT", ISSUE_SEVERITIES.INFORMATION, el.path));
+      issues.push(
+        validationIssue("FHIR_MUST_SUPPORT_ABSENT", ISSUE_SEVERITIES.INFORMATION, el.path),
+      );
     }
 
     for (const group of groups) {
@@ -215,10 +217,10 @@ export function collectProfileIssues(
 
       // profile-tightened cardinality, evaluated per parent occurrence.
       if (el.min !== undefined && el.min >= 1 && count < el.min) {
-        issues.push(validationIssue("CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, here));
+        issues.push(validationIssue("FHIR_CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, here));
       }
       if (el.max !== undefined && el.max !== UNBOUNDED && count > el.max) {
-        issues.push(validationIssue("CARDINALITY_MAX", ISSUE_SEVERITIES.ERROR, here));
+        issues.push(validationIssue("FHIR_CARDINALITY_MAX", ISSUE_SEVERITIES.ERROR, here));
       }
 
       // fixed[x] / pattern[x] on each present occurrence within this parent.
@@ -235,10 +237,12 @@ export function collectProfileIssues(
       group.children.forEach((node, i) => {
         const loc = count > 1 ? `${here}[${String(i)}]` : here;
         if (fixed !== undefined && !matchesFixed(node, fixed.value)) {
-          issues.push(validationIssue("PROFILE_FIXED_MISMATCH", ISSUE_SEVERITIES.ERROR, loc));
+          issues.push(validationIssue("FHIR_PROFILE_FIXED_MISMATCH", ISSUE_SEVERITIES.ERROR, loc));
         }
         if (pattern !== undefined && !matchesPattern(node, pattern.value)) {
-          issues.push(validationIssue("PROFILE_PATTERN_MISMATCH", ISSUE_SEVERITIES.ERROR, loc));
+          issues.push(
+            validationIssue("FHIR_PROFILE_PATTERN_MISMATCH", ISSUE_SEVERITIES.ERROR, loc),
+          );
         }
       });
 
@@ -279,7 +283,7 @@ function collectNoSlicingIssues(
   for (const group of scope.parentGroups(slice)) {
     issues.push(
       validationIssue(
-        "PROFILE_SLICE_NO_SLICING",
+        "FHIR_PROFILE_SLICE_NO_SLICING",
         ISSUE_SEVERITIES.INFORMATION,
         `${group.path}.${leaf}:${String(slice.sliceName)}`,
       ),
@@ -310,7 +314,7 @@ function collectSlicingIssues(
   if (result.unchecked) {
     issues.push(
       validationIssue(
-        "PROFILE_SLICE_UNCHECKED",
+        "FHIR_PROFILE_SLICE_UNCHECKED",
         ISSUE_SEVERITIES.INFORMATION,
         slicedPath,
         undefined,
@@ -328,7 +332,7 @@ function collectSlicingIssues(
       if (sliceName === undefined) {
         issues.push(
           validationIssue(
-            "PROFILE_SLICE_UNMATCHED",
+            "FHIR_PROFILE_SLICE_UNMATCHED",
             ISSUE_SEVERITIES.ERROR,
             `${slicedPath}[${String(i)}]`,
           ),
@@ -344,13 +348,15 @@ function collectSlicingIssues(
     );
     const slicePath = `${slicedPath}:${slice.sliceName}`;
     if (sliceElement?.mustSupport === true && count === 0) {
-      issues.push(validationIssue("MUST_SUPPORT_ABSENT", ISSUE_SEVERITIES.INFORMATION, slicePath));
+      issues.push(
+        validationIssue("FHIR_MUST_SUPPORT_ABSENT", ISSUE_SEVERITIES.INFORMATION, slicePath),
+      );
     }
     if (slice.min !== undefined && slice.min >= 1 && count < slice.min) {
-      issues.push(validationIssue("CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, slicePath));
+      issues.push(validationIssue("FHIR_CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, slicePath));
     }
     if (slice.max !== undefined && slice.max !== UNBOUNDED && count > slice.max) {
-      issues.push(validationIssue("CARDINALITY_MAX", ISSUE_SEVERITIES.ERROR, slicePath));
+      issues.push(validationIssue("FHIR_CARDINALITY_MAX", ISSUE_SEVERITIES.ERROR, slicePath));
     }
     // The slice's own types, targets, length, range, and what is not checked, on its members.
     /* v8 ignore next -- the `?? slicedElement` is unreachable: `resolveSlices` reads every slice from this snapshot */
@@ -370,7 +376,7 @@ function located(path: string, i: number, count: number): string {
 }
 
 /**
- * Collect `PROFILE_VERSION_MISMATCH` findings by comparing the resource's declared `meta.profile`
+ * Collect `FHIR_PROFILE_VERSION_MISMATCH` findings by comparing the resource's declared `meta.profile`
  * canonicals against the supplied profile set. A declared `canonical|version` whose canonical is
  * supplied at a **different** version is flagged (`warning`): flagging an
  * unknown profile version rather than silently validating against a different one. A canonical that is
@@ -384,7 +390,7 @@ function located(path: string, i: number, count: number): string {
  * ```ts
  * import { collectProfileVersionIssues } from "@cosyte/fhir";
  * // resource.meta.profile = ["http://…/us-core-patient|3.1.1"], supplied profile is version 6.1.0:
- * collectProfileVersionIssues(resource, [usCorePatient610]); // → one PROFILE_VERSION_MISMATCH
+ * collectProfileVersionIssues(resource, [usCorePatient610]); // → one FHIR_PROFILE_VERSION_MISMATCH
  * ```
  */
 export function collectProfileVersionIssues(
@@ -418,7 +424,7 @@ export function collectProfileVersionIssues(
     if (known !== undefined && !known.has(version)) {
       issues.push(
         validationIssue(
-          "PROFILE_VERSION_MISMATCH",
+          "FHIR_PROFILE_VERSION_MISMATCH",
           ISSUE_SEVERITIES.WARNING,
           `${root}.meta.profile[${String(i)}]`,
         ),

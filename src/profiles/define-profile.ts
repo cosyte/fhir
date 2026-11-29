@@ -233,7 +233,7 @@ function toElementDefinition(spec: ProfileElementSpec): ElementDefinition {
  *   differential: [{ path: "Observation.status", fixed: { type: "Code", value: primitive("final") } }],
  * });
  * const resource = parseResource('{"resourceType":"Observation","status":"preliminary"}');
- * validateResource(resource, { profiles: [finalOnly] }); // → one PROFILE_FIXED_MISMATCH
+ * validateResource(resource, { profiles: [finalOnly] }); // → one FHIR_PROFILE_FIXED_MISMATCH
  * ```
  */
 export function defineProfile(spec: ProfileSpec): StructureDefinition {

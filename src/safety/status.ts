@@ -730,10 +730,10 @@ export interface SafetyReadout {
    * a retraction included. Nothing below such an element is checked against the definitions in
    * turn. A name defined by
    * either release is defined, so a document of either reads as it is written. `validateResource`
-   * reports the same elements as `UNKNOWN_ELEMENT`. A value written where the definitions put only
+   * reports the same elements as `FHIR_UNKNOWN_ELEMENT`. A value written where the definitions put only
    * a complex type (`"code": "x"` on an Observation) is listed here as well, by its location, since
    * a caller that flattens the tree would read the string as that element; the validator does not
-   * report it as `UNKNOWN_ELEMENT`, since its name is defined.
+   * report it as `FHIR_UNKNOWN_ELEMENT`, since its name is defined.
    *
    * The status codes that withdraw or cancel a record differ by type (`revoked` on a
    * ServiceRequest, `cancelled` on an Encounter, `inactive` on an R4B NutritionProduct), and this
@@ -886,7 +886,7 @@ function isAssessedRoot(types: readonly string[]): boolean {
  *
  * **Scope: object elements.** A repeated name inside a primitive's `_`-sibling (its R4 `Element`
  * metadata, which is `id` and `extension`, never `modifierExtension`) is reported by the reader as a
- * `DUPLICATE_PROPERTY` issue but does not appear here: nothing in that metadata feeds a safety
+ * `FHIR_DUPLICATE_PROPERTY` issue but does not appear here: nothing in that metadata feeds a safety
  * verdict, so it cannot make one wrong.
  *
  * @param resource - The resource model.
@@ -1009,9 +1009,9 @@ export function unspellableXmlWrappers(resource: FhirComplex, path: string): str
  * behind, so an
  * array inside one is reported by the reader against the discarded sibling and is **not** refused
  * here. **Which warning the reader draws is per member, not one code for all three:** an
- * unrecognised member of a `_`-sibling object draws `UNKNOWN_PROPERTY`
+ * unrecognised member of a `_`-sibling object draws `FHIR_UNKNOWN_PROPERTY`
  * (`{"birthDate":"1980-01-01","_birthDate":{"foo":[["x"]]}}`, at `Patient.birthDate.foo`), while a
- * `_`-sibling on an object or on a non-primitive array draws `MISPLACED_PRIMITIVE_EXTENSION` for the
+ * `_`-sibling on an object or on a non-primitive array draws `FHIR_MISPLACED_PRIMITIVE_EXTENSION` for the
  * misplaced sibling and nothing besides. Reaching it would mean reading raw JSON the codec does not
  * model.
  *
@@ -1105,7 +1105,7 @@ export function droppedText(resource: FhirComplex, path: string): string[] {
  * is a live residual rather than a nicety: that report's *element-level* half is scoped to the
  * resource types the cardinality table knows, so `{"resourceType":"ServiceRequest",
  * "doNotPerform":[true]}` is read here and at {@link SafetyReadout.negations}, while the wrapper it
- * arrived in draws no `ARRAY_WRAPPED_SCALAR`. Closing that needs a cardinality for the element name
+ * arrived in draws no `FHIR_ARRAY_WRAPPED_SCALAR`. Closing that needs a cardinality for the element name
  * on the types outside the table, which is a per-resource question this layer does not answer.
  * It is **not** a report of every unreadable value in a document: the profile booleans, an
  * `ElementDefinition.min` whose text falls outside the lexical space the profile loader reads, and a
@@ -1636,7 +1636,7 @@ function dedupeUnknown(found: readonly UnknownElement[]): UnknownElement[] {
 /**
  * The elements in a resource that the R4 and R4B definitions of the resource holding them do not
  * define, at every depth: the part of {@link SafetyReadout.notAssessed} the validator reports as
- * `UNKNOWN_ELEMENT`. Read off the same walk, so the two cannot disagree. `top` marks a member of
+ * `FHIR_UNKNOWN_ELEMENT`. Read off the same walk, so the two cannot disagree. `top` marks a member of
  * the resource handed in itself.
  *
  * @param resource - The resource model.
@@ -1863,7 +1863,7 @@ const CODING_SCALAR_ELEMENTS = ["system", "code"] as const;
  * `ValidationIssue` of its own: these types have **no built-in schema**, so the validator is silent
  * about this element's **datatype** unless a caller supplies one, and this readout has to hold either
  * way. (The shape channels above are not scoped that way: an array-wrapped or duplicated
- * `doNotPerform` still draws `ARRAY_WRAPPED_SCALAR` / `DUPLICATE_PROPERTY` with no schema at all.)
+ * `doNotPerform` still draws `FHIR_ARRAY_WRAPPED_SCALAR` / `FHIR_DUPLICATE_PROPERTY` with no schema at all.)
  * Both paths are pinned in `test/xml-unreadable-boolean.test.ts` and
  * `test/negation-read-scope.test.ts`.
  */

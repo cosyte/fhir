@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirDecimal,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   getProperty,
   isComplex,
   isList,
@@ -93,7 +93,7 @@ describe("parseResource: the read path", () => {
     const name = getProperty(resource, "name") as FhirList;
     expect(isComplex(nth(name.items, 0))).toBe(true);
     expect(isComplex(nth(name.items, 1))).toBe(true); // coerced to an empty complex
-    expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
+    expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toBe(true);
   });
 
   it("preserves a complex array that carries a stray _sibling, flagging the sibling (no silent loss)", () => {
@@ -109,7 +109,9 @@ describe("parseResource: the read path", () => {
     expect(serializeResource(resource)).toBe(
       '{"resourceType":"Patient","contact":[{"name":{"text":"X"}}]}',
     );
-    const misplaced = issues.filter((i) => i.code === ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION);
+    const misplaced = issues.filter(
+      (i) => i.code === FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+    );
     expect(misplaced).toHaveLength(1);
     expect(misplaced[0]?.position.expression).toBe("Patient.contact");
   });
@@ -119,8 +121,8 @@ describe("parseResource: the read path", () => {
       '{"resourceType":"P","a":["x",{"k":1}],"_a":[null,null]}',
     ).warnings;
     expect(issues.map((i) => `${i.code} at ${i.position.expression ?? ""}`)).toEqual([
-      `${ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION} at P.a`,
-      `${ISSUE_CODES.UNKNOWN_PROPERTY} at P.a[0]`,
+      `${FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION} at P.a`,
+      `${FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} at P.a[0]`,
     ]);
   });
 
@@ -128,7 +130,8 @@ describe("parseResource: the read path", () => {
     const issues = parseResource('{"resourceType":"P","a":["x",["k"]]}').warnings;
     expect(
       issues.some(
-        (i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY && i.position.expression === "P.a[1]",
+        (i) =>
+          i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY && i.position.expression === "P.a[1]",
       ),
     ).toBe(true);
   });
@@ -142,12 +145,12 @@ describe("parseResource: the read path", () => {
   });
 
   describe("issues (value-free)", () => {
-    it("raises DECIMAL_PRECISION_AT_RISK for a value a double would corrupt, at its location", () => {
+    it("raises FHIR_DECIMAL_PRECISION_AT_RISK for a value a double would corrupt, at its location", () => {
       const issues = parseResource(
         '{"resourceType":"Observation","valueQuantity":{"value":0.010}}',
       ).warnings;
       expect(issues).toHaveLength(1);
-      expect(nth(issues, 0).code).toBe(ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
+      expect(nth(issues, 0).code).toBe(FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK);
       expect(nth(issues, 0).position.expression).toBe("Observation.valueQuantity.value");
     });
 
@@ -158,11 +161,13 @@ describe("parseResource: the read path", () => {
       expect(issues).toHaveLength(0);
     });
 
-    it("raises MISPLACED_PRIMITIVE_EXTENSION for a misplaced _sibling on an object", () => {
+    it("raises FHIR_MISPLACED_PRIMITIVE_EXTENSION for a misplaced _sibling on an object", () => {
       const issues = parseResource(
         '{"resourceType":"Patient","name":{"x":1},"_name":{"id":"z"}}',
       ).warnings;
-      const misplaced = issues.filter((i) => i.code === ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION);
+      const misplaced = issues.filter(
+        (i) => i.code === FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+      );
       expect(misplaced).toHaveLength(1);
       // The location is the element, and it is a location and nothing else: an `expression` is a
       // FHIRPath subset, so a sentence explaining the finding belongs in the code, never in here.
@@ -173,32 +178,34 @@ describe("parseResource: the read path", () => {
       const issues = parseResource(
         '{"resourceType":"P","a":"x","_a":{"id":"i","bogus":1}}',
       ).warnings;
-      expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
+      expect(issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY)).toBe(true);
     });
   });
 
   describe("fail-closed structural fatals", () => {
-    it("throws PRIMITIVE_EXTENSION_MISALIGNED on a length mismatch", () => {
+    it("throws FHIR_PRIMITIVE_EXTENSION_MISALIGNED on a length mismatch", () => {
       expect(() =>
         parseResource('{"resourceType":"P","given":["A","B"],"_given":[null]}'),
-      ).toThrowError(expect.objectContaining({ code: FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED }));
+      ).toThrowError(
+        expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED }),
+      );
     });
 
     it("throws when a single primitive has an array _sibling", () => {
       expect(() => parseResource('{"resourceType":"P","a":"x","_a":[null]}')).toThrowError(
-        expect.objectContaining({ code: FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED }),
+        expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED }),
       );
     });
 
     it("throws when a primitive array has a scalar _sibling", () => {
       expect(() => parseResource('{"resourceType":"P","a":["x"],"_a":{"id":"z"}}')).toThrowError(
-        expect.objectContaining({ code: FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED }),
+        expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED }),
       );
     });
 
     it("rejects a non-object top-level as malformed", () => {
       expect(() => parseResource("[1,2,3]")).toThrowError(
-        expect.objectContaining({ code: FATAL_CODES.MALFORMED_JSON }),
+        expect.objectContaining({ code: FHIR_FATAL_CODES.FHIR_MALFORMED_JSON }),
       );
     });
 

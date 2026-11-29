@@ -485,7 +485,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
         result.issues
           .filter((issue) => issue.expression === "Procedure.status")
           .map((issue) => issue.code),
-      ).toEqual(["TYPE_MISMATCH"]);
+      ).toEqual(["FHIR_TYPE_MISMATCH"]);
     });
 
     it("6. leaves an empty array at status alone", () => {

@@ -68,7 +68,7 @@ describe("validateResource: a prebuilt registry", () => {
       registry,
     });
     expect(result.issues.map((issue) => [issue.code, issue.expression])).toEqual([
-      ["CODE_INVALID", "Widget.status"],
+      ["FHIR_CODE_INVALID", "Widget.status"],
     ]);
     expect(result.valid).toBe(false);
   });
@@ -77,7 +77,7 @@ describe("validateResource: a prebuilt registry", () => {
     const registry = buildRegistry([WIDGET]);
     const result = validateResource(model('{"resourceType":"Widget","note":["n"]}'), { registry });
     expect(result.issues.map((issue) => [issue.code, issue.expression])).toEqual([
-      ["CARDINALITY_MIN", "Widget.status"],
+      ["FHIR_CARDINALITY_MIN", "Widget.status"],
     ]);
   });
 
@@ -99,7 +99,7 @@ describe("validateResource: a prebuilt registry", () => {
     const result = validateResource(model('{"resourceType":"Gadget","id":"g1"}'), {
       registry: buildRegistry([WIDGET]),
     });
-    expect(result.issues.map((issue) => issue.code)).toEqual(["RESOURCE_NOT_MODELED"]);
+    expect(result.issues.map((issue) => issue.code)).toEqual(["FHIR_RESOURCE_NOT_MODELED"]);
   });
 
   it("takes the registry over `schemas` when a call passes both", () => {
@@ -108,7 +108,7 @@ describe("validateResource: a prebuilt registry", () => {
       registry: buildRegistry(),
       schemas: [WIDGET],
     });
-    expect(result.issues.map((issue) => issue.code)).toEqual(["RESOURCE_NOT_MODELED"]);
+    expect(result.issues.map((issue) => issue.code)).toEqual(["FHIR_RESOURCE_NOT_MODELED"]);
   });
 });
 

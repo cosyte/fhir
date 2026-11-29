@@ -108,10 +108,10 @@ describe("profile starter kit", () => {
     const profileErrors = issues.filter(
       (i) =>
         i.severity === ISSUE_SEVERITIES.ERROR &&
-        (i.code === "PROFILE_PATTERN_MISMATCH" ||
-          i.code === "PROFILE_FIXED_MISMATCH" ||
-          i.code === "CARDINALITY_MIN" ||
-          i.code === "CARDINALITY_MAX"),
+        (i.code === "FHIR_PROFILE_PATTERN_MISMATCH" ||
+          i.code === "FHIR_PROFILE_FIXED_MISMATCH" ||
+          i.code === "FHIR_CARDINALITY_MIN" ||
+          i.code === "FHIR_CARDINALITY_MAX"),
     );
     expect(profileErrors).toEqual([]);
   });
@@ -119,14 +119,14 @@ describe("profile starter kit", () => {
   it("flags an Observation missing the required vital-signs category slice", () => {
     const resource = parseResource(LAB_CATEGORY);
     const { issues } = validateResource(resource, { profiles: [VITAL_SIGN_OBSERVATION_STARTER] });
-    // The VSCat slice is required (min 1); with only a laboratory category it is absent → CARDINALITY_MIN
+    // The VSCat slice is required (min 1); with only a laboratory category it is absent → FHIR_CARDINALITY_MIN
     // on the slice. The slicing is open, so the laboratory entry itself is NOT flagged as unmatched.
     expect(
       issues.some(
-        (i) => i.code === "CARDINALITY_MIN" && i.expression === "Observation.category:VSCat",
+        (i) => i.code === "FHIR_CARDINALITY_MIN" && i.expression === "Observation.category:VSCat",
       ),
     ).toBe(true);
-    expect(issues.some((i) => i.code === "PROFILE_SLICE_UNMATCHED")).toBe(false);
+    expect(issues.some((i) => i.code === "FHIR_PROFILE_SLICE_UNMATCHED")).toBe(false);
   });
 
   it("accepts a vital-sign Observation that also carries another category (sliced, not bare pattern)", () => {
@@ -137,10 +137,10 @@ describe("profile starter kit", () => {
     const profileErrors = issues.filter(
       (i) =>
         i.severity === ISSUE_SEVERITIES.ERROR &&
-        (i.code === "PROFILE_PATTERN_MISMATCH" ||
-          i.code === "PROFILE_SLICE_UNMATCHED" ||
-          i.code === "CARDINALITY_MIN" ||
-          i.code === "CARDINALITY_MAX"),
+        (i.code === "FHIR_PROFILE_PATTERN_MISMATCH" ||
+          i.code === "FHIR_PROFILE_SLICE_UNMATCHED" ||
+          i.code === "FHIR_CARDINALITY_MIN" ||
+          i.code === "FHIR_CARDINALITY_MAX"),
     );
     expect(profileErrors).toEqual([]);
   });
@@ -155,12 +155,12 @@ describe("profile starter kit", () => {
       }),
     );
     const { issues } = validateResource(resource, { profiles: [PATIENT_IDENTIFIER_STARTER] });
-    const mustSupport = issues.filter((i) => i.code === "MUST_SUPPORT_ABSENT");
+    const mustSupport = issues.filter((i) => i.code === "FHIR_MUST_SUPPORT_ABSENT");
     expect(mustSupport.length).toBeGreaterThan(0);
     for (const i of mustSupport) expect(i.severity).toBe(ISSUE_SEVERITIES.INFORMATION);
     expect(
       issues.some(
-        (i) => i.code === "CARDINALITY_MIN" && i.expression === "Patient.identifier.system",
+        (i) => i.code === "FHIR_CARDINALITY_MIN" && i.expression === "Patient.identifier.system",
       ),
     ).toBe(true);
   });
@@ -173,8 +173,8 @@ describe("profile starter kit", () => {
       }),
     );
     const { issues } = validateResource(resource, { profiles: [PATIENT_IDENTIFIER_STARTER] });
-    expect(issues.some((i) => i.code === "MUST_SUPPORT_ABSENT")).toBe(false);
-    expect(issues.some((i) => i.code === "CARDINALITY_MIN")).toBe(false);
+    expect(issues.some((i) => i.code === "FHIR_MUST_SUPPORT_ABSENT")).toBe(false);
+    expect(issues.some((i) => i.code === "FHIR_CARDINALITY_MIN")).toBe(false);
   });
 });
 
@@ -309,26 +309,26 @@ describe("veterinary Patient starter", () => {
         },
         { url: "http://example.org/fhir/StructureDefinition/synthetic", valueString: "syn" },
       ]),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "information", "Patient.extension[0]"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "information", "Patient.extension[0]"]]);
   });
 
   it("requires the animal extension", () => {
     expect(veterinaryIssues(undefined)).toEqual([
-      ["MUST_SUPPORT_ABSENT", "information", "Patient.extension:animal"],
-      ["CARDINALITY_MIN", "error", "Patient.extension:animal"],
+      ["FHIR_MUST_SUPPORT_ABSENT", "information", "Patient.extension:animal"],
+      ["FHIR_CARDINALITY_MIN", "error", "Patient.extension:animal"],
     ]);
   });
 
   it("requires species inside it", () => {
     expect(
       veterinaryIssues([{ url: ANIMAL, extension: [animalPart("breed", "syn-breed")] }]),
-    ).toContainEqual(["CARDINALITY_MIN", "error", "Patient.extension.extension:species"]);
+    ).toContainEqual(["FHIR_CARDINALITY_MIN", "error", "Patient.extension.extension:species"]);
   });
 
   it("allows the animal extension once, and breed once", () => {
     const once = { url: ANIMAL, extension: [animalPart("species", "syn-species")] };
     expect(veterinaryIssues([once, once])).toContainEqual([
-      "CARDINALITY_MAX",
+      "FHIR_CARDINALITY_MAX",
       "error",
       "Patient.extension:animal",
     ]);
@@ -343,6 +343,6 @@ describe("veterinary Patient starter", () => {
           ],
         },
       ]),
-    ).toContainEqual(["CARDINALITY_MAX", "error", "Patient.extension.extension:breed"]);
+    ).toContainEqual(["FHIR_CARDINALITY_MAX", "error", "Patient.extension.extension:breed"]);
   });
 });

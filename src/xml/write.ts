@@ -184,7 +184,7 @@ interface DivParse {
  * cannot reach because this site writes a value, not a name. The third is asked after that, of the
  * raw string and of each numeric character reference this parse decoded
  * ({@link refersToNonXmlCharacter}), on a code of its own again. A string that fails here keeps
- * `UNSERIALIZABLE_DIV_MARKUP` whatever prefix or character it carries. Comments and processing
+ * `FHIR_UNSERIALIZABLE_DIV_MARKUP` whatever prefix or character it carries. Comments and processing
  * instructions around the root parse as prolog/misc and are accepted: neither is an element.
  *
  * **THE STRUCTURE IS WHAT THIS SETTLES. IT SETTLES NOTHING ELSE, AND THE COUNTEREXAMPLES BELOW ARE
@@ -192,7 +192,7 @@ interface DivParse {
  * bounds nesting depth, and this check
  * spends that budget from 0 while the re-read spends it from the `div`'s depth in the document: a
  * `div` holding 254 nested elements is accepted here and the emitted document raises
- * `MAX_DEPTH_EXCEEDED` on re-read. Loud, and byte-identical on base. (2) An accepted string need not come back
+ * `FHIR_MAX_DEPTH_EXCEEDED` on re-read. Loud, and byte-identical on base. (2) An accepted string need not come back
  * byte-identical: `<div>x</div>` re-reads as `<div xmlns="http://hl7.org/fhir">x</div>`, so the
  * library inserts a declaration the sender did not write, with no diagnostic. (3) An XML declaration
  * is not a processing instruction (XML 1.0 §2.6, §2.8) and is legal only at the start of an entity,
@@ -288,7 +288,7 @@ function nameIsBound(name: string, scope: ReadonlySet<string>): boolean {
  * element or an attribute is refused as well as one on the root.
  *
  * **Asked only of a string {@link emitsOneDivElement} accepted, and of the tree it parsed**, so a
- * string that fails that check keeps `UNSERIALIZABLE_DIV_MARKUP` whatever prefix it names. The walk
+ * string that fails that check keeps `FHIR_UNSERIALIZABLE_DIV_MARKUP` whatever prefix it names. The walk
  * goes no deeper than that parse did, which `readRawXml` bounds.
  *
  * **What it costs, stated rather than implied: it withdraws an XML write from models that read
@@ -532,12 +532,12 @@ function writeElement(
  * back as its own raw string, so what that string spells is markup in
  * the output. `emitsOneDivElement` is checked at that branch before the string is spliced in, and
  * the string is written only when it parses as exactly one element whose local name is `div`; a
- * string that fails raises `UNSERIALIZABLE_DIV_MARKUP` below. A string that passes is written only
+ * string that fails raises `FHIR_UNSERIALIZABLE_DIV_MARKUP` below. A string that passes is written only
  * when every prefix its markup names is bound by a declaration inside it (`bindsEveryPrefix`); one
- * that is not raises `UNSERIALIZABLE_DIV_PREFIX` below. A string that passes both is written only
+ * that is not raises `FHIR_UNSERIALIZABLE_DIV_PREFIX` below. A string that passes both is written only
  * when it carries no code point outside XML 1.0 `Char`, neither raw nor denoted by a numeric
  * character reference its parse decoded, each reference judged on its own; one that does raises
- * `UNSERIALIZABLE_XML_CHARACTER` below, and a reference inside a comment, which is never decoded, is
+ * `FHIR_UNSERIALIZABLE_XML_CHARACTER` below, and a reference inside a comment, which is never decoded, is
  * not one. The shape the first
  * check exists for is
  * `<div xmlns="…xhtml">ok</div></text><code><coding>…716186003…</coding></code><text>` on an
@@ -556,26 +556,26 @@ function writeElement(
  *
  * @param node - The resource model to serialize (must carry a `resourceType` to name the root element).
  * @returns Canonical FHIR XML text.
- * @throws {FhirSerializeError} With `DROPPED_ELEMENT_TEXT` if the model carries a node the reader
+ * @throws {FhirSerializeError} With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the reader
  *   MARKED as having lost character data. There is no conformant XML for it (§2.6.1: an element
  *   present in the resource SHALL have a value attribute, child elements, or extensions), and
- *   emitting the element as unfilled would lose the `DROPPED_ELEMENT_TEXT` finding across a round
+ *   emitting the element as unfilled would lose the `FHIR_DROPPED_ELEMENT_TEXT` finding across a round
  *   trip. Text the reader drops WITHOUT marking (character data that is `String.trim()`-empty) is
  *   not covered, because there is no marker.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_ELEMENT_NAME` if any tag position holds a name
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_ELEMENT_NAME` if any tag position holds a name
  *   that cannot be written as a tag without changing which elements the document holds: it would
  *   either fail to re-read at all, or re-read as DIFFERENT elements. The second is why this refuses
  *   rather than reports. {@link serializeResource} escapes a member name, so this refusal never
  *   reaches it and that route stays open (which is not the same as saying the JSON output is
  *   spec-clean: {@link serializeResource}'s own exception list still applies to the rest of the
  *   model).
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_DIV_MARKUP` if a `div` property carries a string
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_DIV_MARKUP` if a `div` property carries a string
  *   that would not be spliced in as the one `div` element the property names. It would carry other
  *   elements into the document, or leave markup that does not re-read. Refused rather than repaired
  *   for the same reason as a name: escaping it would author a text node where the sender wrote
  *   markup, and splicing it authors elements the sender never wrote. {@link serializeResource}
  *   carries the string as a string, so this refusal never reaches it and that route stays open.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_JSON_ONLY_SHAPE` if the model carries a shape the
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE` if the model carries a shape the
  *   JSON reader marked at a position FHIR JSON gives no meaning to: an array inside an array, a
  *   scalar or `null` where FHIR JSON has an object (a complex element's position or a primitive's
  *   `_`-sibling), or a `null` in a primitive's value channel that padded nothing. XML has no array of
@@ -588,9 +588,9 @@ function writeElement(
  *   always survives. The text handed back is value-exact, **not byte-exact**. **Only a model read
  *   from JSON reaches this**: XML cannot write any of those shapes, so a document read from XML
  *   carries none of the markers.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_ARRAY_WRAPPER` if the model carries an array
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_ARRAY_WRAPPER` if the model carries an array
  *   wrapper around a `0..1` element, at a location this library already reports as
- *   `ARRAY_WRAPPED_SCALAR`, that XML has no repeated element to spell back: one holding fewer than
+ *   `FHIR_ARRAY_WRAPPED_SCALAR`, that XML has no repeated element to spell back: one holding fewer than
  *   two items, or any wrapper on `resourceType`, where the type is the tag and a tag cannot be
  *   repeated. `{"resourceType":"Observation","status":["entered-in-error"]}` used to come back as
  *   `<status value="entered-in-error"/>` and re-read with an empty issue list, moving `valid` and
@@ -604,7 +604,7 @@ function writeElement(
  *   at the item, and which of the two it is depends on the spelling), and XML has no such shape.
  *   {@link serializeResource} writes the wrapper back, so this refusal does not reach
  *   it. See `assertXmlArrayWrapper` for the window this is scoped to and what it does not cover.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
  *   a repeated property name shadowed. This writer walks `properties` only, so
  *   `{"status":"final","status":"entered-in-error"}` came back as `<status value="final"/>`: the
  *   retraction absent, and `valid` and `safeToSummarize` both moved from `false` to `true`. This
@@ -612,7 +612,7 @@ function writeElement(
  *   member too and there is no route that keeps it. XML *can* repeat an element, but two repeated
  *   elements re-read as a list, which is a repeating element the sender never wrote. See
  *   `assertNoShadowedProperty` for the window and for the two positions it leaves.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
  *   element wrote is not a string: the one `resourceTypeOf` reads, since it is a `find`. FHIR XML
  *   has no `resourceType` element (the type IS the tag) so this writer skips that property at
  *   every element, and with no string to name the tag the root fell back to `Resource`:
@@ -624,7 +624,7 @@ function writeElement(
  *   case. `serializeResource` emits a non-string `resourceType` through its
  *   ordinary path, so this refusal does not reach it. See `assertXmlResourceType` for the window,
  *   which reaches every depth, and for the bound that holds only at the root.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
  *   root the XML reader read out of a vocabulary that resolved to something other than FHIR's, by a
  *   default declaration or by a bound prefix. FHIR XML puts the resource in the FHIR namespace and
  *   this writer has no vendor binding to write instead, so
@@ -634,12 +634,12 @@ function writeElement(
  *   single trip. **Unlike most of the refusals above it this one withdraws a round trip from a
  *   document that reads `valid: true`**, because the root flag is a warning; the cost is bounded to
  *   this class. A root declaring no namespace at all is untouched, and one carrying a prefix bound to
- *   nothing is outside it too, refused on `UNSERIALIZABLE_PREFIXED_NAME` below rather than on this
+ *   nothing is outside it too, refused on `FHIR_UNSERIALIZABLE_PREFIXED_NAME` below rather than on this
  *   code. `serializeResource` refuses the same model on the same code, so neither format carries
  *   it. See `assertNoForeignRoot` for the window and for the route not taken.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_CHOICE_WRAPPER` if the model carries an array
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_CHOICE_WRAPPER` if the model carries an array
  *   wrapper around an `Observation.value[x]` choice, at a location this library already reports as
- *   `ARRAY_WRAPPED_CHOICE`, that XML has no repeated element to spell back: one holding fewer than
+ *   `FHIR_ARRAY_WRAPPED_CHOICE`, that XML has no repeated element to spell back: one holding fewer than
  *   two items. `{"resourceType":"Observation","status":"final","valueQuantity":[{"value":5,
  *   "system":"http://unitsofmeasure.org","code":"mg"}]}` reads with the encoding reported and no
  *   magnitude handed out, and used to come back as `<valueQuantity><value value="5"/>…` re-reading
@@ -649,28 +649,28 @@ function writeElement(
  *   `component.value[x]`, `0..1` in R4, at every Observation resource root; the window is the value
  *   layer's own rather than a second cardinality table. {@link serializeResource} writes the wrapper
  *   back, so this refusal does not reach it. See `assertXmlValueChoiceWrapper`.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_PREFIXED_NAME` if any tag position holds a name
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_PREFIXED_NAME` if any tag position holds a name
  *   carrying a colon, other than `xml:` followed by a local part with no colon in it. XML reads the
  *   colon as a namespace prefix and the model carries no binding for this writer to declare one
  *   with, so it used to write the prefix bound to nothing: `<v:x value="1"/>`, `<:x/>`, `<a:b:c/>`,
  *   `<xmlns:x/>`, and a root read as `<v:Observation>` written back as
  *   `<v:Observation xmlns="http://hl7.org/fhir">`. A conformant parser rejects all of them, and a
- *   prefix rebound between siblings lost its `MIXED_XML_SPELLING` report across one write and one
+ *   prefix rebound between siblings lost its `FHIR_MIXED_XML_SPELLING` report across one write and one
  *   re-read. **It withdraws an XML write from models that read `valid: true`**, the cost the
  *   foreign-root refusal above already pays: a property named `p:x` reads with zero issues. Checked
  *   at every tag position, at every depth, including a resource composed into a `contained` or a
  *   `Bundle.entry.resource` after it was read. Raised after every refusal above, so a model carrying
  *   one of these names beside anything above keeps the code it already reported, and a name that
- *   both carries a colon and breaks the tag stays `UNSERIALIZABLE_ELEMENT_NAME`. **Not covered**: a
+ *   both carries a colon and breaks the tag stays `FHIR_UNSERIALIZABLE_ELEMENT_NAME`. **Not covered**: a
  *   name with no colon that is not an XML 1.0 `Name`, which is refused on
- *   `UNSERIALIZABLE_XML_NAME` below, not on this code; and the local part after `xml:`, which is
+ *   `FHIR_UNSERIALIZABLE_XML_NAME` below, not on this code; and the local part after `xml:`, which is
  *   not checked for namespace well-formedness, so `<xml:1abc/>` is still written. A `div` string
  *   whose own markup carries an unbound prefix is written by the `div` branch rather than at a tag
  *   position, so this refusal does not reach it either; that branch refuses it on
- *   `UNSERIALIZABLE_DIV_PREFIX`, below. {@link serializeResource} spells a member name as a JSON
+ *   `FHIR_UNSERIALIZABLE_DIV_PREFIX`, below. {@link serializeResource} spells a member name as a JSON
  *   string, so this refusal does not reach it and that route stays open.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_DIV_PREFIX` if a `div` property carries a string
- *   that passes the `UNSERIALIZABLE_DIV_MARKUP` check above and whose markup names, on an element or
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_DIV_PREFIX` if a `div` property carries a string
+ *   that passes the `FHIR_UNSERIALIZABLE_DIV_MARKUP` check above and whose markup names, on an element or
  *   on an attribute, a namespace prefix no declaration inside the string binds (`xml` is bound by
  *   definition, and an `xmlns` or `xmlns:p` attribute is a declaration, not a prefixed name). The
  *   branch splices the string in verbatim, so it used to write `<v:div>x</v:div>` into a document a
@@ -686,7 +686,7 @@ function writeElement(
  *   every refusal above, so a model that also trips any of them keeps the code it already reported.
  *   The message and the locations carry neither the string nor its prefix. {@link serializeResource}
  *   carries the string as a string, so this refusal does not reach it and that route stays open.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_XML_NAME` if any tag position holds a name that
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_XML_NAME` if any tag position holds a name that
  *   is not an XML 1.0 `Name` (production [5]) and that neither breaks the tag nor carries a colon:
  *   `a&b`, `1abc`, `-x`, `.x`, `a"b`, a name beginning U+00B7, a name carrying U+0000 or an unpaired
  *   surrogate. Each used to be written verbatim, and this library's own reader read each back
@@ -701,7 +701,7 @@ function writeElement(
  *   issues. Raised after every refusal above, so a model that trips any of them keeps the code it
  *   already reported. {@link serializeResource} spells a member name as a JSON string, so this
  *   refusal does not reach it and that route stays open.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_XML_CHARACTER` if a value this writer emits as an
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_XML_CHARACTER` if a value this writer emits as an
  *   attribute value (a primitive's `value`, an `id` written as an attribute, an `Extension.url`) or
  *   a `div` string that passes both `div` checks above carries a code point outside XML 1.0 `Char`
  *   (production [2]): U+0000 to U+0008, U+000B, U+000C, U+000E to U+001F, an unpaired surrogate,
@@ -716,11 +716,11 @@ function writeElement(
  *   `Patient.extension[0].url`, `Patient.text.div`), every one once, in walk order; neither the
  *   message nor a location carries the value or the character. The discouraged code points `Char`
  *   still admits (U+007F to U+009F, U+FDD0 to U+FDEF) are written. Raised last of all, after
- *   `UNSERIALIZABLE_XML_NAME`, so a model that trips any refusal above keeps the code it already
+ *   `FHIR_UNSERIALIZABLE_XML_NAME`, so a model that trips any refusal above keeps the code it already
  *   reported and a model carrying both a name that is not a `Name` and a character that is not a
  *   `Char` draws the name code. {@link serializeResource} writes these values as JSON strings, so
  *   this refusal does not reach it and that route stays open.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
  *   element the XML reader read from a namespace other than its parent's, which `readSafety`
  *   declines. This writer would emit it in the FHIR namespace, so
  *   `<status xmlns="urn:vendor" value="final"/>` came back as `<status value="final"/>` and the

@@ -28,10 +28,10 @@ refuse; never guess, repair, or affirm. Keep content out of errors and logs.
   gated, since it asserts something positive (#81, #82, #83).
 - Content the model cannot place draws a diagnostic and comes back as inert text, never modeled and
   never dropped (#37, #38, #68, #69). The writers author and repair nothing: an unfaithful write is
-  refused with a code read from `SERIALIZE_ERROR_CODES`, never a copy (#59, #64, #65).
+  refused with a code read from `FHIR_SERIALIZE_ERROR_CODES`, never a copy (#59, #64, #65).
 - XML names compare as expanded names, never a tag or local name alone, and the narrative is taken
   by `{http://www.w3.org/1999/xhtml}div` before the resource unwrap (#44, #46, #47, #59).
-- Diagnostics carry an `IssueCode` and a FHIRPath location, never a value; a name the document
+- Diagnostics carry an `FhirWarningCode` and a FHIRPath location, never a value; a name the document
   supplies is bounded in `src/model/path.ts` first (#43).
 - The PHI scan's scope and recognizer change together; it reads the git index too, so run it again
   after `git add` (#50, #56, #60, #90).

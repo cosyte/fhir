@@ -23,7 +23,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   complex,
   list,
   parseResource,
@@ -52,27 +52,27 @@ import {
   type Recipe,
 } from "./_xml-wellformed-models.js";
 
-const XML_NAME = "UNSERIALIZABLE_XML_NAME";
-const XML_CHARACTER = "UNSERIALIZABLE_XML_CHARACTER";
+const XML_NAME = "FHIR_UNSERIALIZABLE_XML_NAME";
+const XML_CHARACTER = "FHIR_UNSERIALIZABLE_XML_CHARACTER";
 /** Added after the record, for an element read from another namespace; no graded model reaches it. */
-const FOREIGN_NAMESPACE = "UNSERIALIZABLE_FOREIGN_NAMESPACE";
+const FOREIGN_NAMESPACE = "FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE";
 
 /** The pin the record was captured at. */
 const BASE_PIN = "18567b969c5fc34bd70dc8b7a5321027ea52dc87";
 
-/** Every code `SERIALIZE_ERROR_CODES` lists at the pin, spelled out rather than read off head. */
+/** Every code `FHIR_SERIALIZE_ERROR_CODES` lists at the pin, spelled out rather than read off head. */
 const CODES_AT_PIN = [
-  "DROPPED_ELEMENT_TEXT",
-  "UNSERIALIZABLE_ELEMENT_NAME",
-  "UNSERIALIZABLE_DIV_MARKUP",
-  "UNSERIALIZABLE_JSON_ONLY_SHAPE",
-  "UNSERIALIZABLE_ARRAY_WRAPPER",
-  "UNSERIALIZABLE_CHOICE_WRAPPER",
-  "UNSERIALIZABLE_SHADOWED_PROPERTY",
-  "UNSERIALIZABLE_RESOURCE_TYPE",
-  "UNSERIALIZABLE_FOREIGN_ROOT",
-  "UNSERIALIZABLE_PREFIXED_NAME",
-  "UNSERIALIZABLE_DIV_PREFIX",
+  "FHIR_DROPPED_ELEMENT_TEXT",
+  "FHIR_UNSERIALIZABLE_ELEMENT_NAME",
+  "FHIR_UNSERIALIZABLE_DIV_MARKUP",
+  "FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE",
+  "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
+  "FHIR_UNSERIALIZABLE_CHOICE_WRAPPER",
+  "FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY",
+  "FHIR_UNSERIALIZABLE_RESOURCE_TYPE",
+  "FHIR_UNSERIALIZABLE_FOREIGN_ROOT",
+  "FHIR_UNSERIALIZABLE_PREFIXED_NAME",
+  "FHIR_UNSERIALIZABLE_DIV_PREFIX",
 ] as const;
 
 const HEAD: ModelCodec<FhirNode, FhirComplex> = {
@@ -176,7 +176,7 @@ describe("the record the base half is read from", () => {
 });
 
 describe("a model the base refused", () => {
-  it("AC-6: the graded set reaches every code SERIALIZE_ERROR_CODES lists at the pin", () => {
+  it("AC-6: the graded set reaches every code FHIR_SERIALIZE_ERROR_CODES lists at the pin", () => {
     const reached = new Set(
       PIN_REFUSED_MODELS.map((model) => {
         const base = entryOf("pinRefused", model.label).xml;
@@ -186,7 +186,7 @@ describe("a model the base refused", () => {
     expect([...reached].sort()).toEqual([...CODES_AT_PIN].sort());
     // And the pin's list is complete: head publishes exactly those plus the two new codes, and the
     // foreign-namespace code added after the record.
-    expect(Object.values(SERIALIZE_ERROR_CODES).sort()).toEqual(
+    expect(Object.values(FHIR_SERIALIZE_ERROR_CODES).sort()).toEqual(
       [...CODES_AT_PIN, XML_NAME, XML_CHARACTER, FOREIGN_NAMESPACE].sort(),
     );
   });

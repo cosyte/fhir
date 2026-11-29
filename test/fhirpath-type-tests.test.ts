@@ -255,7 +255,7 @@ describe("AC-11: a FHIR-type test the instance does not establish is refused, ne
     expect(refused("'x'.is(String)", quantityObs)).toBe(true);
   });
 
-  it("reports the refusal as INVARIANT_UNCHECKED at the profile layer", () => {
+  it("reports the refusal as FHIR_INVARIANT_UNCHECKED at the profile layer", () => {
     const profile = req(
       loadStructureDefinition(
         parse({
@@ -285,7 +285,7 @@ describe("AC-11: a FHIR-type test the instance does not establish is refused, ne
       (i) => i.constraint === "tt-1",
     );
     expect(found.map((i) => [i.code, i.severity])).toEqual([
-      ["INVARIANT_UNCHECKED", "information"],
+      ["FHIR_INVARIANT_UNCHECKED", "information"],
     ]);
   });
 });
@@ -356,7 +356,7 @@ describe("AC-17: a refused type test or matches(), and the US Core report, carry
     const invariant = validateResource(carrier, { profiles: [profile] }).issues.filter(
       (i) => i.constraint?.startsWith("sn-") === true,
     );
-    expect(invariant.map((i) => i.code)).toEqual(declining.map(() => "INVARIANT_UNCHECKED"));
+    expect(invariant.map((i) => i.code)).toEqual(declining.map(() => "FHIR_INVARIANT_UNCHECKED"));
     expect(JSON.stringify(invariant)).not.toContain("8d41c");
   });
 

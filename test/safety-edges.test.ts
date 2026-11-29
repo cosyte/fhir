@@ -178,7 +178,7 @@ describe("dose and value reads over entries that are not objects", () => {
         '"valueQuantity":[{"value":1}],"valueQuantity":[{"value":2}]}',
     );
     const wrapped = validateResource(resource).issues.filter(
-      (i) => i.code === "ARRAY_WRAPPED_CHOICE",
+      (i) => i.code === "FHIR_ARRAY_WRAPPED_CHOICE",
     );
     expect(wrapped.map((i) => i.expression)).toEqual(["Observation.valueQuantity"]);
   });
@@ -198,7 +198,7 @@ describe("dose and value reads over entries that are not objects", () => {
     });
     expect(
       validateResource(observation)
-        .issues.filter((i) => i.code === "VITAL_SIGN_UNIT_NONCONFORMANT")
+        .issues.filter((i) => i.code === "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT")
         .map((i) => i.expression),
     ).toEqual(["Observation.valueQuantity"]);
     expect(getProperty(observation, "category")).toBeUndefined();

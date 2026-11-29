@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-import { FATAL_CODES, FhirCodecError, ISSUE_CODES, type FhirIssue } from "./issues.js";
+import { FHIR_FATAL_CODES, FhirCodecError, FHIR_WARNING_CODES, type FhirIssue } from "./issues.js";
 
 /**
  * The bounds a read may tighten. Each is at most, and by default, the reader's own bound: a limit
@@ -20,7 +20,7 @@ import { FATAL_CODES, FhirCodecError, ISSUE_CODES, type FhirIssue } from "./issu
  */
 export interface ParseLimits {
   /**
-   * The deepest nesting the reader descends before refusing with `MAX_DEPTH_EXCEEDED`: a whole
+   * The deepest nesting the reader descends before refusing with `FHIR_MAX_DEPTH_EXCEEDED`: a whole
    * number from 1 to {@link DEFAULT_MAX_DEPTH}, which is also the default.
    */
   readonly maxDepth?: number;
@@ -36,14 +36,14 @@ export interface ParseLimits {
  * try {
  *   parseResource('{"resourceType":"Patient","_active":"x"}', { strict: true });
  * } catch (err) {
- *   if (err instanceof FhirCodecError) console.log(err.code); // UNKNOWN_PROPERTY
+ *   if (err instanceof FhirCodecError) console.log(err.code); // FHIR_UNKNOWN_PROPERTY
  * }
  * ```
  */
 export interface ParseOptions {
   /**
    * Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
-   * and location, instead of returning the warning. `DECIMAL_PRECISION_AT_RISK` is the one
+   * and location, instead of returning the warning. `FHIR_DECIMAL_PRECISION_AT_RISK` is the one
    * exception: it says a spec-clean number was kept exactly, so it is still returned. Off by
    * default.
    */
@@ -68,7 +68,7 @@ export const DEFAULT_MAX_DEPTH = 256;
  * The depth bound a read uses: the caller's `maxDepth` when it is a whole number from 1 to
  * {@link DEFAULT_MAX_DEPTH}, the default when it is absent, and a refusal otherwise.
  *
- * @throws {FhirCodecError} `INVALID_OPTIONS` when `maxDepth` is not a whole number from 1 to
+ * @throws {FhirCodecError} `FHIR_INVALID_OPTIONS` when `maxDepth` is not a whole number from 1 to
  *   {@link DEFAULT_MAX_DEPTH}.
  * @internal
  */
@@ -77,7 +77,7 @@ export function resolveMaxDepth(options: ParseOptions): number {
   if (maxDepth === undefined) return DEFAULT_MAX_DEPTH;
   if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > DEFAULT_MAX_DEPTH) {
     throw new FhirCodecError(
-      FATAL_CODES.INVALID_OPTIONS,
+      FHIR_FATAL_CODES.FHIR_INVALID_OPTIONS,
       `limits.maxDepth must be a whole number from 1 to ${String(DEFAULT_MAX_DEPTH)}; a limit only tightens.`,
     );
   }
@@ -93,7 +93,9 @@ export function resolveMaxDepth(options: ParseOptions): number {
  */
 export function enforceStrict(options: ParseOptions, issues: readonly FhirIssue[]): void {
   if (options.strict !== true) return;
-  const first = issues.find((issue) => issue.code !== ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
+  const first = issues.find(
+    (issue) => issue.code !== FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
+  );
   if (first === undefined) return;
   throw new FhirCodecError(
     first.code,

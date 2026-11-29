@@ -114,7 +114,7 @@ describe("readPatientAnimal", () => {
     expect(textOf(animal?.breed)).toBe("text-syn-b");
     expect(animal?.issues).toEqual([
       {
-        code: "CARDINALITY_MIN",
+        code: "FHIR_CARDINALITY_MIN",
         severity: "error",
         type: "required",
         expression: "Patient.extension[1].extension:species",
@@ -126,7 +126,7 @@ describe("readPatientAnimal", () => {
     const animal = readPatientAnimal(patient({ url: ANIMAL_URL }));
     expect(animal).toBeDefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Patient.extension[0].extension:species"],
+      ["FHIR_CARDINALITY_MIN", "Patient.extension[0].extension:species"],
     ]);
   });
 
@@ -136,7 +136,7 @@ describe("readPatientAnimal", () => {
     expect(animal?.breed).toBeUndefined();
     expect(animal?.genderStatus).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MAX", "Patient.extension[2]"],
+      ["FHIR_CARDINALITY_MAX", "Patient.extension[2]"],
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("readPatientAnimal", () => {
     expect(animal?.species).toBeUndefined();
     expect(textOf(animal?.breed)).toBe("text-syn-b");
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MAX", "Patient.extension[0].extension[2]"],
+      ["FHIR_CARDINALITY_MAX", "Patient.extension[0].extension[2]"],
     ]);
   });
 
@@ -162,7 +162,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.genderStatus).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Patient.extension[0].extension[1].value[x]"],
+      ["FHIR_CARDINALITY_MIN", "Patient.extension[0].extension[1].value[x]"],
     ]);
   });
 
@@ -177,7 +177,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["TYPE_MISMATCH", "Patient.extension[0].extension[0].value[x]"],
+      ["FHIR_TYPE_MISMATCH", "Patient.extension[0].extension[0].value[x]"],
     ]);
   });
 
@@ -189,7 +189,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["TYPE_MISMATCH", "Patient.extension[0].extension[0].valueCodeableConcept"],
+      ["FHIR_TYPE_MISMATCH", "Patient.extension[0].extension[0].valueCodeableConcept"],
     ]);
   });
 
@@ -204,7 +204,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CHOICE_AMBIGUOUS", "Patient.extension[0].extension[0].value[x]"],
+      ["FHIR_CHOICE_AMBIGUOUS", "Patient.extension[0].extension[0].value[x]"],
     ]);
   });
 
@@ -213,7 +213,7 @@ describe("readPatientAnimal", () => {
     const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].valueCodeableConcept"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].valueCodeableConcept"],
     ]);
   });
 
@@ -223,7 +223,7 @@ describe("readPatientAnimal", () => {
     expect(animal?.species).toBeUndefined();
     expect(animal?.breed).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].url"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].url"],
     ]);
   });
 
@@ -239,7 +239,7 @@ describe("readPatientAnimal", () => {
     const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].url"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].url"],
     ]);
   });
 
@@ -248,7 +248,7 @@ describe("readPatientAnimal", () => {
     const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].extension"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].extension"],
     ]);
   });
 
@@ -257,7 +257,7 @@ describe("readPatientAnimal", () => {
     const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension"],
     ]);
   });
 
@@ -379,7 +379,7 @@ describe("readPatientAnimal properties", () => {
           a.species === undefined
             ? [
                 {
-                  code: "CARDINALITY_MIN",
+                  code: "FHIR_CARDINALITY_MIN",
                   severity: "error",
                   type: "required",
                   expression: `Patient.extension[${String(a.before)}].extension:species`,

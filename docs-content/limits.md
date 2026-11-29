@@ -15,10 +15,10 @@ The gaps, in the order the README lists them under "Not covered yet":
 
 - [typed per-resource models](#no-typed-per-resource-models);
 - `profile` slicing discriminators, `type` discriminators the document holds no answer to, and the
-  R5 `position` discriminator, reported `PROFILE_SLICE_UNCHECKED`, FHIRPath outside the subset
-  we evaluate, reported `INVARIANT_UNCHECKED`, and a profile's type profiles, constraining target
+  R5 `position` discriminator, reported `FHIR_PROFILE_SLICE_UNCHECKED`, FHIRPath outside the subset
+  we evaluate, reported `FHIR_INVARIANT_UNCHECKED`, and a profile's type profiles, constraining target
   profiles, non-numeric value ranges, bindings beyond the structure layer's and what the model does
-  not read, reported `PROFILE_CONSTRAINT_UNCHECKED`
+  not read, reported `FHIR_PROFILE_CONSTRAINT_UNCHECKED`
   ([verdicts that say "not checked"](#verdicts-that-say-not-checked-rather-than-passing));
 - bundled [terminology](#no-terminology-content-is-bundled) or [US Core](#no-profile-content-is-bundled)
   content;
@@ -70,7 +70,7 @@ numbers.
 Each of these is a finding the validator emits rather than silently letting something through. If
 you treat any non-error finding as a pass, you will misread them. `valid` stays `true` beside them,
 since none is an error, so a result that is `valid` and carries any of them, or
-`PROFILE_VERSION_MISMATCH`, `RESOURCE_NOT_MODELED` or `CODE_SYSTEM_UNKNOWN`, does not mean the
+`FHIR_PROFILE_VERSION_MISMATCH`, `FHIR_RESOURCE_NOT_MODELED` or `FHIR_CODE_SYSTEM_UNKNOWN`, does not mean the
 resource was fully checked. Membership of a code in a value set is checked only through a
 `terminology` service you pass, and without one nothing is reported for it.
 
@@ -80,7 +80,7 @@ such as Quantity and Period. A Quantity with a unit `code` and no `system` (`qty
 such as `Observation.referenceRange.low`, where no profile names `SimpleQuantity` (`sqty-1`) each
 pass with `valid: true` and nothing said.
 
-- `INVARIANT_UNCHECKED`: a constraint whose FHIRPath expression is outside the bounded expression
+- `FHIR_INVARIANT_UNCHECKED`: a constraint whose FHIRPath expression is outside the bounded expression
   subset this library evaluates, whether a profile supplied it or R4 declares it on the resource
   type. It is reported as informational, and it means the invariant was **not** evaluated, not that
   it held. With no profile, the one base constraint reported this way is `dom-3` on a resource that
@@ -89,7 +89,7 @@ pass with `valid: true` and nothing said.
   terms and nothing is reported, also when a supplied profile carries R4's `dom-3` as written. A
   profile's constraint under that key written any other way is its own expression, and is reported
   unchecked like any other the subset cannot evaluate.
-- `PROFILE_SLICE_UNCHECKED`: a slicing whose membership this library could not decide. Again, it
+- `FHIR_PROFILE_SLICE_UNCHECKED`: a slicing whose membership this library could not decide. Again, it
   means the slice membership was not decided, not that it matched. A slice's own constraints apply
   only to the occurrences assigned to it, so under an undecided slicing they are not checked either.
   The finding's `sliceReason` says which part could not be decided:
@@ -110,7 +110,7 @@ pass with `valid: true` and nothing said.
     set or, when the resource is a Bundle, its entries; a reference to a server is never fetched. A
     reference to a contained id, or a Bundle `fullUrl`, that more than one resource carries names
     none of them, never the first, so it reads here too, and the repeat itself is reported:
-    `CONTAINED_ID_DUPLICATE`, or `FULLURL_DUPLICATE` where R4's `bdl-7` forbids it;
+    `FHIR_CONTAINED_ID_DUPLICATE`, or `FHIR_FULLURL_DUPLICATE` where R4's `bdl-7` forbids it;
   - `profile-unavailable`: after `resolve()`, a slice's `targetProfile` that is neither a base R4
     type, nor in the `profiles` you supplied, nor returned by your `resolveBase`, or whose supplied
     versions constrain different types, so the type it asks for is unknown.
@@ -128,11 +128,11 @@ pass with `valid: true` and nothing said.
   `https://other.example.org/fhir/Patient/1`, reaches the Bundle's `Patient/1` entry even when that
   entry has a different base, and a `type` discriminator reads that entry's type.
 
-- `PROFILE_SLICE_NO_SLICING`: a profile naming a slice (`Observation.component:coded`) under an
+- `FHIR_PROFILE_SLICE_NO_SLICING`: a profile naming a slice (`Observation.component:coded`) under an
   element that declares no `slicing`, or that is missing from the snapshot. Nothing in the profile
   says which occurrences belong to the slice, so none is assigned to it, and the slice's own
   constraints are not checked. It is reported at information, once per present parent.
-- `PROFILE_CONSTRAINT_UNCHECKED`: a constraint a supplied profile places on an element that is
+- `FHIR_PROFILE_CONSTRAINT_UNCHECKED`: a constraint a supplied profile places on an element that is
   present, of a kind this library does not check. It is reported at information, at the element or
   the occurrence, and the finding's `uncheckedConstraint` says which kind (it reaches an
   `OperationOutcome` as `issue.details.text`):
@@ -144,13 +144,13 @@ pass with `valid: true` and nothing said.
     the type a constraining profile names, since conformance to that profile is not checked, or that
     names a profile neither supplied nor returned by `resolveBase`; and any `targetProfile` on a
     `canonical`. A target of a type no `targetProfile` names is an error,
-    `PROFILE_REFERENCE_TARGET_MISMATCH`;
+    `FHIR_PROFILE_REFERENCE_TARGET_MISMATCH`;
   - `max-length`: a `maxLength` on a value that is not a string. On a string it is checked, counted
     in UTF-16 code units as the reference validator counts it, and a longer one is
-    `PROFILE_MAX_LENGTH`;
+    `FHIR_PROFILE_MAX_LENGTH`;
   - `value-range`: a `minValue[x]` or `maxValue[x]` that is not an integer or decimal type (a date, a
     time, a `Quantity`), or whose type is not the occurrence's. A number is compared exactly, and one
-    outside the range is `PROFILE_MIN_VALUE` or `PROFILE_MAX_VALUE`;
+    outside the range is `FHIR_PROFILE_MIN_VALUE` or `FHIR_PROFILE_MAX_VALUE`;
   - `binding`: a `required` or `extensible` binding, unless it binds the very R4 value set whose
     codes the structure layer enumerates for that element of the resource, such as
     `Observation.status`. A `preferred` or `example` binding asks nothing and is not reported;
@@ -163,7 +163,7 @@ pass with `valid: true` and nothing said.
     `type.aggregation`, or an extension it does not know.
 
   A `choice[x]` occurrence of a type the profile does not list is an error,
-  `PROFILE_TYPE_MISMATCH`. A list of type profiles, or of target profiles, is met by meeting any one
+  `FHIR_PROFILE_TYPE_MISMATCH`. A list of type profiles, or of target profiles, is met by meeting any one
   of them, so `sqty-1` is an error only where `SimpleQuantity` is the only profile listed; beside
   another, a quantity with a `comparator` is reported `type-profile`. A base `Resource` target
   profile allows any target, and `DomainResource` any target but a `Binary`, `Bundle` or
@@ -195,19 +195,19 @@ if it were R4:
   `Encounter`, `Procedure` and `DocumentReference`) is validated against R4's definition of that
   type, so an element R4B changed is judged by R4's rule;
 - a resource of any other type, including one R4B added, gets the information finding
-  `RESOURCE_NOT_MODELED`: only the elements every resource has are checked, and none of the type's
+  `FHIR_RESOURCE_NOT_MODELED`: only the elements every resource has are checked, and none of the type's
   own;
 - `validateResource` reports an unmodeled type only at the top level, so a document can be valid
   and still decline in `readSafety` for a type it does not model in `contained` or a Bundle entry;
 - inside a resource of a type the safety readout assesses, every element at every depth is checked
   against the union of what R4 and R4B define there, so an element either release defines is read
-  as written, and one neither defines is listed on `notAssessed` and reported as `UNKNOWN_ELEMENT`
+  as written, and one neither defines is listed on `notAssessed` and reported as `FHIR_UNKNOWN_ELEMENT`
   ([an element the format does not define](./check-safety-before-summarizing.md#an-element-the-format-does-not-define));
 - an XML element in a namespace other than its parent's is declined and reported the same way, and
   the reader still models it under its local name. Neither writer can spell the namespace, so both
-  refuse the model (`UNSERIALIZABLE_FOREIGN_NAMESPACE`) rather than write the element as FHIR. A
+  refuse the model (`FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE`) rather than write the element as FHIR. A
   document whose root is in a namespace other than FHIR's is listed on `notAssessed` by its root's
-  location and refused by both writers (`UNSERIALIZABLE_FOREIGN_ROOT`); a root in no namespace at
+  location and refused by both writers (`FHIR_UNSERIALIZABLE_FOREIGN_ROOT`); a root in no namespace at
   all is read as FHIR. So a write and a re-read, in either format, cannot turn a declined element
   into one that reads safe.
 
@@ -230,7 +230,7 @@ const resource = parseResource(
 
 const result = validateResource(resource);
 result.valid; // => true
-result.issues.map((issue) => issue.code); // => ["RESOURCE_NOT_MODELED"]
+result.issues.map((issue) => issue.code); // => ["FHIR_RESOURCE_NOT_MODELED"]
 readSafety(resource).status; // => "not-a-status"
 readSafety(resource).notAssessed; // => ["NutritionProduct"]
 readSafety(resource).safeToSummarize; // => false
@@ -244,7 +244,7 @@ import { parseResource, validateResource } from "@cosyte/fhir";
 const resource = parseResource(
   '{"resourceType":"Observation","id":"syn-0002","status":"not-a-status","code":{"text":"Synthetic reading"}}',
 );
-validateResource(resource).issues.map((issue) => issue.code); // => ["CODE_INVALID"]
+validateResource(resource).issues.map((issue) => issue.code); // => ["FHIR_CODE_INVALID"]
 ```
 
 To hold R4B content to its own rules, pass the R4B definitions you need as profiles: see
@@ -303,7 +303,7 @@ const resource = parseResource(
     },
   }),
 );
-validateResource(resource).issues.map((issue) => `${issue.code} ${issue.expression}`); // => ["NARRATIVE_ACTIVE_CONTENT Patient.text.div"]
+validateResource(resource).issues.map((issue) => `${issue.code} ${issue.expression}`); // => ["FHIR_NARRATIVE_ACTIVE_CONTENT Patient.text.div"]
 ```
 
 What it does not check:
@@ -316,7 +316,7 @@ What it does not check:
 - the content of a `style` attribute, and duplicate `id` values, so a `url(...)` inside a `style`
   value, `javascript:` included, is not reported;
 - an HTML named entity such as `&nbsp;` is not read at all: XHTML in FHIR has only the five XML
-  entities, so such a narrative is reported `NARRATIVE_UNREADABLE`, as the HL7 reference validator
+  entities, so such a narrative is reported `FHIR_NARRATIVE_UNREADABLE`, as the HL7 reference validator
   reports it.
 
 A narrative with no finding has passed the rules R4 states, which is not the same as being safe to

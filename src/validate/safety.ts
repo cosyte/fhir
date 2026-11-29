@@ -9,17 +9,17 @@
  *    consumer that does not understand a `modifierExtension` MUST reject the element, it must not
  *    process it as if the modifier were absent. This library understands *no* modifier extensions yet
  *    ({@link ../safety/codes.js} `KNOWN_MODIFIER_EXTENSION_URLS` is empty), so **any** `modifierExtension`
- *    anywhere in the resource is an `error` (`UNHANDLED_MODIFIER_EXTENSION`). This check is universal,
+ *    anywhere in the resource is an `error` (`FHIR_UNHANDLED_MODIFIER_EXTENSION`). This check is universal,
  *    every resource type, not only the safety types.
  * 2. **A repeated property name → fail closed.** FHIR JSON requires unique property names
  *    (json.html §2.6.2: "Property names SHALL be unique") and expresses a repeating element as an array, so
  *    a name written twice violates a `SHALL` and leaves the element holding two values that RFC 8259
- *    §4 gives no rule for ranking. That is an `error` (`DUPLICATE_PROPERTY`), universal like the
+ *    §4 gives no rule for ranking. That is an `error` (`FHIR_DUPLICATE_PROPERTY`), universal like the
  *    modifier check: a `status` written twice must never validate clean.
  * 2b. **A `0..1` safety element wrapped in an array → fail closed.** FHIR JSON writes a single-valued
  *    element as a name/value pair and reserves the array for a repeating element (json.html §2.6.2.2), so
  *    `{"status":["entered-in-error"]}` is a non-conformant encoding in which a single-value read finds
- *    no code at all. Same `error` posture (`ARRAY_WRAPPED_SCALAR`), and it matters because
+ *    no code at all. Same `error` posture (`FHIR_ARRAY_WRAPPED_SCALAR`), and it matters because
  *    array-wrapping every element is ordinary generic XML-to-JSON converter output, the usual route a
  *    C-CDA or v2 feed takes to a FHIR surface.
  * 2c. **An array inside an array => fail closed.** FHIR JSON uses an array for a repeating element and
@@ -29,18 +29,18 @@
  *    codec cannot model the inner array, so unlike 2 and 2b the *structure* is gone and the model is
  *    indistinguishable from an element the sender legitimately left out. The array's JSON text is
  *    kept and readable ({@link ../model/node.js} `nestedArrayContent`), which is what still separates
- *    it from 2d. `NESTED_ARRAY`, `error`, at every position the model
+ *    it from 2d. `FHIR_NESTED_ARRAY`, `error`, at every position the model
  *    has a node for and at every depth. Its one stated gap is a `_`-sibling the reader discards
  *    whole, which leaves no node to report against; see {@link ../safety/status.js} `nestedArrays`.
  * 2d. **Character data on a FHIR element => fail closed.** FHIR XML carries a primitive's value in
  *    the `value` attribute (xml.html §2.6.1), so text written as an element's content has no slot on
  *    the model and the reader drops it. `<status>entered-in-error</status>` therefore yields a
  *    `status` with no value, indistinguishable from one the sender left out: 2c's harm reached
- *    through the other wire format. `DROPPED_ELEMENT_TEXT`, `error`, unconditional at every position
+ *    through the other wire format. `FHIR_DROPPED_ELEMENT_TEXT`, `error`, unconditional at every position
  *    the model has a node for, and it cannot fire on a document read from JSON.
  * 2e. **A declared absence beside a value => fail closed.** An element carrying the R4
  *    DataAbsentReason EXTENSION and a value of its own says both that it holds that value and that
- *    it holds none. `ABSENCE_MARKER_CONFLICT`, `error`, universal, and it cannot fire on a
+ *    it holds none. `FHIR_ABSENCE_MARKER_CONFLICT`, `error`, universal, and it cannot fire on a
  *    conformant document: an element the sender has data for is written with the data and no
  *    marker. Nothing is ranked and nothing is dropped, the value and the declaration both survive
  *    on the model; the finding is what stops a consumer preferring whichever its own read reached.
@@ -48,15 +48,15 @@
  *    `value[x]`: the element is not the extension, and the two never report about one another.
  * 2f. **A declared absence with no readable reason => fail closed.** The same extension carrying no
  *    `valueCode`, an unreadable one, one written twice, or a code outside the closed fifteen-concept
- *    value set its `value[x]` binds to at **required** strength. `ABSENCE_MARKER_UNREADABLE`,
+ *    value set its `value[x]` binds to at **required** strength. `FHIR_ABSENCE_MARKER_UNREADABLE`,
  *    `error`, universal and schema-free (the binding is the extension's own, not a resource
  *    schema's). The reason is never folded into `unknown` and the element is never read as
  *    populated, which would author a reason nobody spelled or erase a declaration somebody did.
  * 3. **Retraction surfaced.** A resource marked `entered-in-error` is retracted, not data
- *    (`RETRACTED_RESOURCE`, `information`), surfaced so a consumer cannot silently treat it as active.
+ *    (`FHIR_RETRACTED_RESOURCE`, `information`), surfaced so a consumer cannot silently treat it as active.
  * 4. **The named invariants**, `ait-1`/`ait-2` (AllergyIntolerance), `con-3`/`con-4`/`con-5`
  *    (Condition), `obs-6`/`obs-7` (Observation), hand-evaluated against the model from their exact
- *    R4 FHIRPath (`INVARIANT_VIOLATED`, with the constraint key on the issue). Each expression and
+ *    R4 FHIRPath (`FHIR_INVARIANT_VIOLATED`, with the constraint key on the issue). Each expression and
  *    severity is transcribed verbatim from the R4 StructureDefinition; see the per-check notes.
  *    (A general FHIRPath engine is {@link ../fhirpath/index.js}; this layer hand-codes only this
  *    safety-critical set.)
@@ -120,7 +120,7 @@ const RETRACTION_REPORTED_TYPES: ReadonlySet<string> = new Set([
  * ```ts
  * import { collectSafetyIssues, parseResource } from "@cosyte/fhir";
  * const resource = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
- * collectSafetyIssues(resource, "Observation"); // → one RETRACTED_RESOURCE issue
+ * collectSafetyIssues(resource, "Observation"); // → one FHIR_RETRACTED_RESOURCE issue
  * ```
  */
 export function collectSafetyIssues(resource: FhirComplex, rt: string): ValidationIssue[] {
@@ -131,14 +131,16 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
 
   // 1. Fail closed on any modifierExtension we do not understand, every resource type.
   for (const location of unhandledModifierExtensions(resource, root)) {
-    issues.push(validationIssue("UNHANDLED_MODIFIER_EXTENSION", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(
+      validationIssue("FHIR_UNHANDLED_MODIFIER_EXTENSION", ISSUE_SEVERITIES.ERROR, location),
+    );
   }
 
   // 2. A repeated property name violates FHIR's unique-name SHALL and leaves the element ambiguous.
   // Universal, like the modifier check: it is what stops the validator returning `valid` for a
   // document whose safety-bearing element carries two values.
   for (const location of shadowedProperties(resource, root)) {
-    issues.push(validationIssue("DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(validationIssue("FHIR_DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, location));
   }
 
   // 2b. A `0..1` safety element wrapped in an array is the same fault by a different route: FHIR JSON
@@ -146,7 +148,7 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
   // read finds nothing in it. Universal like the two above, and for the same reason: it is what stops
   // the validator returning `valid` for a document whose retraction is sitting inside a wrapper.
   for (const location of arrayWrappedScalars(resource, root)) {
-    issues.push(validationIssue("ARRAY_WRAPPED_SCALAR", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(validationIssue("FHIR_ARRAY_WRAPPED_SCALAR", ISSUE_SEVERITIES.ERROR, location));
   }
 
   // 2c. An array inside an array is the same posture again, and one of the two where the reader
@@ -155,7 +157,7 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
   // document. It is what stops the validator returning `valid` for a document whose negation,
   // retraction, or entire Bundle entry the codec was unable to read.
   for (const location of nestedArrays(resource, root)) {
-    issues.push(validationIssue("NESTED_ARRAY", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(validationIssue("FHIR_NESTED_ARRAY", ISSUE_SEVERITIES.ERROR, location));
   }
 
   // 2d. The same posture once more, reached through the XML wire instead of the JSON one. FHIR XML
@@ -165,7 +167,7 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
   // cardinality rule and cannot false-error on a conformant document. It is what stops the validator
   // returning `valid` for `<status>entered-in-error</status>`.
   for (const location of droppedText(resource, root)) {
-    issues.push(validationIssue("DROPPED_ELEMENT_TEXT", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(validationIssue("FHIR_DROPPED_ELEMENT_TEXT", ISSUE_SEVERITIES.ERROR, location));
   }
 
   // 2e. A declared absence beside a value on one element. The document asserts two contradictory
@@ -176,7 +178,7 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
   // It is NOT the `obs-6` invariant: that one is about the `dataAbsentReason` ELEMENT beside a
   // `value[x]`, an entirely different pair of positions, and the two never report about each other.
   for (const location of conflictingAbsenceMarkers(resource, root)) {
-    issues.push(validationIssue("ABSENCE_MARKER_CONFLICT", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(validationIssue("FHIR_ABSENCE_MARKER_CONFLICT", ISSUE_SEVERITIES.ERROR, location));
   }
 
   // 2f. A declared absence whose reason is outside the closed value set the extension's `value[x]`
@@ -186,7 +188,9 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
   // schema-free: the binding is fixed by the extension's own definition, not by a resource schema a
   // caller may or may not have supplied.
   for (const location of unreadableAbsenceMarkers(resource, root)) {
-    issues.push(validationIssue("ABSENCE_MARKER_UNREADABLE", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(
+      validationIssue("FHIR_ABSENCE_MARKER_UNREADABLE", ISSUE_SEVERITIES.ERROR, location),
+    );
   }
 
   if (!SAFETY_RESOURCE_TYPES.has(rt) && !RETRACTION_REPORTED_TYPES.has(rt)) return issues;
@@ -199,7 +203,7 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
       primitiveStrings(node).includes(ENTERED_IN_ERROR),
     );
     const at = retractedStatus ? `${root}.status` : `${root}.verificationStatus`;
-    issues.push(validationIssue("RETRACTED_RESOURCE", ISSUE_SEVERITIES.INFORMATION, at));
+    issues.push(validationIssue("FHIR_RETRACTED_RESOURCE", ISSUE_SEVERITIES.INFORMATION, at));
   }
 
   // 3. The named invariants.
@@ -219,14 +223,14 @@ export function collectSafetyIssues(resource: FhirComplex, rt: string): Validati
   return issues;
 }
 
-/** Push an `INVARIANT_VIOLATED` issue for a failed constraint at the given location. */
+/** Push an `FHIR_INVARIANT_VIOLATED` issue for a failed constraint at the given location. */
 function invariant(
   issues: ValidationIssue[],
   key: string,
   severity: (typeof ISSUE_SEVERITIES)[keyof typeof ISSUE_SEVERITIES],
   expression: string,
 ): void {
-  issues.push(validationIssue("INVARIANT_VIOLATED", severity, expression, key));
+  issues.push(validationIssue("FHIR_INVARIANT_VIOLATED", severity, expression, key));
 }
 
 /**

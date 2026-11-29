@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
-  ISSUE_CODES,
+  FHIR_FATAL_CODES,
+  FHIR_WARNING_CODES,
   decimalPrecisionAtRisk,
   parseResource,
   unknownProperty,
@@ -14,16 +14,16 @@ import {
  * rename fails loudly.
  */
 describe("issue & fatal code registries (stable public contract)", () => {
-  it("pins the issue codes (the JSON reader's, the XML reader's code, and DUPLICATE_PROPERTY)", () => {
-    expect(ISSUE_CODES).toEqual({
-      DECIMAL_PRECISION_AT_RISK: "DECIMAL_PRECISION_AT_RISK",
-      UNKNOWN_PROPERTY: "UNKNOWN_PROPERTY",
-      UNEXPECTED_XML_CONTENT: "UNEXPECTED_XML_CONTENT",
-      DUPLICATE_PROPERTY: "DUPLICATE_PROPERTY",
-      NESTED_ARRAY: "NESTED_ARRAY",
-      MISPLACED_PRIMITIVE_EXTENSION: "MISPLACED_PRIMITIVE_EXTENSION",
-      MIXED_XML_SPELLING: "MIXED_XML_SPELLING",
-      UNDEFINED_JSON_NULL: "UNDEFINED_JSON_NULL",
+  it("pins the issue codes (the JSON reader's, the XML reader's code, and FHIR_DUPLICATE_PROPERTY)", () => {
+    expect(FHIR_WARNING_CODES).toEqual({
+      FHIR_DECIMAL_PRECISION_AT_RISK: "FHIR_DECIMAL_PRECISION_AT_RISK",
+      FHIR_UNKNOWN_PROPERTY: "FHIR_UNKNOWN_PROPERTY",
+      FHIR_UNEXPECTED_XML_CONTENT: "FHIR_UNEXPECTED_XML_CONTENT",
+      FHIR_DUPLICATE_PROPERTY: "FHIR_DUPLICATE_PROPERTY",
+      FHIR_NESTED_ARRAY: "FHIR_NESTED_ARRAY",
+      FHIR_MISPLACED_PRIMITIVE_EXTENSION: "FHIR_MISPLACED_PRIMITIVE_EXTENSION",
+      FHIR_MIXED_XML_SPELLING: "FHIR_MIXED_XML_SPELLING",
+      FHIR_UNDEFINED_JSON_NULL: "FHIR_UNDEFINED_JSON_NULL",
     });
   });
 
@@ -34,7 +34,7 @@ describe("issue & fatal code registries (stable public contract)", () => {
     const beside = parseResource('{"resourceType":"Patient","identifier":[{"system":"s"},null]}');
     expect(beside.warnings).toEqual([
       {
-        code: "UNKNOWN_PROPERTY",
+        code: "FHIR_UNKNOWN_PROPERTY",
         message: expect.any(String) as string,
         position: { expression: "Patient.identifier[1]" },
       },
@@ -44,7 +44,7 @@ describe("issue & fatal code registries (stable public contract)", () => {
     );
     expect(inExtension.warnings).toEqual([
       {
-        code: "UNKNOWN_PROPERTY",
+        code: "FHIR_UNKNOWN_PROPERTY",
         message: expect.any(String) as string,
         position: { expression: "Patient.active.extension[0]" },
       },
@@ -52,22 +52,25 @@ describe("issue & fatal code registries (stable public contract)", () => {
   });
 
   it("pins the fatal codes (the parse refusals and the depth-bound DoS guard)", () => {
-    expect(FATAL_CODES).toEqual({
-      MALFORMED_JSON: "MALFORMED_JSON",
-      PRIMITIVE_EXTENSION_MISALIGNED: "PRIMITIVE_EXTENSION_MISALIGNED",
-      MAX_DEPTH_EXCEEDED: "MAX_DEPTH_EXCEEDED",
-      INVALID_OPTIONS: "INVALID_OPTIONS",
+    expect(FHIR_FATAL_CODES).toEqual({
+      FHIR_MALFORMED_JSON: "FHIR_MALFORMED_JSON",
+      FHIR_PRIMITIVE_EXTENSION_MISALIGNED: "FHIR_PRIMITIVE_EXTENSION_MISALIGNED",
+      FHIR_MAX_DEPTH_EXCEEDED: "FHIR_MAX_DEPTH_EXCEEDED",
+      FHIR_INVALID_OPTIONS: "FHIR_INVALID_OPTIONS",
+      FHIR_MALFORMED_XML: "FHIR_MALFORMED_XML",
+      FHIR_DTD_FORBIDDEN: "FHIR_DTD_FORBIDDEN",
+      FHIR_UNDEFINED_ENTITY: "FHIR_UNDEFINED_ENTITY",
     });
   });
 
   it("factory functions build value-free issues at the given expression", () => {
     expect(decimalPrecisionAtRisk("Observation.value")).toEqual({
-      code: "DECIMAL_PRECISION_AT_RISK",
+      code: "FHIR_DECIMAL_PRECISION_AT_RISK",
       severity: "information",
       expression: "Observation.value",
     });
     expect(unknownProperty("Patient.wibble")).toEqual({
-      code: "UNKNOWN_PROPERTY",
+      code: "FHIR_UNKNOWN_PROPERTY",
       severity: "warning",
       expression: "Patient.wibble",
     });
@@ -77,10 +80,12 @@ describe("issue & fatal code registries (stable public contract)", () => {
     const { warnings } = parseResource(
       '{"resourceType":"Observation","v":0.010,"a":1,"_a":{"nope":1}}',
     );
-    const precision = warnings.find((w) => w.code === ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
-    const unknown = warnings.find((w) => w.code === ISSUE_CODES.UNKNOWN_PROPERTY);
+    const precision = warnings.find(
+      (w) => w.code === FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
+    );
+    const unknown = warnings.find((w) => w.code === FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY);
     expect(precision).toEqual({
-      code: ISSUE_CODES.DECIMAL_PRECISION_AT_RISK,
+      code: FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
       message:
         "A number here would lose precision as a JavaScript number; it was kept exactly as written.",
       position: { expression: "Observation.v" },

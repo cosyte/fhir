@@ -174,7 +174,7 @@ export type UcumShapeVerdict = "ok" | "invalid";
  * unbalanced `[]` / `{}` / `()`. Curly-brace annotations (`{RBC}`) are stripped before the whitespace
  * and bracket checks, since their inner text is unconstrained. Everything else is `"ok"`, a
  * conservative pass, so a well-formed but exotic unit is never wrongly rejected. The only consumer of
- * this is a **warning** (`UCUM_UNIT_UNRECOGNIZED`), never an error, so an occasional lenient pass on a
+ * this is a **warning** (`FHIR_UCUM_UNIT_UNRECOGNIZED`), never an error, so an occasional lenient pass on a
  * weird annotation cannot flip validity.
  *
  * @param code - A candidate UCUM code (e.g. `"mm[Hg]"`, `"kg/m2"`, `"/min"`).

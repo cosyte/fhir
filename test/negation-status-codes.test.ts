@@ -182,7 +182,7 @@ describe("the not-done / not-taken negations are read wherever a status spells t
     it("reads through an array wrapper around status on a type with no cardinality", () => {
       // Declared residual, in the safe direction and identical in shape to the `doNotPerform` one:
       // on a type outside `SAFETY_RESOURCE_TYPES` the wrapper is read through and the negation
-      // surfaced, but the wrapper itself draws no `ARRAY_WRAPPED_SCALAR`, because reporting one is an
+      // surfaced, but the wrapper itself draws no `FHIR_ARRAY_WRAPPED_SCALAR`, because reporting one is an
       // `error` and that stays where a cardinality is known. Strictly better than the base commit,
       // which read nothing here and reported nothing either.
       const procedure = safetyOf('{"resourceType":"Procedure","status":["not-done"]}');

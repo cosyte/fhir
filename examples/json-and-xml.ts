@@ -58,5 +58,5 @@ console.log("A document with a DTD is refused:", refusal);
 assert.equal(equivalent, true);
 assert.equal(magnitude, "70.0");
 assert.equal(rewritten, xmlText);
-assert.equal(refusal, "DTD_FORBIDDEN");
+assert.equal(refusal, "FHIR_DTD_FORBIDDEN");
 console.log("json-and-xml: ok");

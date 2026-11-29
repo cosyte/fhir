@@ -26,7 +26,7 @@ import {
   assertSafeToSummarize,
   FhirSafetyError,
   FhirSerializeError,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   droppedText,
   serializeResource,
   getProperty,
@@ -76,8 +76,8 @@ describe("the three shapes the defect was filed with, each against its conforman
     expect(twin.warnings).toEqual([]);
     // The pair is deliberately minimal, so the built-in Observation element table raises the
     // mandatory `code` neither spelling carries. That is an ADDED finding and says nothing about the
-    // retraction; `RETRACTED_RESOURCE` is what this test is here for and is unmoved.
-    expect(codes(twin)).toEqual(["CARDINALITY_MIN", "RETRACTED_RESOURCE"]);
+    // retraction; `FHIR_RETRACTED_RESOURCE` is what this test is here for and is unmoved.
+    expect(codes(twin)).toEqual(["FHIR_CARDINALITY_MIN", "FHIR_RETRACTED_RESOURCE"]);
 
     // AC-1: the same retraction and the same negations as the twin.
     const safety = readSafety(text);
@@ -89,13 +89,13 @@ describe("the three shapes the defect was filed with, each against its conforman
     expect(safety.droppedText).toEqual(["Observation.status"]);
     expect(text.warnings).toEqual([
       {
-        code: "UNEXPECTED_XML_CONTENT",
+        code: "FHIR_UNEXPECTED_XML_CONTENT",
         message: expect.any(String) as string,
         position: { expression: "Observation.status" },
       },
     ]);
-    expect(codes(text)).toContain("DROPPED_ELEMENT_TEXT");
-    expect(codes(text)).toContain("RETRACTED_RESOURCE");
+    expect(codes(text)).toContain("FHIR_DROPPED_ELEMENT_TEXT");
+    expect(codes(text)).toContain("FHIR_RETRACTED_RESOURCE");
     expect(validateResource(text).valid).toBe(false);
     expect(() => {
       assertSafeToSummarize(text);
@@ -125,7 +125,7 @@ describe("the three shapes the defect was filed with, each against its conforman
     // AC-2 and AC-3: the report at its own position, the location, and the refusal.
     expect(safety.safeToSummarize).toBe(false);
     expect(safety.droppedText).toEqual(["AllergyIntolerance.verificationStatus.coding.code"]);
-    expect(codes(text)).toContain("DROPPED_ELEMENT_TEXT");
+    expect(codes(text)).toContain("FHIR_DROPPED_ELEMENT_TEXT");
   });
 
   it("AC-1/AC-2: reads a doseQuantity's dose NUMBER, which was gone while its unit survived", () => {
@@ -156,7 +156,7 @@ describe("the three shapes the defect was filed with, each against its conforman
     expect(readSafety(text).droppedText).toEqual([
       "MedicationRequest.dosageInstruction.doseAndRate.doseQuantity.value",
     ]);
-    expect(codes(text)).toContain("DROPPED_ELEMENT_TEXT");
+    expect(codes(text)).toContain("FHIR_DROPPED_ELEMENT_TEXT");
   });
 
   it("AC-1: a decimal dose keeps the precision the document wrote, never a JS number's", () => {
@@ -301,7 +301,7 @@ describe("the walk reaches the whole document, at every depth", () => {
       `<Bundle ${NS}><type value="collection"/><entry><resource><Observation><status>entered-in-error</status></Observation></resource></entry></Bundle>`,
     );
     expect(readSafety(resource).droppedText).toEqual(["Bundle.entry.resource.status"]);
-    expect(codes(resource)).toContain("DROPPED_ELEMENT_TEXT");
+    expect(codes(resource)).toContain("FHIR_DROPPED_ELEMENT_TEXT");
   });
 
   it("reports text inside a primitive's extension metadata", () => {
@@ -351,20 +351,20 @@ describe("the refusal surface", () => {
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
     );
     const issue = validateResource(resource).issues.find(
-      (candidate) => candidate.code === "DROPPED_ELEMENT_TEXT",
+      (candidate) => candidate.code === "FHIR_DROPPED_ELEMENT_TEXT",
     );
     expect(issue).toMatchObject({ severity: "error", expression: "Observation.status" });
     expect(JSON.stringify(issue)).not.toContain("entered-in-error");
   });
 
   it("keeps the reader's own warning rather than replacing it", () => {
-    // Additive, exactly as `NESTED_ARRAY` is: the read channel is unchanged by this change.
+    // Additive, exactly as `FHIR_NESTED_ARRAY` is: the read channel is unchanged by this change.
     const issues = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
     ).warnings;
     expect(issues).toEqual([
       {
-        code: "UNEXPECTED_XML_CONTENT",
+        code: "FHIR_UNEXPECTED_XML_CONTENT",
         message: expect.any(String) as string,
         position: { expression: "Observation.status" },
       },
@@ -488,7 +488,7 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
     })();
     expect(err).toBeInstanceOf(FhirSerializeError);
     const typed = err as FhirSerializeError;
-    expect(typed.code).toBe(SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT);
+    expect(typed.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT);
     expect(typed.locations).toEqual(["Observation.status"]);
     expect(typed.message).not.toContain("entered-in-error");
     expect(JSON.stringify(typed.locations)).not.toContain("entered-in-error");

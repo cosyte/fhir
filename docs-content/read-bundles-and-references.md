@@ -75,7 +75,7 @@ const resource = parseResource(
 );
 
 const unresolved = validateResource(resource).issues.filter(
-  (issue) => issue.code === "REFERENCE_UNRESOLVED",
+  (issue) => issue.code === "FHIR_REFERENCE_UNRESOLVED",
 );
 
 unresolved.map((issue) => [issue.severity, issue.expression]); // => [["warning", "Bundle.entry[0].resource.managingOrganization.reference"]]
@@ -118,8 +118,8 @@ resolveReference("#syn-pr", { contained }).status; // => "unresolved"
 [...(contained.repeatedIds ?? [])]; // => ["syn-pr"]
 ```
 
-`validateResource` reports the repeat as an error, `CONTAINED_ID_DUPLICATE` at each contained
-resource after the first, and a Bundle's repeated `fullUrl` as `FULLURL_DUPLICATE` where R4's
+`validateResource` reports the repeat as an error, `FHIR_CONTAINED_ID_DUPLICATE` at each contained
+resource after the first, and a Bundle's repeated `fullUrl` as `FHIR_FULLURL_DUPLICATE` where R4's
 `bdl-7` forbids it: at the same `meta.versionId`, outside a `history` Bundle. A slicing that reads the
 type of what the reference names reports itself unchecked, never matched.
 

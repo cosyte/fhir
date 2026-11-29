@@ -64,7 +64,7 @@ export interface CodeValidationResult {
    * **Optional.** The code-system release this answer was made against, exactly as the service
    * names it: an RxNorm monthly drop (`"2026-08-04"`), a SNOMED CT edition
    * (`"http://snomed.info/sct/731000124108/version/20260301"`), a LOINC release (`"2.78"`). It is
-   * carried onto the finding the validator emits (`CODE_NOT_IN_VALUESET`) and reaches the
+   * carried onto the finding the validator emits (`FHIR_CODE_NOT_IN_VALUESET`) and reaches the
    * `OperationOutcome`, so a consumer reconciling a validation report months later can tell which
    * release the answer was made against without asking the service again.
    *

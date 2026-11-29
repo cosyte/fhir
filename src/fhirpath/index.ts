@@ -6,7 +6,7 @@
  * dependency: it evaluates the `constraint.expression`s and discriminator-shaped paths the R4 /
  * US Core invariant set uses, and **refuses everything else** by raising
  * {@link ./errors.js UnsupportedFhirPathError}. The refusal is the feature, the validator turns it
- * into `INVARIANT_UNCHECKED` (fail-safe: an expression the subset cannot evaluate is
+ * into `FHIR_INVARIANT_UNCHECKED` (fail-safe: an expression the subset cannot evaluate is
  * reported unchecked, never silently passed).
  *
  * @packageDocumentation
@@ -28,7 +28,7 @@ export type { FpColl, FpItem } from "./evaluate.js";
 export interface InvariantResult {
   /**
    * `true` when the bounded subset could not lex/parse/evaluate the expression. The caller reports
-   * this as `INVARIANT_UNCHECKED`, **the invariant is never treated as satisfied when unchecked**.
+   * this as `FHIR_INVARIANT_UNCHECKED`, **the invariant is never treated as satisfied when unchecked**.
    */
   readonly unchecked: boolean;
   /** Whether the constraint is satisfied. Meaningful only when {@link unchecked} is `false`. */

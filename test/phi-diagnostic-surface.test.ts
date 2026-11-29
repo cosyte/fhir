@@ -137,38 +137,38 @@ const JSON_SLOTS: readonly DiagnosticSlot<string>[] = [
     // echo here is an unbounded echo on every diagnostic the document draws at once.
     name: "$.resourceType (the expression root)",
     plant: (m) => `{"resourceType":${JSON.stringify(m)},"status":"final"}`,
-    expectCode: "RESOURCE_NOT_MODELED",
+    expectCode: "FHIR_RESOURCE_NOT_MODELED",
   },
   {
     // An element name on a resource the validator has a schema for, the only configuration in
     // which an unrecognised name draws a finding naming it.
     name: "Patient.<property name> (unknown element)",
     plant: (m) => patientWith(`${JSON.stringify(m)}:"x"`),
-    expectCode: "UNKNOWN_ELEMENT",
+    expectCode: "FHIR_UNKNOWN_ELEMENT",
   },
   {
     // A repeated property name. The reader reports the element, so the name is in the location.
     name: "Patient.<property name> (repeated name)",
     plant: (m) => patientWith(`${JSON.stringify(m)}:"x",${JSON.stringify(m)}:"y"`),
-    expectCode: "DUPLICATE_PROPERTY",
+    expectCode: "FHIR_DUPLICATE_PROPERTY",
   },
   {
     // An array inside an array under a document-named element, at the root.
     name: "Patient.<property name> (array inside an array)",
     plant: (m) => patientWith(`${JSON.stringify(m)}:[["x"]]`),
-    expectCode: "NESTED_ARRAY",
+    expectCode: "FHIR_NESTED_ARRAY",
   },
   {
     // The same one level down, so the bound has to hold on a segment that is not the last.
     name: "Patient.<property name>.<property name> (nested, array inside an array)",
     plant: (m) => patientWith(`${JSON.stringify(m)}:{${JSON.stringify(m)}:[["x"]]}`),
-    expectCode: "NESTED_ARRAY",
+    expectCode: "FHIR_NESTED_ARRAY",
   },
   {
     // A member of a primitive's `_`-sibling that is neither `id` nor `extension`.
     name: "Patient.gender._<member name> (unrecognised primitive metadata)",
     plant: (m) => patientWith(`"_gender":{${JSON.stringify(m)}:"x"}`),
-    expectCode: "UNKNOWN_PROPERTY",
+    expectCode: "FHIR_UNKNOWN_PROPERTY",
   },
   {
     // A reference reached THROUGH a document-named element inside a Bundle, so the name is a
@@ -177,7 +177,7 @@ const JSON_SLOTS: readonly DiagnosticSlot<string>[] = [
     plant: (m) =>
       `{"resourceType":"Bundle","type":"collection","entry":[{"resource":` +
       `{"resourceType":"Patient",${JSON.stringify(m)}:{"reference":"Patient/absent"}}}]}`,
-    expectCode: "REFERENCE_UNRESOLVED",
+    expectCode: "FHIR_REFERENCE_UNRESOLVED",
   },
   {
     // The root again, through a second document shape (a CodeableConcept-bearing resource rather
@@ -188,7 +188,7 @@ const JSON_SLOTS: readonly DiagnosticSlot<string>[] = [
     plant: (m) =>
       `{"resourceType":${JSON.stringify(m)},` +
       `"code":{"coding":[{"system":"http://example.org/x","code":"y"}]}}`,
-    expectCode: "RESOURCE_NOT_MODELED",
+    expectCode: "FHIR_RESOURCE_NOT_MODELED",
   },
   {
     // A document-named element carrying a modifierExtension this library cannot honour, on a
@@ -197,7 +197,7 @@ const JSON_SLOTS: readonly DiagnosticSlot<string>[] = [
     plant: (m) =>
       `{"resourceType":"Observation","status":"final",${JSON.stringify(m)}:` +
       `{"modifierExtension":[{"url":"http://example.org/unknown"}]}}`,
-    expectCode: "UNHANDLED_MODIFIER_EXTENSION",
+    expectCode: "FHIR_UNHANDLED_MODIFIER_EXTENSION",
   },
   {
     // A document-named element carrying a declared absence whose reason is outside the value set,
@@ -208,7 +208,7 @@ const JSON_SLOTS: readonly DiagnosticSlot<string>[] = [
       patientWith(
         `${JSON.stringify(m)}:{"extension":[{"url":"${DAR}","valueCode":"no-such-reason"}]}`,
       ),
-    expectCode: "ABSENCE_MARKER_UNREADABLE",
+    expectCode: "FHIR_ABSENCE_MARKER_UNREADABLE",
   },
   {
     // The same walk, its other finding: a declared absence beside a value on one element.
@@ -217,7 +217,7 @@ const JSON_SLOTS: readonly DiagnosticSlot<string>[] = [
       patientWith(
         `${JSON.stringify(m)}:{"extension":[{"url":"${DAR}","valueCode":"unknown"}],"text":"x"}`,
       ),
-    expectCode: "ABSENCE_MARKER_CONFLICT",
+    expectCode: "FHIR_ABSENCE_MARKER_CONFLICT",
   },
 ];
 
@@ -240,26 +240,26 @@ const XML_SLOTS: readonly DiagnosticSlot<string>[] = [
     // The root element name is the XML spelling of `resourceType`, so it is the same root.
     name: "<root> element name (the expression root)",
     plant: (m) => `<${m} xmlns="http://example.org/not-fhir"><status value="final"/></${m}>`,
-    expectCode: "UNEXPECTED_XML_CONTENT",
+    expectCode: "FHIR_UNEXPECTED_XML_CONTENT",
   },
   {
     // A child element beside a `value` attribute: the reader treats the parent as a primitive
     // and flags the stray by name.
     name: "<element> child name on a primitive (stray child)",
     plant: (m) => `<Patient xmlns="${FHIR_NS}"><gender value="male"><${m}/></gender></Patient>`,
-    expectCode: "UNKNOWN_PROPERTY",
+    expectCode: "FHIR_UNKNOWN_PROPERTY",
   },
   {
     // An attribute the reader does not model, on a complex element.
     name: "<element attribute-name> (unknown attribute)",
     plant: (m) => `<Patient xmlns="${FHIR_NS}"><name ${m}="x"><family value="y"/></name></Patient>`,
-    expectCode: "UNKNOWN_PROPERTY",
+    expectCode: "FHIR_UNKNOWN_PROPERTY",
   },
   {
     // The same on a primitive element, which takes the other of the reader's two branches.
     name: "<primitive attribute-name> (unknown attribute on a primitive)",
     plant: (m) => `<Patient xmlns="${FHIR_NS}"><gender value="male" ${m}="x"/></Patient>`,
-    expectCode: "UNKNOWN_PROPERTY",
+    expectCode: "FHIR_UNKNOWN_PROPERTY",
   },
   {
     // AC-10. A primitive's own character data, with no `value` attribute beside it: the position the
@@ -269,7 +269,7 @@ const XML_SLOTS: readonly DiagnosticSlot<string>[] = [
     // expression is in the model.
     name: "<primitive> element text (a value recovered from character data)",
     plant: (m) => `<Patient xmlns="${FHIR_NS}"><gender>${m}</gender></Patient>`,
-    expectCode: "DROPPED_ELEMENT_TEXT",
+    expectCode: "FHIR_DROPPED_ELEMENT_TEXT",
   },
   {
     // The same position with the value beyond any binding this package holds, so the terminology and
@@ -279,7 +279,7 @@ const XML_SLOTS: readonly DiagnosticSlot<string>[] = [
     plant: (m) =>
       `<Observation xmlns="${FHIR_NS}"><status>${m}</status>` +
       `<code><coding><system value="http://loinc.org"/><code value="8302-2"/></coding></code></Observation>`,
-    expectCode: "DROPPED_ELEMENT_TEXT",
+    expectCode: "FHIR_DROPPED_ELEMENT_TEXT",
   },
 ];
 

@@ -50,11 +50,11 @@ plus the eleven modeled resource types: `Patient`, `Observation`, `DiagnosticRep
 `Procedure` and `DocumentReference`), `profile` slicing discriminators, a `type` discriminator whose
 answer the document does not hold (a reference that leaves the resource and its Bundle, a target
 profile you did not supply), and the R5 `position` discriminator (each reported
-`PROFILE_SLICE_UNCHECKED` with its reason, and the slices' own constraints are then not checked),
+`FHIR_PROFILE_SLICE_UNCHECKED` with its reason, and the slices' own constraints are then not checked),
 FHIRPath outside the supported subset (reported
-`INVARIANT_UNCHECKED`, never passed), a profile's type profiles, constraining target profiles,
+`FHIR_INVARIANT_UNCHECKED`, never passed), a profile's type profiles, constraining target profiles,
 non-numeric value ranges, bindings beyond the structural schema's and what the profile model does
-not read (each reported `PROFILE_CONSTRAINT_UNCHECKED` with its kind, never passed), bundled terminology or US Core content, validation of R4B
+not read (each reported `FHIR_PROFILE_CONSTRAINT_UNCHECKED` with its kind, never passed), bundled terminology or US Core content, validation of R4B
 (`4.3.0`), R5 and DSTU2 content against its own version's definitions (such a document is read, since
 the model is schema-free, and validated as R4), spec-clean JSON written from a model read out of XML,
 unit conversion, and executing a transaction Bundle. The current limits page on
@@ -101,7 +101,7 @@ const resource = parseResource(document);
 const warnings = resource.warnings;
 
 // The magnitude was written 120.0: the read keeps that exact form and says the protection mattered.
-warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["FHIR_DECIMAL_PRECISION_AT_RISK"]
 
 // Branch on the value[x] type before touching a magnitude, and compare on the UCUM code.
 const reading = readObservationValue(resource);

@@ -6,14 +6,14 @@ import {
   FhirSafetyError,
   getAllProperties,
   getProperty,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   isRetracted,
   nodesEquivalent,
   parseResource,
   parseResourceXml,
   primitive,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   shadowedProperties,
   validateResource,
@@ -55,10 +55,10 @@ describe("a repeated property name is read, flagged, and never silently resolved
     ).toEqual(["final", "entered-in-error"]);
   });
 
-  it("raises DUPLICATE_PROPERTY at the element's location", () => {
+  it("raises FHIR_DUPLICATE_PROPERTY at the element's location", () => {
     const issues = parseResource(RETRACTION_LAST).warnings;
     expect(issues).toContainEqual({
-      code: ISSUE_CODES.DUPLICATE_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
       message: expect.any(String) as string,
       position: { expression: "Observation.status" },
     });
@@ -69,7 +69,7 @@ describe("a repeated property name is read, flagged, and never silently resolved
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic panel"}}',
     );
     const issues = resource.warnings;
-    expect(codes(issues)).not.toContain(ISSUE_CODES.DUPLICATE_PROPERTY);
+    expect(codes(issues)).not.toContain(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
     expect(resource.duplicates).toBeUndefined();
     expect(shadowedProperties(resource, "Observation")).toEqual([]);
     // A node built without duplicates is structurally identical to one built with an empty list, so
@@ -192,7 +192,9 @@ describe("every negation kind is read across all the values written for its elem
     const safety = readSafety(resource);
     expect(safety.retracted).toBe(true);
     expect(safety.negations).toContain("entered-in-error");
-    expect(validateResource(resource).issues.map((i) => i.code)).toContain("RETRACTED_RESOURCE");
+    expect(validateResource(resource).issues.map((i) => i.code)).toContain(
+      "FHIR_RETRACTED_RESOURCE",
+    );
   });
 
   it("finds `not-taken` in a shadowed MedicationStatement status", () => {
@@ -256,7 +258,7 @@ describe("the `_`-sibling resolves a repeated name the same way the rest of the 
   it("reports it rather than dropping it in silence", () => {
     const issues = parseResource(META_DUP).warnings;
     expect(issues).toContainEqual({
-      code: ISSUE_CODES.DUPLICATE_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
       message: expect.any(String) as string,
       position: { expression: "Patient.birthDate.id" },
     });
@@ -270,7 +272,7 @@ describe("the `_`-sibling resolves a repeated name the same way the rest of the 
     expect(readSafety(resource).shadowedProperties).toEqual([]);
     expect(readSafety(resource).safeToSummarize).toBe(true);
     expect(validateResource(resource).issues.map((i) => i.code)).not.toContain(
-      "DUPLICATE_PROPERTY",
+      "FHIR_DUPLICATE_PROPERTY",
     );
   });
 });
@@ -284,12 +286,12 @@ describe("a location is reported once per element, however many members shadowed
     const issues = resource.warnings;
     expect(
       issues
-        .filter((i) => i.code === ISSUE_CODES.DUPLICATE_PROPERTY)
+        .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY)
         .map((i) => i.position.expression),
     ).toEqual(["Observation.status"]);
     expect(readSafety(resource).shadowedProperties).toEqual(["Observation.status"]);
     expect(
-      validateResource(resource).issues.filter((i) => i.code === "DUPLICATE_PROPERTY"),
+      validateResource(resource).issues.filter((i) => i.code === "FHIR_DUPLICATE_PROPERTY"),
     ).toHaveLength(1);
   });
 
@@ -311,13 +313,13 @@ describe("a location is reported once per element, however many members shadowed
 });
 
 describe("the validator rejects a document that broke the unique-name rule", () => {
-  it("emits DUPLICATE_PROPERTY as an error and reports the resource invalid", () => {
+  it("emits FHIR_DUPLICATE_PROPERTY as an error and reports the resource invalid", () => {
     const resource = parseResource(RETRACTION_LAST);
     const { issues, valid } = validateResource(resource);
     expect(valid).toBe(false);
     expect(issues).toContainEqual(
       expect.objectContaining({
-        code: "DUPLICATE_PROPERTY",
+        code: "FHIR_DUPLICATE_PROPERTY",
         severity: "error",
         type: "structure",
         expression: "Observation.status",
@@ -330,7 +332,7 @@ describe("the validator rejects a document that broke the unique-name rule", () 
     const { issues } = validateResource(resource);
     expect(issues).toContainEqual(
       expect.objectContaining({
-        code: "RETRACTED_RESOURCE",
+        code: "FHIR_RETRACTED_RESOURCE",
         severity: "information",
         expression: "Observation.status",
       }),
@@ -341,12 +343,12 @@ describe("the validator rejects a document that broke the unique-name rule", () 
 describe("the write path refuses rather than narrows, and equivalence stays honest", () => {
   it("refuses rather than emitting one member per name", () => {
     // Emitting the survivor alone was the silence this whole file exists about, arriving one layer
-    // later: `DUPLICATE_PROPERTY`, the validation error and the safety refusal are all findings
+    // later: `FHIR_DUPLICATE_PROPERTY`, the validation error and the safety refusal are all findings
     // about the INPUT, and the output was a different document carrying none of them.
     const resource = parseResource(RETRACTION_LAST);
     expect(() => serializeResource(resource)).toThrow(
       expect.objectContaining({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
         locations: ["Observation.status"],
       }),
     );
@@ -365,7 +367,7 @@ describe("the write path refuses rather than narrows, and equivalence stays hone
     const clean = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic panel"}}',
     );
-    expect(codes(clean.warnings)).not.toContain(ISSUE_CODES.DUPLICATE_PROPERTY);
+    expect(codes(clean.warnings)).not.toContain(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
     expect(nodesEquivalent(clean, xml)).toBe(true);
   });
 });

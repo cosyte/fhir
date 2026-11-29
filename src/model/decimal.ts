@@ -216,7 +216,7 @@ export class FhirDecimal {
 /**
  * Whether a JSON-number literal would lose information if it were routed through a JavaScript
  * `number` (an IEEE-754 double) and back. This is the exact test the codec uses to raise
- * `DECIMAL_PRECISION_AT_RISK`: it is `true` when a naive `JSON.parse`-based reader *would have*
+ * `FHIR_DECIMAL_PRECISION_AT_RISK`: it is `true` when a naive `JSON.parse`-based reader *would have*
  * corrupted this value, either by changing its quantity (too many significant digits, or magnitude
  * past the safe-integer range) or by dropping trailing-zero precision (`0.010` → `0.01`).
  *

@@ -8,16 +8,16 @@
  *
  * 1. **Decimal precision.** Number tokens arrive from {@link readRawJson} as exact source text and
  *    become {@link FhirDecimal} values, never a JavaScript `number`. A token that a naive
- *    `JSON.parse` would have corrupted raises a value-free `DECIMAL_PRECISION_AT_RISK` issue.
+ *    `JSON.parse` would have corrupted raises a value-free `FHIR_DECIMAL_PRECISION_AT_RISK` issue.
  * 2. **Primitive-extension (`_`-sibling) alignment.** A primitive's value and its `id`/`extension`
  *    metadata live in two parallel JSON properties (`given` and `_given`), index-aligned with
  *    `null` placeholders for repeating primitives. The reader merges them into single
  *    {@link FhirPrimitive} nodes. If the two arrays disagree in length the alignment is broken and
- *    the reader **fails closed**, throwing `PRIMITIVE_EXTENSION_MISALIGNED` rather than guessing
+ *    the reader **fails closed**, throwing `FHIR_PRIMITIVE_EXTENSION_MISALIGNED` rather than guessing
  *    which value an extension belongs to (guessing could attach it to the wrong clinical value).
  * 3. **A repeated property name.** FHIR JSON requires unique names (json.html §2.6.2) and RFC 8259 §4
  *    leaves the winner undefined, so a name written twice is a defect with two equally (un)plausible
- *    values. The element keeps the first and a `DUPLICATE_PROPERTY` issue is raised, everywhere. On an
+ *    values. The element keeps the first and a `FHIR_DUPLICATE_PROPERTY` issue is raised, everywhere. On an
  *    **object** element the shadowed member is additionally kept on the node's `duplicates` rather
  *    than dropped, which is what lets a safety-classifying read see both values and refuse to affirm
  *    a verdict over a value it did not rank, instead of quietly reporting the one it happened to
@@ -31,7 +31,7 @@
  *    {@link ../model/node.js} `nestedArrayContent`, and the writer emits it again, so the document
  *    survives a round trip and no value the sender wrote is dropped. What the reader will
  *    not do is place it in the tree. The position is marked ({@link ../model/node.js}
- *    `isNestedArray`) and reported as `NESTED_ARRAY`, the safety readout refuses to summarize such a
+ *    `isNestedArray`) and reported as `FHIR_NESTED_ARRAY`, the safety readout refuses to summarize such a
  *    resource, and the validator raises an error, so the content does not sit underneath an
  *    affirmative verdict either.
  *
@@ -55,8 +55,8 @@
  *    stands for the element, not for the sibling). Nothing in the three listed
  *    becomes a node, so there is nothing to mark, and an array inside such a sibling draws no
  *    refusal. **Which warning it draws is per member, not one code for all three:** an array inside
- *    the third, an unrecognised member of a `_`-sibling object, draws `UNKNOWN_PROPERTY`; the first
- *    two draw `MISPLACED_PRIMITIVE_EXTENSION` for the misplaced sibling and nothing besides.
+ *    the third, an unrecognised member of a `_`-sibling object, draws `FHIR_UNKNOWN_PROPERTY`; the first
+ *    two draw `FHIR_MISPLACED_PRIMITIVE_EXTENSION` for the misplaced sibling and nothing besides.
  *    Reaching it would mean reading raw JSON the codec deliberately does not model, which
  *    is the preserving problem rather than the reporting one. Pinned by a test rather than left to
  *    this sentence.
@@ -68,7 +68,7 @@
  *    here**, because a `null` carries no content and the element really is value-absent, which is exactly
  *    why it needed its own answer: read silently and written back as an omitted member, a
  *    non-conformant document became a conformant one with the member simply gone, and every layer
- *    then affirmed it. The reader raises `UNDEFINED_JSON_NULL` and marks the slot
+ *    then affirmed it. The reader raises `FHIR_UNDEFINED_JSON_NULL` and marks the slot
  *    ({@link ../model/node.js} `isUndefinedNull`) so the writer hands the `null` back rather than
  *    dropping it, and re-reading the output reproduces the finding. See {@link applyNullRule} for
  *    why this is a diagnostic and not a refusal.
@@ -78,7 +78,7 @@
  *    "the `id` and/or `extension`"), so a string, a number, a boolean, or a `null` at a **singleton**
  *    slot carries no metadata to read. **Nothing is lost here either**, and that is again why it was invisible: the
  *    reader modeled no metadata, the writer emits a `_`-sibling only for metadata it has, and
- *    `{"_status":null}` therefore came back as `{}`. The reader raises `UNKNOWN_PROPERTY` (the same
+ *    `{"_status":null}` therefore came back as `{}`. The reader raises `FHIR_UNKNOWN_PROPERTY` (the same
  *    code, and the same observation, as a scalar at a complex position) and keeps the text
  *    ({@link ../model/node.js} `nonObjectMetaSource`) so the writer hands it back. **The exemption is
  *    by POSITION, not by whether that slot pads a value:** a `null` at any slot of a repeating
@@ -116,7 +116,7 @@ import {
   nestedArray,
   undefinedJsonNull,
   unknownProperty,
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
   toWarnings,
   type FhirIssue,
@@ -152,7 +152,7 @@ import { enforceStrict, resolveMaxDepth, type ParseOptions } from "./options.js"
  * ```ts
  * import { parseResource, serializeResource } from "@cosyte/fhir";
  * const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
- * resource.warnings.map((w) => w.code); // ["UNKNOWN_PROPERTY"]
+ * resource.warnings.map((w) => w.code); // ["FHIR_UNKNOWN_PROPERTY"]
  * serializeResource(resource); // the same document back
  * ```
  */
@@ -405,18 +405,18 @@ function carriesMetadata(meta: PrimitiveMeta): boolean {
  * it back. Reporting alone does not survive a round trip, because a document with the member deleted
  * re-reads clean.
  *
- * **The code is {@link ISSUE_CODES.UNKNOWN_PROPERTY}, and no case moves onto or off any code.** This
+ * **The code is {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY}, and no case moves onto or off any code.** This
  * is the same observation the reader already makes one branch over, where a scalar or `null` sits at
  * a **complex** position: something FHIR JSON has an object for arrived as a scalar, nothing is
  * modeled, the text is preserved, and the writer hands it back ({@link readComplex}). A consumer
  * acts on it identically, so it needs no new code to key on, and the positions that draw
- * `UNDEFINED_JSON_NULL` are untouched, because this channel drew *nothing* before.
+ * `FHIR_UNDEFINED_JSON_NULL` are untouched, because this channel drew *nothing* before.
  *
  * **Two exclusions, and both are load-bearing.**
  *
  * - **An array** is not this case. In a repeating primitive's `_`-array it is an array inside an
- *   array, already marked and reported as `NESTED_ARRAY` with its own preserved text; at a singleton
- *   slot {@link buildNode} has already thrown `PRIMITIVE_EXTENSION_MISALIGNED`.
+ *   array, already marked and reported as `FHIR_NESTED_ARRAY` with its own preserved text; at a singleton
+ *   slot {@link buildNode} has already thrown `FHIR_PRIMITIVE_EXTENSION_MISALIGNED`.
  * - **A `null` at a slot of a repeating primitive's `_`-array**, which is where §2.6.2.3 defines
  *   one: it fills out *both* arrays so the two stay index-aligned, so a slot whose value needs no
  *   metadata is spelled `null` there. **The test is `inArray`, so the exemption is by POSITION, not
@@ -494,7 +494,7 @@ function repeatedKeys(members: readonly RawMember[]): (m: number) => boolean {
  * equality, at every depth rather than only at the depth an override happened to cover.
  *
  * A repeated name here follows the **same** first-wins rule as every other object, and raises the
- * same `DUPLICATE_PROPERTY`, so the codec never resolves a duplicate two different ways. The
+ * same `FHIR_DUPLICATE_PROPERTY`, so the codec never resolves a duplicate two different ways. The
  * shadowed member is not carried on the model: a primitive's metadata is an R4 `Element` (`id` and
  * `extension` only, no `modifierExtension`), so nothing here feeds a safety verdict, and a slot for
  * it on every primitive node would buy no verdict. That limitation is stated on
@@ -585,7 +585,7 @@ function isPrimitiveArray(value: RawArray | undefined): boolean {
 
 /**
  * Build a primitive list, merging the value array and its `_`-sibling array index-by-index with
- * null padding. A length disagreement between the two throws `PRIMITIVE_EXTENSION_MISALIGNED`.
+ * null padding. A length disagreement between the two throws `FHIR_PRIMITIVE_EXTENSION_MISALIGNED`.
  *
  * @internal
  */
@@ -600,7 +600,7 @@ function buildPrimitiveList(
   const metaItems = meta?.items ?? [];
   if (value !== undefined && meta !== undefined && valueItems.length !== metaItems.length) {
     throw new FhirCodecError(
-      FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED,
+      FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED,
       "Primitive value array and its _-sibling array have different lengths; " +
         "the null-padded alignment is broken and cannot be recovered safely.",
       { expression: trail.text() },
@@ -710,7 +710,7 @@ function buildNode(
       const metaArr = meta?.t === "arr" ? meta : undefined;
       if (meta !== undefined && meta.t !== "arr") {
         throw new FhirCodecError(
-          FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED,
+          FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED,
           "A primitive array's _-sibling must itself be an array; found a scalar/object.",
           { expression: trail.text() },
         );
@@ -731,7 +731,7 @@ function buildNode(
   // A single primitive (scalar value, and/or a `_`-sibling object of id/extension).
   if (meta !== undefined && meta.t === "arr") {
     throw new FhirCodecError(
-      FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED,
+      FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED,
       "A single primitive's _-sibling must be an object; found an array.",
       { expression: trail.text() },
     );
@@ -940,17 +940,17 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
  * @param input - JSON text, or a {@link RawJson} tree from {@link readRawJson}.
  * @param options - Strict mode and tighter limits; see {@link ParseOptions}. A limit applies to text
  *   input, since a tree is already read.
- * @throws FhirCodecError (`INVALID_OPTIONS`) when a limit is not a whole number from 1 to the
+ * @throws FhirCodecError (`FHIR_INVALID_OPTIONS`) when a limit is not a whole number from 1 to the
  *   reader's default.
- * @throws FhirCodecError (`MALFORMED_JSON`) when the input is not a JSON object.
- * @throws FhirCodecError (`MAX_DEPTH_EXCEEDED`) when text input nests past the reader's depth bound.
- * @throws FhirCodecError (`PRIMITIVE_EXTENSION_MISALIGNED`) when a value/`_`-sibling pair is misaligned.
+ * @throws FhirCodecError (`FHIR_MALFORMED_JSON`) when the input is not a JSON object.
+ * @throws FhirCodecError (`FHIR_MAX_DEPTH_EXCEEDED`) when text input nests past the reader's depth bound.
+ * @throws FhirCodecError (`FHIR_PRIMITIVE_EXTENSION_MISALIGNED`) when a value/`_`-sibling pair is misaligned.
  * @throws FhirCodecError with the first warning's code, in strict mode.
  * @example
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
  * const resource = parseResource('{"resourceType":"Observation","valueQuantity":{"value":0.010}}');
- * resource.warnings[0]?.code; // "DECIMAL_PRECISION_AT_RISK": 0.010 is kept exactly as written
+ * resource.warnings[0]?.code; // "FHIR_DECIMAL_PRECISION_AT_RISK": 0.010 is kept exactly as written
  * ```
  */
 export function parseResource(input: string | RawJson, options: ParseOptions = {}): FhirResource {
@@ -963,7 +963,7 @@ export function parseResource(input: string | RawJson, options: ParseOptions = {
     const type = tape === undefined ? (input as RawJson).t : tapeType(tape, 0);
     if (type !== "obj") {
       throw new FhirCodecError(
-        FATAL_CODES.MALFORMED_JSON,
+        FHIR_FATAL_CODES.FHIR_MALFORMED_JSON,
         "A FHIR resource must be a JSON object at the top level.",
         { offset: 0 },
       );

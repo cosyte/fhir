@@ -29,7 +29,7 @@
  * Anything else is **not guessed**: an R5 `position`, an empty discriminator set, a path outside the
  * subset, a slice that declares nothing at a discriminator path, a type the document does not state,
  * a reference that resolves to nothing, or a target profile that was not supplied. The whole slicing
- * is then reported *unchecked* (`PROFILE_SLICE_UNCHECKED`) with its {@link SliceUncheckedReason}, so
+ * is then reported *unchecked* (`FHIR_PROFILE_SLICE_UNCHECKED`) with its {@link SliceUncheckedReason}, so
  * membership is never silently assumed to pass or fail (fail-safe).
  *
  * **A re-slice is read, not reported unchecked.** A slice's `fixed[x]` / `pattern[x]` constraints
@@ -231,8 +231,8 @@ export function resolveSlices(
       // (`min ≥ 1` beside `max 0`) is a contradiction no instance can satisfy, and the ordering of
       // these two branches alone used to decide it: `min` was read first, so the prohibition was
       // discarded and every occurrence carrying the forbidden element was admitted into the slice.
-      // Beneath a `closed` slicing that silently retired a `PROFILE_SLICE_UNMATCHED` and the slice's
-      // own `CARDINALITY_MIN`. It is recorded as unsatisfiable instead, which assigns no occurrence
+      // Beneath a `closed` slicing that silently retired a `FHIR_PROFILE_SLICE_UNMATCHED` and the slice's
+      // own `FHIR_CARDINALITY_MIN`. It is recorded as unsatisfiable instead, which assigns no occurrence
       // to the slice, so the two findings are drawn rather than resolved away.
       //
       // Scoped to the `exists` discriminator on purpose. An unsatisfiable descendant does not make
@@ -244,7 +244,7 @@ export function resolveSlices(
       // cosmetic. This walk sweeps every element under the slice's id prefix, and a RE-SLICE of a
       // descendant is under that prefix too and flattens onto the same relative path. Recording a
       // re-slice's contradiction here made the satisfiable OUTER slice unmatchable and drew a
-      // `PROFILE_SLICE_UNMATCHED` plus a slice `CARDINALITY_MIN` on a CONFORMANT document: it
+      // `FHIR_PROFILE_SLICE_UNMATCHED` plus a slice `FHIR_CARDINALITY_MIN` on a CONFORMANT document: it
       // blamed the instance for a statement belonging to a different slice. A re-slice decides
       // membership within its own sliced element, under the outer slice's members, so a
       // contradiction carried only by a re-slice is left out of the outer slice's membership.

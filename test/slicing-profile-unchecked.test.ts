@@ -18,7 +18,7 @@ import {
 import { req } from "./_util.js";
 
 /**
- * A slicing with a `profile` discriminator is not decided: it is reported `PROFILE_SLICE_UNCHECKED`
+ * A slicing with a `profile` discriminator is not decided: it is reported `FHIR_PROFILE_SLICE_UNCHECKED`
  * with the `profile-discriminator` reason, assigns no occurrence, and so draws no finding about slice
  * membership either way. Every profile and document here is synthetic: example.org canonicals,
  * plainly fake ids, codes and urls.
@@ -34,10 +34,10 @@ function parse(obj: unknown): FhirComplex {
   return parseResource(JSON.stringify(obj));
 }
 
-/** Every finding that is not information, plus each `PROFILE_SLICE_UNCHECKED` with its reason. */
+/** Every finding that is not information, plus each `FHIR_PROFILE_SLICE_UNCHECKED` with its reason. */
 function verdict(issues: readonly ValidationIssue[]): [string, string, string | undefined][] {
   return issues
-    .filter((i) => i.severity !== "information" || i.code === "PROFILE_SLICE_UNCHECKED")
+    .filter((i) => i.severity !== "information" || i.code === "FHIR_PROFILE_SLICE_UNCHECKED")
     .map((i) => [i.code, i.expression, i.sliceReason]);
 }
 
@@ -128,7 +128,7 @@ function bundleWithBirthDate(extension: unknown[]): FhirComplex {
 }
 
 const PROFILE_UNCHECKED: [string, string, string | undefined][] = [
-  ["PROFILE_SLICE_UNCHECKED", "Bundle.entry", SLICE_UNCHECKED_REASONS.PROFILE_DISCRIMINATOR],
+  ["FHIR_PROFILE_SLICE_UNCHECKED", "Bundle.entry", SLICE_UNCHECKED_REASONS.PROFILE_DISCRIMINATOR],
 ];
 
 describe("a profile discriminator is reported unchecked, never decided", () => {
@@ -229,7 +229,7 @@ describe("a profile discriminator is reported unchecked, never decided", () => {
       verdict(collectProfileIssues(obs, performerByProfile, { profiles: [patientBirthExtension] })),
     ).toEqual([
       [
-        "PROFILE_SLICE_UNCHECKED",
+        "FHIR_PROFILE_SLICE_UNCHECKED",
         "Observation.performer",
         SLICE_UNCHECKED_REASONS.PROFILE_DISCRIMINATOR,
       ],
@@ -304,7 +304,7 @@ describe("a profile discriminator is reported unchecked, never decided", () => {
     const issues = collectInvariantIssues(doc, withInvariant, {
       profiles: [patientBirthExtension],
     });
-    expect(issues.map((i) => i.code)).not.toContain("INVARIANT_VIOLATED");
+    expect(issues.map((i) => i.code)).not.toContain("FHIR_INVARIANT_VIOLATED");
   });
 
   it("answers matchSlices with the reason, and no assignment, for any profile discriminator", () => {

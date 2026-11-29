@@ -17,8 +17,8 @@
  * A genuinely vendor-*proprietary* deviation that appears in **no** public sample (a named Epic/Cerner/
  * athena quirk that is not publicly documented) stays **grounded-only** and is deliberately absent:
  * inventing one is forbidden, since only synthetic data enters this repository. Two cross-vendor
- * quirks, *missing must-support* (`MUST_SUPPORT_ABSENT`, info-never-error) and *US Core version
- * drift* (`PROFILE_VERSION_MISMATCH`), are already exercised by the profile suite
+ * quirks, *missing must-support* (`FHIR_MUST_SUPPORT_ABSENT`, info-never-error) and *US Core version
+ * drift* (`FHIR_PROFILE_VERSION_MISMATCH`), are already exercised by the profile suite
  * (`validate-profile.test.ts`, `profiles-coverage.test.ts`); this corpus targets the read-path /
  * codec / Bundle quirks those profile tests do not reach.
  *
@@ -32,9 +32,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   parseResource,
   resourceType,
   serializeResource,
@@ -139,7 +139,7 @@ describe("Tier-2 quirk: scientific-notation decimal (Synthea #675 / datatypes.ht
     // R4 decimal; a naive JSON.parse would coerce it to `100` and destroy the recorded precision.
     expect(issues).toEqual([
       {
-        code: ISSUE_CODES.DECIMAL_PRECISION_AT_RISK,
+        code: FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
         message: expect.any(String) as string,
         position: { expression: "Observation.valueQuantity.value" },
       },
@@ -166,7 +166,7 @@ describe("Tier-2 quirk: primitive-extension `_`-sibling misalignment (HAPI #5738
     }
     expect(thrown).toBeInstanceOf(FhirCodecError);
     const err = thrown as FhirCodecError;
-    expect(err.code).toBe(FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED);
+    expect(err.code).toBe(FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED);
     // Value-free: the location is a FHIRPath, and no `given` value appears in the message.
     expect(err.expression).toBe("Patient.name[0].given");
     expect(err.message).not.toContain("Synthgiven");

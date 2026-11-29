@@ -118,7 +118,7 @@ describe("the lists a safety walk collapses", () => {
         '"synthMember":1,"synthMember":2,"synthOther":3}',
     );
     const elements = validateResource(unknown)
-      .issues.filter((issue) => issue.code === "UNKNOWN_ELEMENT")
+      .issues.filter((issue) => issue.code === "FHIR_UNKNOWN_ELEMENT")
       .map((issue) => issue.expression);
     expect(elements).toEqual(["Observation.synthMember", "Observation.synthOther"]);
   });

@@ -24,7 +24,7 @@ import {
   validateResource,
 } from "../src/index.js";
 import type {
-  FatalCode,
+  FhirFatalCode,
   FhirCodecError,
   FhirComplex,
   FhirDecimal,
@@ -33,7 +33,7 @@ import type {
   FhirParseWarning,
   FhirPosition,
   FhirResource,
-  IssueCode,
+  FhirWarningCode,
   IssueSeverity,
   ObservationValue,
   ObservationValueType,
@@ -61,7 +61,7 @@ describe("public types: the codec surface", () => {
 
   it("a warning is exactly { code; message; position }: no severity, and a location, never a value", () => {
     expectTypeOf<FhirParseWarning>().toEqualTypeOf<{
-      readonly code: IssueCode;
+      readonly code: FhirWarningCode;
       readonly message: string;
       readonly position: FhirPosition;
     }>();
@@ -74,7 +74,7 @@ describe("public types: the codec surface", () => {
     expectTypeOf<ReadResult["resource"]>().toEqualTypeOf<FhirComplex>();
     expectTypeOf<ReadResult["issues"]>().toEqualTypeOf<readonly FhirIssue[]>();
     expectTypeOf<FhirIssue>().toEqualTypeOf<{
-      readonly code: IssueCode;
+      readonly code: FhirWarningCode;
       readonly severity: IssueSeverity;
       readonly expression: string;
     }>();
@@ -132,14 +132,14 @@ describe("public types: validation & the typed fatal", () => {
     expectTypeOf<ValidationResult["toOperationOutcome"]>().toEqualTypeOf<() => FhirComplex>();
   });
 
-  it("FhirCodecError carries a registered FatalCode or, in strict mode, IssueCode, and a value-free location", () => {
+  it("FhirCodecError carries a registered FhirFatalCode or, in strict mode, FhirWarningCode, and a value-free location", () => {
     expectTypeOf<FhirCodecError>().toExtend<Error>();
-    expectTypeOf<FhirCodecError["code"]>().toEqualTypeOf<FatalCode | IssueCode>();
+    expectTypeOf<FhirCodecError["code"]>().toEqualTypeOf<FhirFatalCode | FhirWarningCode>();
     expectTypeOf<FhirCodecError["offset"]>().toEqualTypeOf<number | undefined>();
     expectTypeOf<FhirCodecError["expression"]>().toEqualTypeOf<string | undefined>();
     // The depth-bound guard (P11) is part of the fatal union.
-    expectTypeOf<"MAX_DEPTH_EXCEEDED">().toExtend<FatalCode>();
-    expectTypeOf<"INVALID_OPTIONS">().toExtend<FatalCode>();
+    expectTypeOf<"FHIR_MAX_DEPTH_EXCEEDED">().toExtend<FhirFatalCode>();
+    expectTypeOf<"FHIR_INVALID_OPTIONS">().toExtend<FhirFatalCode>();
   });
 
   it("parseResource and parseResourceXml take optional ParseOptions", () => {

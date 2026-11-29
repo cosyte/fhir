@@ -8,7 +8,7 @@
  *    a Node `Readable`, a web `ReadableStream`, a generator, and yields one {@link NdjsonRecord} per
  *    line as the bytes arrive. It buffers only the current partial line, never the file. A single line
  *    that grows past {@link NdjsonOptions.maxLineBytes} without a newline is cut off as a
- *    `LINE_TOO_LONG` record (a defense against an adversarial unterminated line exhausting memory).
+ *    `FHIR_NDJSON_LINE_TOO_LONG` record (a defense against an adversarial unterminated line exhausting memory).
  * 2. **Per-line error isolation.** A malformed line (bad JSON, or valid JSON that is not a resource)
  *    yields a record whose `error` is set and whose `resource` is absent, the stream **continues**.
  *    One poisoned line never aborts the export, and the failure is reported by **line number, never
@@ -28,24 +28,45 @@ import type { FhirIssue } from "../codec/issues.js";
 import type { RawJson } from "../codec/raw-json.js";
 
 /** Stable, value-free codes for a per-line NDJSON failure. */
-export const NDJSON_ERROR_CODES = {
+export const FHIR_NDJSON_ERROR_CODES = {
   /** The line is not well-formed JSON. */
-  MALFORMED_JSON: "MALFORMED_JSON",
+  FHIR_NDJSON_MALFORMED_JSON: "FHIR_NDJSON_MALFORMED_JSON",
   /** The line is valid JSON but not a resource (not a JSON object at the top level). */
-  NOT_A_RESOURCE: "NOT_A_RESOURCE",
+  FHIR_NDJSON_NOT_A_RESOURCE: "FHIR_NDJSON_NOT_A_RESOURCE",
   /** The line exceeded {@link NdjsonOptions.maxLineBytes} with no newline, cut off, not buffered. */
-  LINE_TOO_LONG: "LINE_TOO_LONG",
+  FHIR_NDJSON_LINE_TOO_LONG: "FHIR_NDJSON_LINE_TOO_LONG",
 } as const;
 
-/** One of the {@link NDJSON_ERROR_CODES}. */
-export type NdjsonErrorCode = (typeof NDJSON_ERROR_CODES)[keyof typeof NDJSON_ERROR_CODES];
+/** One of the {@link FHIR_NDJSON_ERROR_CODES}. */
+export type FhirNdjsonErrorCode =
+  (typeof FHIR_NDJSON_ERROR_CODES)[keyof typeof FHIR_NDJSON_ERROR_CODES];
+
+/**
+ * The NDJSON line error codes union under its old name.
+ *
+ * @deprecated Use {@link FhirNdjsonErrorCode}. Removed in the next minor release.
+ */
+export type NdjsonErrorCode = FhirNdjsonErrorCode;
+
+/**
+ * The NDJSON line error codes under their old, unprefixed keys.
+ *
+ * @deprecated Use {@link FHIR_NDJSON_ERROR_CODES}. Each old key maps to the new, prefixed code, so a comparison
+ *   written against this object still matches, and a comparison against a bare old string does
+ *   not. Removed in the next minor release.
+ */
+export const NDJSON_ERROR_CODES = {
+  MALFORMED_JSON: FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_MALFORMED_JSON,
+  NOT_A_RESOURCE: FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE,
+  LINE_TOO_LONG: FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_LINE_TOO_LONG,
+} as const;
 
 /** A value-free, isolated failure for a single NDJSON line, carries the line number, never content. */
 export interface NdjsonError {
   /** The 1-based line number of the failing line. */
   readonly line: number;
   /** The coded reason. */
-  readonly code: NdjsonErrorCode;
+  readonly code: FhirNdjsonErrorCode;
   /** A value-free description of the *kind* of failure, never the line's text. */
   readonly message: string;
 }
@@ -73,7 +94,7 @@ export interface NdjsonRecord {
 /** Options for the NDJSON readers. */
 export interface NdjsonOptions {
   /**
-   * The maximum bytes a single line may reach before a newline forces a `LINE_TOO_LONG` cut-off
+   * The maximum bytes a single line may reach before a newline forces a `FHIR_NDJSON_LINE_TOO_LONG` cut-off
    * (the no-whole-file-load / DoS guard). Default 16 MiB, comfortably above any real resource, far
    * below a memory hazard.
    */
@@ -82,14 +103,15 @@ export interface NdjsonOptions {
 
 const DEFAULT_MAX_LINE_BYTES = 16 * 1024 * 1024;
 
-const CODE_MESSAGES: Readonly<Record<NdjsonErrorCode, string>> = {
-  MALFORMED_JSON: "NDJSON line is not well-formed JSON.",
-  NOT_A_RESOURCE: "NDJSON line is valid JSON but not a FHIR resource (not a JSON object).",
-  LINE_TOO_LONG: "NDJSON line exceeded the maximum length and was not buffered.",
+const CODE_MESSAGES: Readonly<Record<FhirNdjsonErrorCode, string>> = {
+  FHIR_NDJSON_MALFORMED_JSON: "NDJSON line is not well-formed JSON.",
+  FHIR_NDJSON_NOT_A_RESOURCE:
+    "NDJSON line is valid JSON but not a FHIR resource (not a JSON object).",
+  FHIR_NDJSON_LINE_TOO_LONG: "NDJSON line exceeded the maximum length and was not buffered.",
 };
 
 /** Build a value-free {@link NdjsonError}. */
-function ndjsonError(line: number, code: NdjsonErrorCode): NdjsonError {
+function ndjsonError(line: number, code: FhirNdjsonErrorCode): NdjsonError {
   return { line, code, message: CODE_MESSAGES[code] };
 }
 
@@ -108,7 +130,7 @@ function ndjsonError(line: number, code: NdjsonErrorCode): NdjsonError {
  * ```ts
  * import { parseNdjsonLine } from "@cosyte/fhir";
  * parseNdjsonLine('{"resourceType":"Patient","id":"1"}', 1).resource; // the Patient model
- * parseNdjsonLine("{ not json", 2).error?.code;                       // "MALFORMED_JSON"
+ * parseNdjsonLine("{ not json", 2).error?.code;                       // "FHIR_NDJSON_MALFORMED_JSON"
  * ```
  */
 export function parseNdjsonLine(line: string, lineNumber = 1): NdjsonRecord {
@@ -120,10 +142,16 @@ export function parseNdjsonLine(line: string, lineNumber = 1): NdjsonRecord {
   try {
     raw = readRawJson(line);
   } catch {
-    return { line: lineNumber, error: ndjsonError(lineNumber, NDJSON_ERROR_CODES.MALFORMED_JSON) };
+    return {
+      line: lineNumber,
+      error: ndjsonError(lineNumber, FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_MALFORMED_JSON),
+    };
   }
   if (raw.t !== "obj") {
-    return { line: lineNumber, error: ndjsonError(lineNumber, NDJSON_ERROR_CODES.NOT_A_RESOURCE) };
+    return {
+      line: lineNumber,
+      error: ndjsonError(lineNumber, FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE),
+    };
   }
 
   let result: FhirResource;
@@ -136,7 +164,7 @@ export function parseNdjsonLine(line: string, lineNumber = 1): NdjsonRecord {
     if (err instanceof FhirCodecError) {
       return {
         line: lineNumber,
-        error: ndjsonError(lineNumber, NDJSON_ERROR_CODES.NOT_A_RESOURCE),
+        error: ndjsonError(lineNumber, FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE),
       };
     }
     /* v8 ignore next -- defensive, as above */
@@ -163,7 +191,7 @@ function decodeChunk(
  * (async-iterable), a web `ReadableStream` via `for await`, or a hand-rolled generator. Lines are
  * split on `\n` (a trailing `\r` is trimmed) as chunks flow; only the current partial line is held.
  * A blank line is skipped. A malformed line yields an `error` record and the stream continues; a line
- * that exceeds `maxLineBytes` before a newline yields a `LINE_TOO_LONG` record and is drained to the
+ * that exceeds `maxLineBytes` before a newline yields a `FHIR_NDJSON_LINE_TOO_LONG` record and is drained to the
  * next newline rather than buffered.
  *
  * @param source - An (async)iterable of UTF-8 text or byte chunks.
@@ -204,7 +232,7 @@ export async function* streamNdjson(
       const line = buffer.slice(0, newlineIndex);
       buffer = buffer.slice(newlineIndex + 1);
       if (draining) {
-        // We already emitted LINE_TOO_LONG for this line; this newline ends the drained remainder.
+        // We already emitted FHIR_NDJSON_LINE_TOO_LONG for this line; this newline ends the drained remainder.
         draining = false;
       } else {
         yield* emitLine(line);
@@ -219,7 +247,10 @@ export async function* streamNdjson(
     } else if (buffer.length > maxLineBytes) {
       // An unterminated line past the cap is cut off here, not buffered forever, then drained.
       lineNumber += 1;
-      yield { line: lineNumber, error: ndjsonError(lineNumber, NDJSON_ERROR_CODES.LINE_TOO_LONG) };
+      yield {
+        line: lineNumber,
+        error: ndjsonError(lineNumber, FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_LINE_TOO_LONG),
+      };
       buffer = "";
       draining = true;
     }

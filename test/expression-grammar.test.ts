@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ISSUE_CODES, parseResource, parseResourceXml, WITHHELD } from "../src/index.js";
+import { FHIR_WARNING_CODES, parseResource, parseResourceXml, WITHHELD } from "../src/index.js";
 
 /**
  * Every diagnostic a reader emits carries an `expression`, and R4 defines
@@ -119,7 +119,7 @@ describe("a diagnostic expression is a location, never a sentence", () => {
     ).warnings;
     expect(onObject).toEqual([
       {
-        code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION,
+        code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
         message: expect.any(String) as string,
         position: { expression: "Patient.name" },
       },
@@ -130,7 +130,7 @@ describe("a diagnostic expression is a location, never a sentence", () => {
     ).warnings;
     expect(onComplexArray).toEqual([
       {
-        code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION,
+        code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
         message: expect.any(String) as string,
         position: { expression: "Patient.contact" },
       },
@@ -141,7 +141,9 @@ describe("a diagnostic expression is a location, never a sentence", () => {
     const issues = parseResource(
       '{"resourceType":"Patient","Not An Element":{"x":1},"_Not An Element":{"id":"z"}}',
     ).warnings;
-    const misplaced = issues.filter((i) => i.code === ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION);
+    const misplaced = issues.filter(
+      (i) => i.code === FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+    );
     expect(misplaced.map((i) => i.position.expression)).toEqual([`Patient.${WITHHELD}`]);
   });
 });

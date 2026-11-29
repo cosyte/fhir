@@ -122,7 +122,7 @@ const resource = parseResource(
 const outcome = validateResource(resource);
 
 outcome.valid; // => false
-outcome.issues.map((issue) => [issue.code, issue.expression]); // => [["VITAL_SIGN_UNIT_NONCONFORMANT", "Observation.valueQuantity"]]
+outcome.issues.map((issue) => [issue.code, issue.expression]); // => [["FHIR_VITAL_SIGN_UNIT_NONCONFORMANT", "Observation.valueQuantity"]]
 ```
 
 ## Reference

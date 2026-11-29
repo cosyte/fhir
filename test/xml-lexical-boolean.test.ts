@@ -127,7 +127,7 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
  * as "inherit from the base element": `snapshot.ts` merges a differential's `mustSupport` only when
  * it is not `undefined`, so reading an XML `<mustSupport value="false"/>` that base read as
  * `undefined` would let the differential **overwrite** an inherited `true` and **retire** a
- * `MUST_SUPPORT_ABSENT` the base emitted. Adding a negation is safe; removing a finding is the one
+ * `FHIR_MUST_SUPPORT_ABSENT` the base emitted. Adding a negation is safe; removing a finding is the one
  * direction this layer must not move in without its own measurement. So the census is reported and
  * the two sites are left standing, pinned here.
  */
@@ -161,7 +161,7 @@ describe("the profile booleans written in XML are still unread, deliberately", (
 
   it("raises no profile diagnostic off an XML must-support flag, on either tree", () => {
     // The counterpart to the read above, and the reason no diagnostic moves in this change:
-    // `MUST_SUPPORT_ABSENT` is the only issue any of the censused boolean reads feeds, and this
+    // `FHIR_MUST_SUPPORT_ABSENT` is the only issue any of the censused boolean reads feeds, and this
     // one is unchanged, so `collectProfileIssues` returns the same thing base did.
     const resource = parseResourceXml(
       xmlStructureDefinition('<mustSupport value="true"/>').replace(

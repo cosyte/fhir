@@ -232,21 +232,23 @@ describe("AC-1: each error-severity constraint on the type and on DomainResource
     for (const key of ["dom-2", "dom-4", "dom-5"] as const) {
       it(`AC-1: ${key} is evaluated on a ${type} with no profile`, () => {
         const result = validate({ ...MINIMAL[type], ...DOMAIN_VIOLATIONS[key] });
-        expect(carrying(result, key)).toEqual([["INVARIANT_VIOLATED", "error", type]]);
+        expect(carrying(result, key)).toEqual([["FHIR_INVARIANT_VIOLATED", "error", type]]);
         expect(result.valid).toBe(false);
       });
     }
 
     it(`AC-1: dom-3 is reported on a ${type} carrying a contained resource, never assumed`, () => {
       const result = validate({ ...MINIMAL[type], contained: [CONTAINED_PRACTITIONER] });
-      expect(carrying(result, "dom-3")).toEqual([["INVARIANT_UNCHECKED", "information", type]]);
+      expect(carrying(result, "dom-3")).toEqual([
+        ["FHIR_INVARIANT_UNCHECKED", "information", type],
+      ]);
     });
 
     for (const key of OWN_ERROR_KEYS[type]) {
       it(`AC-1: ${key} is evaluated on a ${type} with no profile`, () => {
         const result = validate(TYPE_KEY_VIOLATIONS[key] ?? {});
         expect(carrying(result, key).map(([code, severity]) => [code, severity])).toEqual([
-          ["INVARIANT_VIOLATED", "error"],
+          ["FHIR_INVARIANT_VIOLATED", "error"],
         ]);
         expect(result.valid).toBe(false);
       });
@@ -255,7 +257,7 @@ describe("AC-1: each error-severity constraint on the type and on DomainResource
 });
 
 describe("AC-2 / AC-7: dom-3, outside the subset with contained content, decided without", () => {
-  it("AC-2: a constraint outside the subset is INVARIANT_UNCHECKED naming its key, never satisfied", () => {
+  it("AC-2: a constraint outside the subset is FHIR_INVARIANT_UNCHECKED naming its key, never satisfied", () => {
     const result = validate({
       resourceType: "Patient",
       contained: [CONTAINED_PRACTITIONER],
@@ -264,7 +266,7 @@ describe("AC-2 / AC-7: dom-3, outside the subset with contained content, decided
     const dom3 = result.issues.filter((i) => i.constraint === "dom-3");
     expect(dom3).toEqual([
       {
-        code: "INVARIANT_UNCHECKED",
+        code: "FHIR_INVARIANT_UNCHECKED",
         severity: "information",
         type: "informational",
         expression: "Patient",
@@ -276,7 +278,7 @@ describe("AC-2 / AC-7: dom-3, outside the subset with contained content, decided
   it("AC-7: a contained entry draws dom-3 unchecked and no dom-3 violation, referenced or not", () => {
     const unreferenced = validate({ resourceType: "Patient", contained: [CONTAINED_PRACTITIONER] });
     expect(carrying(unreferenced, "dom-3")).toEqual([
-      ["INVARIANT_UNCHECKED", "information", "Patient"],
+      ["FHIR_INVARIANT_UNCHECKED", "information", "Patient"],
     ]);
   });
 
@@ -315,7 +317,7 @@ describe("AC-7: a type-matching profile whose snapshot carries R4's dom-3 as wri
     });
   }
 
-  it("AC-7: a contained entry still draws exactly one dom-3 INVARIANT_UNCHECKED under the profile", () => {
+  it("AC-7: a contained entry still draws exactly one dom-3 FHIR_INVARIANT_UNCHECKED under the profile", () => {
     const result = validate(
       {
         resourceType: "Patient",
@@ -324,14 +326,16 @@ describe("AC-7: a type-matching profile whose snapshot carries R4's dom-3 as wri
       },
       { profiles: [carryingDom3("Patient", DOM3)] },
     );
-    expect(carrying(result, "dom-3")).toEqual([["INVARIANT_UNCHECKED", "information", "Patient"]]);
+    expect(carrying(result, "dom-3")).toEqual([
+      ["FHIR_INVARIANT_UNCHECKED", "information", "Patient"],
+    ]);
   });
 
   it("AC-11: collectInvariantIssues, called directly, still reports the profile's dom-3 unchecked", () => {
     const resource = parseResource('{"resourceType":"Patient"}');
     expect(collectInvariantIssues(resource, carryingDom3("Patient", DOM3))).toEqual([
       {
-        code: "INVARIANT_UNCHECKED",
+        code: "FHIR_INVARIANT_UNCHECKED",
         severity: "information",
         type: "informational",
         expression: "Patient",
@@ -345,7 +349,9 @@ describe("AC-7: a type-matching profile whose snapshot carries R4's dom-3 as wri
     // is about R4's own dom-3, so a different expression under the key is never assumed to hold.
     const other = DOM3.replaceAll("as(", "ofType(");
     const result = validate(MINIMAL.Patient, { profiles: [carryingDom3("Patient", other)] });
-    expect(carrying(result, "dom-3")).toEqual([["INVARIANT_UNCHECKED", "information", "Patient"]]);
+    expect(carrying(result, "dom-3")).toEqual([
+      ["FHIR_INVARIANT_UNCHECKED", "information", "Patient"],
+    ]);
   });
 });
 
@@ -380,9 +386,9 @@ describe("AC-3: each listed key returns valid false at the violating occurrence"
     },
   ];
   for (const { key, doc, at } of cases) {
-    it(`AC-3: ${key} is INVARIANT_VIOLATED at error, at ${at}`, () => {
+    it(`AC-3: ${key} is FHIR_INVARIANT_VIOLATED at error, at ${at}`, () => {
       const result = validate(doc);
-      expect(carrying(result, key)).toEqual([["INVARIANT_VIOLATED", "error", at]]);
+      expect(carrying(result, key)).toEqual([["FHIR_INVARIANT_VIOLATED", "error", at]]);
       expect(result.valid).toBe(false);
     });
   }
@@ -422,8 +428,8 @@ describe("AC-3: each listed key returns valid false at the violating occurrence"
         [element]: [bad[element], good[element], bad[element]],
       });
       expect(carrying(result, key)).toEqual([
-        ["INVARIANT_VIOLATED", "error", `${type}.${element}[0]`],
-        ["INVARIANT_VIOLATED", "error", `${type}.${element}[2]`],
+        ["FHIR_INVARIANT_VIOLATED", "error", `${type}.${element}[0]`],
+        ["FHIR_INVARIANT_VIOLATED", "error", `${type}.${element}[2]`],
       ]);
     });
   }
@@ -577,7 +583,7 @@ describe("AC-6: ele-1 and ext-1 at every depth outside contained", () => {
   for (const { name, key, doc, at } of cases) {
     it(`AC-6: ${name}`, () => {
       const result = validate(doc);
-      expect(carrying(result, key)).toEqual([["INVARIANT_VIOLATED", "error", at]]);
+      expect(carrying(result, key)).toEqual([["FHIR_INVARIANT_VIOLATED", "error", at]]);
       expect(result.valid).toBe(false);
     });
   }
@@ -799,16 +805,16 @@ describe("AC-9: a conformant document of each type validates clean, from JSON an
   for (const type of MODELED_TYPES) {
     const json = JSON.stringify(CONFORMANT[type]);
 
-    it(`AC-9: a conformant ${type} read from JSON is valid with no INVARIANT_VIOLATED`, () => {
+    it(`AC-9: a conformant ${type} read from JSON is valid with no FHIR_INVARIANT_VIOLATED`, () => {
       const read = parseResource(json);
       expect(read.warnings).toEqual([]);
       const result = validateResource(read);
-      expect(result.issues.filter((i) => i.code === "INVARIANT_VIOLATED")).toEqual([]);
+      expect(result.issues.filter((i) => i.code === "FHIR_INVARIANT_VIOLATED")).toEqual([]);
       expect(result.issues.filter((i) => i.severity === "error")).toEqual([]);
       expect(result.valid).toBe(true);
     });
 
-    it(`AC-9: the same ${type} read from its XML spelling is valid with no INVARIANT_VIOLATED`, () => {
+    it(`AC-9: the same ${type} read from its XML spelling is valid with no FHIR_INVARIANT_VIOLATED`, () => {
       const xml = serializeResourceXml(parseResource(json));
       const read = parseResourceXml(xml);
       // The extension holding only nested extensions, at the root and one level down, reads as an
@@ -818,7 +824,7 @@ describe("AC-9: a conformant document of each type validates clean, from JSON an
       expect(nodesEquivalent(read, parseResource(json))).toBe(true);
       expect(serializeResourceXml(read)).toBe(xml);
       const result = validateResource(read);
-      expect(result.issues.filter((i) => i.code === "INVARIANT_VIOLATED")).toEqual([]);
+      expect(result.issues.filter((i) => i.code === "FHIR_INVARIANT_VIOLATED")).toEqual([]);
       expect(result.issues.filter((i) => i.severity === "error")).toEqual([]);
       expect(result.valid).toBe(true);
     });
@@ -874,7 +880,7 @@ describe("AC-10: a profile carrying a base constraint does not double its findin
     it(`AC-10: ${key} violated at one occurrence is reported once with the profile`, () => {
       const result = validate(VIOLATES_FOUR_ONCE, { profiles: [baseConstraintProfile()] });
       expect(
-        result.issues.filter((i) => i.code === "INVARIANT_VIOLATED" && i.constraint === key),
+        result.issues.filter((i) => i.code === "FHIR_INVARIANT_VIOLATED" && i.constraint === key),
       ).toHaveLength(1);
     });
   }
@@ -888,9 +894,11 @@ describe("AC-10: a profile carrying a base constraint does not double its findin
       },
       { profiles: [baseConstraintProfile()] },
     );
-    expect(carrying(result, "pat-1")).toEqual([["INVARIANT_VIOLATED", "error", "Patient.contact"]]);
+    expect(carrying(result, "pat-1")).toEqual([
+      ["FHIR_INVARIANT_VIOLATED", "error", "Patient.contact"],
+    ]);
     expect(carrying(result, "ext-1")).toEqual([
-      ["INVARIANT_VIOLATED", "error", "Patient.extension"],
+      ["FHIR_INVARIANT_VIOLATED", "error", "Patient.extension"],
     ]);
   });
 
@@ -907,7 +915,7 @@ describe("AC-10: a profile carrying a base constraint does not double its findin
     });
     expect(
       carrying(validate({ resourceType: "Patient" }, { profiles: [profile] }), "local-1"),
-    ).toEqual([["INVARIANT_VIOLATED", "error", "Patient"]]);
+    ).toEqual([["FHIR_INVARIANT_VIOLATED", "error", "Patient"]]);
   });
 });
 
@@ -917,28 +925,28 @@ describe("AC-11: collectInvariantIssues, called directly, still reports every ba
     const issues = collectInvariantIssues(resource, baseConstraintProfile());
     expect(issues).toEqual([
       {
-        code: "INVARIANT_VIOLATED",
+        code: "FHIR_INVARIANT_VIOLATED",
         severity: "error",
         type: "invariant",
         expression: "Patient",
         constraint: "dom-2",
       },
       {
-        code: "INVARIANT_VIOLATED",
+        code: "FHIR_INVARIANT_VIOLATED",
         severity: "error",
         type: "invariant",
         expression: "Patient.maritalStatus",
         constraint: "ele-1",
       },
       {
-        code: "INVARIANT_VIOLATED",
+        code: "FHIR_INVARIANT_VIOLATED",
         severity: "error",
         type: "invariant",
         expression: "Patient.extension",
         constraint: "ext-1",
       },
       {
-        code: "INVARIANT_VIOLATED",
+        code: "FHIR_INVARIANT_VIOLATED",
         severity: "error",
         type: "invariant",
         expression: "Patient.contact",
@@ -956,10 +964,10 @@ describe("AC-12: a type outside the eight, or an unreadable type, draws none of 
     contained: [{ resourceType: "Practitioner", id: "pr1", meta: { versionId: "2" } }],
   };
   for (const resourceType of ["Practitioner", "SyntheticUnmodeled"]) {
-    it(`AC-12: ${resourceType} draws no base-constraint finding and stays RESOURCE_NOT_MODELED`, () => {
+    it(`AC-12: ${resourceType} draws no base-constraint finding and stays FHIR_RESOURCE_NOT_MODELED`, () => {
       const result = validate({ resourceType, ...violations });
       expect(keysOf(result.issues).filter((key) => ALL_KEYS.has(key))).toEqual([]);
-      expect(result.issues.map((i) => i.code)).toContain("RESOURCE_NOT_MODELED");
+      expect(result.issues.map((i) => i.code)).toContain("FHIR_RESOURCE_NOT_MODELED");
     });
   }
   const unreadable: readonly [string, Doc][] = [
@@ -1047,7 +1055,7 @@ describe("AC-14: no finding echoes a value from a violating instance", () => {
     const keys = new Set(
       documents.flatMap((doc) =>
         validate(doc)
-          .issues.filter((i) => i.code === "INVARIANT_VIOLATED")
+          .issues.filter((i) => i.code === "FHIR_INVARIANT_VIOLATED")
           .map((i) => i.constraint),
       ),
     );

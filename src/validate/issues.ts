@@ -80,31 +80,31 @@ export type IssueType = (typeof ISSUE_TYPES)[keyof typeof ISSUE_TYPES];
  * `as const` so the union is exact and a comparison is typo-checked. **Renaming a code is a breaking
  * change**; the set is snapshotted (see `test/validation-codes.test.ts`).
  */
-export const VALIDATION_CODES = {
+export const FHIR_VALIDATION_CODES = {
   /** Layer 1, an element the resource's structure does not define at this location. */
-  UNKNOWN_ELEMENT: "UNKNOWN_ELEMENT",
+  FHIR_UNKNOWN_ELEMENT: "FHIR_UNKNOWN_ELEMENT",
   /** Layer 1, the resource carries no `resourceType`, so it cannot be structurally validated. */
-  RESOURCE_TYPE_UNKNOWN: "RESOURCE_TYPE_UNKNOWN",
+  FHIR_RESOURCE_TYPE_UNKNOWN: "FHIR_RESOURCE_TYPE_UNKNOWN",
   /** Layer 1, no schema is available for this resource type; structural layers were skipped. */
-  RESOURCE_NOT_MODELED: "RESOURCE_NOT_MODELED",
+  FHIR_RESOURCE_NOT_MODELED: "FHIR_RESOURCE_NOT_MODELED",
   /** Layer 1, an element's node shape (primitive / complex) is not what its datatype expects. */
-  TYPE_MISMATCH: "TYPE_MISMATCH",
+  FHIR_TYPE_MISMATCH: "FHIR_TYPE_MISMATCH",
   /** Layer 1, more than one variant of a `choice[x]` element is present. */
-  CHOICE_AMBIGUOUS: "CHOICE_AMBIGUOUS",
+  FHIR_CHOICE_AMBIGUOUS: "FHIR_CHOICE_AMBIGUOUS",
   /** Layer 2, a required element (min ≥ 1) is absent. */
-  CARDINALITY_MIN: "CARDINALITY_MIN",
+  FHIR_CARDINALITY_MIN: "FHIR_CARDINALITY_MIN",
   /** Layer 2, an element appears more times than its maximum cardinality allows. */
-  CARDINALITY_MAX: "CARDINALITY_MAX",
+  FHIR_CARDINALITY_MAX: "FHIR_CARDINALITY_MAX",
   /** Layer 3, a primitive value does not match its datatype's lexical form. */
-  PRIMITIVE_INVALID: "PRIMITIVE_INVALID",
+  FHIR_PRIMITIVE_INVALID: "FHIR_PRIMITIVE_INVALID",
   /** Layer 3, a `code` value is outside a required-strength enumerated binding. */
-  CODE_INVALID: "CODE_INVALID",
+  FHIR_CODE_INVALID: "FHIR_CODE_INVALID",
   /**
    * Safety, an element carries a `modifierExtension` this library does not understand.
    * FHIR's `?!` rule forbids ignoring an unknown modifier, so this **fails closed** (an `error`): the
    * element cannot be safely processed. See {@link ./safety.js}.
    */
-  UNHANDLED_MODIFIER_EXTENSION: "UNHANDLED_MODIFIER_EXTENSION",
+  FHIR_UNHANDLED_MODIFIER_EXTENSION: "FHIR_UNHANDLED_MODIFIER_EXTENSION",
   /**
    * Safety, the document wrote a property name more than once, so an element holds several values
    * and nothing says which the sender meant. FHIR JSON requires unique property names (json.html §2.6.2:
@@ -112,7 +112,7 @@ export const VALIDATION_CODES = {
    * `SHALL` and an `error`. The reader keeps every value (see {@link ../model/node.js} `duplicates`),
    * so this reports an ambiguity, never a loss.
    */
-  DUPLICATE_PROPERTY: "DUPLICATE_PROPERTY",
+  FHIR_DUPLICATE_PROPERTY: "FHIR_DUPLICATE_PROPERTY",
   /**
    * Safety, a single-valued (`0..1`) safety element, or `resourceType`, arrived wrapped in a JSON
    * array. FHIR JSON writes a single-valued element as a name/value pair and uses an array only for a
@@ -123,10 +123,10 @@ export const VALIDATION_CODES = {
    * sender wrote goes unreported and the record reads live. Nothing is lost, the wrapper is preserved
    * and the safety layer reads through it; this reports that the encoding was ambiguous.
    */
-  ARRAY_WRAPPED_SCALAR: "ARRAY_WRAPPED_SCALAR",
+  FHIR_ARRAY_WRAPPED_SCALAR: "FHIR_ARRAY_WRAPPED_SCALAR",
   /**
    * Safety, an `Observation.value[x]` choice element arrived wrapped in a JSON array. The same
-   * non-conformant encoding {@link VALIDATION_CODES.ARRAY_WRAPPED_SCALAR} reports (json.html
+   * non-conformant encoding {@link FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_SCALAR} reports (json.html
    * §2.6.2.2 reserves the array for a repeating element), at the one position whose cardinality is
    * decided by a choice rather than by a per-resource element table, so it needs a code of its own
    * rather than a wider window on that one. An `error`.
@@ -147,39 +147,39 @@ export const VALIDATION_CODES = {
    * Value-free, the location of the choice variant, never the magnitude, unit or code inside the
    * wrapper.
    */
-  ARRAY_WRAPPED_CHOICE: "ARRAY_WRAPPED_CHOICE",
+  FHIR_ARRAY_WRAPPED_CHOICE: "FHIR_ARRAY_WRAPPED_CHOICE",
   /**
    * Safety, the document wrote a JSON array **inside another array**. FHIR JSON uses an array for a
    * repeating element and for nothing else (json.html §2.6.2.2), so a list of lists has no meaning at
    * any position and this is a non-conformant encoding wherever it appears, which is why it needs no
    * cardinality rule and cannot fire on a conformant document. Reported at every position the model
    * has a node for; a `_`-sibling the reader discards whole is the stated exception, and draws a
-   * reader warning instead: `UNKNOWN_PROPERTY` for an unrecognised member of a `_`-sibling object,
-   * `MISPLACED_PRIMITIVE_EXTENSION` for a sibling on an object or on a non-primitive array, not one
+   * reader warning instead: `FHIR_UNKNOWN_PROPERTY` for an unrecognised member of a `_`-sibling object,
+   * `FHIR_MISPLACED_PRIMITIVE_EXTENSION` for a sibling on an object or on a non-primitive array, not one
    * code for all three. An `error`, and one of the two on this list
    * where the reader could **not model** what the sender wrote (the other is
-   * {@link VALIDATION_CODES.DROPPED_ELEMENT_TEXT}): the codec does not model an inner array, so this
+   * {@link FHIR_VALIDATION_CODES.FHIR_DROPPED_ELEMENT_TEXT}): the codec does not model an inner array, so this
    * reports a loss of *structure* rather than an ambiguity, though the array's JSON text is kept and
    * readable (see {@link ../model/node.js} `nestedArrayContent`). Left unreported it is among the worst of the
    * set, because the model then looks exactly like an element that was legitimately absent, and a
    * refuted allergy, a resolved condition, or an entire resource inside a Bundle entry reads back as
    * a clean document. Value-free, the position the inner array occupied, never its contents.
    */
-  NESTED_ARRAY: "NESTED_ARRAY",
+  FHIR_NESTED_ARRAY: "FHIR_NESTED_ARRAY",
   /**
    * Safety, an XML document wrote **character data directly on a FHIR element**. FHIR XML carries a
    * primitive's value in the `value` attribute (xml.html §2.6.1), so text written as element content
    * has no slot on the model and the reader drops it: `<status>entered-in-error</status>` yields a
    * `status` with no value. An `error`, and the only code on this list where the content is neither
-   * modeled **nor kept**: unlike {@link VALIDATION_CODES.NESTED_ARRAY}, which preserves the array's
+   * modeled **nor kept**: unlike {@link FHIR_VALIDATION_CODES.FHIR_NESTED_ARRAY}, which preserves the array's
    * JSON text, the character data is discarded outright, because reading it back would be a
    * tolerance for a non-conformant encoding rather than a report of one. Left unreported it reaches the same harm as
-   * {@link VALIDATION_CODES.NESTED_ARRAY} by the other wire format, because the model is again
+   * {@link FHIR_VALIDATION_CODES.FHIR_NESTED_ARRAY} by the other wire format, because the model is again
    * indistinguishable from an element that was legitimately absent: a retraction, a `refuted`
    * verification status, or a dose *number* beside a surviving unit and UCUM code all read back as a
    * clean document. Value-free, the position the text occupied, never its contents.
    */
-  DROPPED_ELEMENT_TEXT: "DROPPED_ELEMENT_TEXT",
+  FHIR_DROPPED_ELEMENT_TEXT: "FHIR_DROPPED_ELEMENT_TEXT",
   /**
    * Safety, an element carries a DataAbsentReason extension **and a value of its own**, so the
    * document asserts both that the element holds that value and that it holds none. An `error`
@@ -190,10 +190,10 @@ export const VALIDATION_CODES = {
    *
    * Cannot fire on a conformant document: an element the sender has data for is written with the
    * data and no marker. It is **not** the `Observation.dataAbsentReason` ELEMENT beside a `value[x]`,
-   * which is the `obs-6` invariant and reports as {@link VALIDATION_CODES.INVARIANT_VIOLATED}; the
+   * which is the `obs-6` invariant and reports as {@link FHIR_VALIDATION_CODES.FHIR_INVARIANT_VIOLATED}; the
    * element is not the extension, and the two never report about one another's shape.
    */
-  ABSENCE_MARKER_CONFLICT: "ABSENCE_MARKER_CONFLICT",
+  FHIR_ABSENCE_MARKER_CONFLICT: "FHIR_ABSENCE_MARKER_CONFLICT",
   /**
    * Safety, an element carries a DataAbsentReason extension whose reason this library could not
    * read: no `valueCode`, one holding no readable string, an empty one, one written twice, or a code
@@ -208,12 +208,12 @@ export const VALIDATION_CODES = {
    * this is the record that a declaration was made and could not be honored. Value-free, the
    * location of the element, never the code that failed to match.
    */
-  ABSENCE_MARKER_UNREADABLE: "ABSENCE_MARKER_UNREADABLE",
+  FHIR_ABSENCE_MARKER_UNREADABLE: "FHIR_ABSENCE_MARKER_UNREADABLE",
   /**
    * Safety, the resource is marked `entered-in-error` and is therefore **retracted, not
    * data**. Surfaced as `information` (it is not itself a defect) so a consumer cannot miss it.
    */
-  RETRACTED_RESOURCE: "RETRACTED_RESOURCE",
+  FHIR_RETRACTED_RESOURCE: "FHIR_RETRACTED_RESOURCE",
   /**
    * Invariant, a resource constraint failed. Three sources raise it, each with or without the
    * others: the safety layer's named invariants (`ait-1`/`ait-2`, `con-3`/`con-4`/`con-5`,
@@ -224,7 +224,7 @@ export const VALIDATION_CODES = {
    * constraint key travels in {@link ValidationIssue.constraint}, and the severity mirrors the
    * constraint's own (`error`, except a `warning` constraint such as the best-practice `con-3`).
    */
-  INVARIANT_VIOLATED: "INVARIANT_VIOLATED",
+  FHIR_INVARIANT_VIOLATED: "FHIR_INVARIANT_VIOLATED",
   /**
    * Invariant, a `constraint`'s FHIRPath `expression`, from a supplied profile or from the R4 base
    * constraints the base-constraint layer evaluates, is **outside the bounded
@@ -236,34 +236,34 @@ export const VALIDATION_CODES = {
    * same occurrence is not reported this way, because that constraint was evaluated: R4's `dom-3`
    * on a resource with nothing contained draws nothing, with or without a profile.
    */
-  INVARIANT_UNCHECKED: "INVARIANT_UNCHECKED",
+  FHIR_INVARIANT_UNCHECKED: "FHIR_INVARIANT_UNCHECKED",
   /**
    * Quantity/UCUM, a `Quantity` claims the UCUM `system` but its `code` is absent or not a
    * shape-valid UCUM expression, so the unit cannot be trusted for machine use. A `warning`
    * (`value`): the value is **preserved verbatim and never converted**, the library does not bundle
    * UCUM content, so it cannot assert the code *is* a real unit, only that it is present and well-shaped.
    */
-  UCUM_UNIT_UNRECOGNIZED: "UCUM_UNIT_UNRECOGNIZED",
+  FHIR_UCUM_UNIT_UNRECOGNIZED: "FHIR_UCUM_UNIT_UNRECOGNIZED",
   /**
    * Quantity/UCUM, a vital-signs Observation's measured value carries a unit the FHIR
    * vital-signs profile forbids for that LOINC code (wrong UCUM `code`, or a non-UCUM `system`). An
    * `error` (`code-invalid`): the vital-signs profile *requires* the unit, so a nonconformant one is a
    * profile violation, compared on the UCUM `code` (case- and bracket-sensitive), never the `unit` string.
    */
-  VITAL_SIGN_UNIT_NONCONFORMANT: "VITAL_SIGN_UNIT_NONCONFORMANT",
+  FHIR_VITAL_SIGN_UNIT_NONCONFORMANT: "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT",
   /**
    * Quantity/UCUM, an Observation whose profile expects a numeric `Quantity` value carries
    * a different `value[x]` variant instead (e.g. `valueString`). A `warning` (`value`): the value is
    * preserved and surfaced by its real type, a caller must not read it as a number.
    */
-  VALUE_TYPE_UNEXPECTED: "VALUE_TYPE_UNEXPECTED",
+  FHIR_VALUE_TYPE_UNEXPECTED: "FHIR_VALUE_TYPE_UNEXPECTED",
   /**
    * Terminology, a bound coding's `system` URI is not in the frozen known-systems registry
    * (and not one the binding's value set draws from). Always `information` (`code-invalid`): an
    * unknown system may be a legitimate local/proprietary one, so it is never a defect, it only means
    * the library cannot validate codes drawn from it. Content-free, so it can never flip validity.
    */
-  CODE_SYSTEM_UNKNOWN: "CODE_SYSTEM_UNKNOWN",
+  FHIR_CODE_SYSTEM_UNKNOWN: "FHIR_CODE_SYSTEM_UNKNOWN",
   /**
    * Terminology, a bound coding uses a **known** code `system` that is not one the
    * binding's value set draws from (e.g. an ICD-10-CM code where the binding expects RxNorm + SNOMED).
@@ -272,7 +272,7 @@ export const VALIDATION_CODES = {
    * `extensible`/`preferred` → `warning`, since a different system may be a legitimate extension;
    * `example` → none). Compared on the `system` URI, never a code value.
    */
-  CODE_SYSTEM_UNEXPECTED: "CODE_SYSTEM_UNEXPECTED",
+  FHIR_CODE_SYSTEM_UNEXPECTED: "FHIR_CODE_SYSTEM_UNEXPECTED",
   /**
    * Terminology, a configured terminology service reported that a bound coding's
    * `(system, code)` is **not a member** of the binding's value set. Severity follows the binding
@@ -286,7 +286,7 @@ export const VALIDATION_CODES = {
    * made against, or the explicit mark that it declared none. Severity, emission and the fail-safe
    * degrade are all independent of it.
    */
-  CODE_NOT_IN_VALUESET: "CODE_NOT_IN_VALUESET",
+  FHIR_CODE_NOT_IN_VALUESET: "FHIR_CODE_NOT_IN_VALUESET",
   /**
    * Profile, an instance element is present under a **closed** slicing whose discriminators
    * matched none of the profile's defined slices. A `structure` `error`: `closed` slicing forbids
@@ -294,7 +294,7 @@ export const VALIDATION_CODES = {
    * nothing; under `openAtEnd` it is allowed only in the trailing position, this library flags a
    * closed-slicing miss and leaves the ordering nuance unenforced.)
    */
-  PROFILE_SLICE_UNMATCHED: "PROFILE_SLICE_UNMATCHED",
+  FHIR_PROFILE_SLICE_UNMATCHED: "FHIR_PROFILE_SLICE_UNMATCHED",
   /**
    * Profile, a slicing whose membership this library could not decide (a `profile` discriminator,
    * the R5-only `position`, a reference that leaves the closure, ...; the finding's
@@ -302,7 +302,7 @@ export const VALIDATION_CODES = {
    * **unchecked, never silently passed** (the fail-safe): the library does not guess a slice
    * assignment it cannot justify.
    */
-  PROFILE_SLICE_UNCHECKED: "PROFILE_SLICE_UNCHECKED",
+  FHIR_PROFILE_SLICE_UNCHECKED: "FHIR_PROFILE_SLICE_UNCHECKED",
   /**
    * Profile, the profile defines a slice under an element that declares no `slicing` (or that is
    * missing from the snapshot), so nothing says which occurrences belong to the slice. Emitted as
@@ -310,7 +310,7 @@ export const VALIDATION_CODES = {
    * **not checked**, never silently passed. A profile whose snapshot declares the slicing is
    * checked as usual.
    */
-  PROFILE_SLICE_NO_SLICING: "PROFILE_SLICE_NO_SLICING",
+  FHIR_PROFILE_SLICE_NO_SLICING: "FHIR_PROFILE_SLICE_NO_SLICING",
   /**
    * Profile, an element the profile marks **must-support** is absent from the instance.
    * **Always `information`, never an error** (the fail-safe, and the single most important
@@ -319,62 +319,62 @@ export const VALIDATION_CODES = {
    * requirement. A strict client that errors on an absent must-support element is the classic bug this
    * code exists to avoid.
    */
-  MUST_SUPPORT_ABSENT: "MUST_SUPPORT_ABSENT",
+  FHIR_MUST_SUPPORT_ABSENT: "FHIR_MUST_SUPPORT_ABSENT",
   /**
    * Profile, the instance's `meta.profile` declares a profile at a version the supplied
    * profile set does not carry (`canonical|version` with a different version, or an unresolvable
    * canonical). A `warning` (`business-rule`): an unknown profile
    * version is flagged rather than silently best-effort-validating against a different one.
    */
-  PROFILE_VERSION_MISMATCH: "PROFILE_VERSION_MISMATCH",
+  FHIR_PROFILE_VERSION_MISMATCH: "FHIR_PROFILE_VERSION_MISMATCH",
   /**
    * Profile, an element carries a value that is not **exactly** the profile's `fixed[x]`.
    * A `value` `error`: `fixed[x]` is an equality constraint (the element SHALL match the fixed value
    * exactly, including every nested property). Compared structurally and precision-exactly (decimals
    * via {@link ../model/decimal.js}), never by echoing the value.
    */
-  PROFILE_FIXED_MISMATCH: "PROFILE_FIXED_MISMATCH",
+  FHIR_PROFILE_FIXED_MISMATCH: "FHIR_PROFILE_FIXED_MISMATCH",
   /**
    * Profile, an element does not match the profile's `pattern[x]`. A `value` `error`:
    * `pattern[x]` is a **subset** constraint (the element SHALL contain *at least* the pattern's
    * properties and values, but may carry more), the weaker sibling of `fixed[x]`. Value-free.
    */
-  PROFILE_PATTERN_MISMATCH: "PROFILE_PATTERN_MISMATCH",
+  FHIR_PROFILE_PATTERN_MISMATCH: "FHIR_PROFILE_PATTERN_MISMATCH",
   /**
    * Profile, an occurrence of a `choice[x]` element is of a type the profile does not allow there
    * (`valueString` where the profile narrows `value[x]` to `Quantity`). A `structure` `error`.
    * Decided from the occurrence's own name, never its value.
    */
-  PROFILE_TYPE_MISMATCH: "PROFILE_TYPE_MISMATCH",
+  FHIR_PROFILE_TYPE_MISMATCH: "FHIR_PROFILE_TYPE_MISMATCH",
   /**
    * Profile, a `Reference` names a resource of a type none of the element's `targetProfile`s
    * allows. The type is read from the target when it resolves in the resource's `contained` set or,
    * for a Bundle, its entries, and otherwise from the reference's own `Type/id` form. A `structure`
    * `error`. Value-free, the location of the reference, never the reference.
    */
-  PROFILE_REFERENCE_TARGET_MISMATCH: "PROFILE_REFERENCE_TARGET_MISMATCH",
+  FHIR_PROFILE_REFERENCE_TARGET_MISMATCH: "FHIR_PROFILE_REFERENCE_TARGET_MISMATCH",
   /**
    * Profile, a string value is longer than the profile's `maxLength` for the element. A `value`
    * `error`. Value-free, never the value or its length.
    */
-  PROFILE_MAX_LENGTH: "PROFILE_MAX_LENGTH",
+  FHIR_PROFILE_MAX_LENGTH: "FHIR_PROFILE_MAX_LENGTH",
   /**
    * Profile, a number is below the profile's `minValue[x]` for the element. A `value` `error`.
    * Compared exactly, as decimals, never through a floating-point number.
    */
-  PROFILE_MIN_VALUE: "PROFILE_MIN_VALUE",
+  FHIR_PROFILE_MIN_VALUE: "FHIR_PROFILE_MIN_VALUE",
   /**
    * Profile, a number is above the profile's `maxValue[x]` for the element. A `value` `error`.
    * Compared exactly, as decimals, never through a floating-point number.
    */
-  PROFILE_MAX_VALUE: "PROFILE_MAX_VALUE",
+  FHIR_PROFILE_MAX_VALUE: "FHIR_PROFILE_MAX_VALUE",
   /**
    * Profile, the profile places a constraint on a present element that this library does not
    * check, so the element is reported **not checked, never silently passed**. Emitted as
    * `information` at the element (or the occurrence), and the finding's `uncheckedConstraint` names
    * the kind of constraint, one of {@link PROFILE_UNCHECKED_CONSTRAINTS}.
    */
-  PROFILE_CONSTRAINT_UNCHECKED: "PROFILE_CONSTRAINT_UNCHECKED",
+  FHIR_PROFILE_CONSTRAINT_UNCHECKED: "FHIR_PROFILE_CONSTRAINT_UNCHECKED",
   /**
    * Bundle, a `Reference` inside a Bundle entry (or a `#fragment` inside a resource's
    * `contained`) that could not be resolved within the resolution closure: a fragment whose target
@@ -384,7 +384,7 @@ export const VALIDATION_CODES = {
    * flagged. An absolute/logical reference that is simply external to the Bundle draws **no** finding.
    * Value-free, the FHIRPath location of the reference, never the reference string itself.
    */
-  REFERENCE_UNRESOLVED: "REFERENCE_UNRESOLVED",
+  FHIR_REFERENCE_UNRESOLVED: "FHIR_REFERENCE_UNRESOLVED",
   /**
    * Bundle, the `#fragment` references among a resource's `contained` resources form a
    * **cycle** (a → b → a, or a self-reference). An `error` (`structure`): a containment cycle is
@@ -392,7 +392,7 @@ export const VALIDATION_CODES = {
    * blow-up). The bounded, iterative cycle guard detects it and reports it here rather than looping,
    * DoS-safe by construction. Value-free, the location of the `contained` element, never a value.
    */
-  CONTAINED_CYCLE: "CONTAINED_CYCLE",
+  FHIR_CONTAINED_CYCLE: "FHIR_CONTAINED_CYCLE",
   /**
    * Bundle, a Bundle entry's `fullUrl` is a RESTful URL (relative `Type/id` or an absolute
    * URL ending in `Type/id`) whose id disagrees with the entry `resource.id`. An `error`
@@ -401,7 +401,7 @@ export const VALIDATION_CODES = {
    * `fullUrl` places no constraint on `resource.id`, so it never triggers this. Value-free, the
    * location of the `fullUrl`, never either id.
    */
-  FULLURL_ID_MISMATCH: "FULLURL_ID_MISMATCH",
+  FHIR_FULLURL_ID_MISMATCH: "FHIR_FULLURL_ID_MISMATCH",
   /**
    * References, two or more of a resource's `contained` resources carry the same `id`, so a
    * `#id` reference names no one of them. An `error` (`structure`): a contained id is the only name a
@@ -411,7 +411,7 @@ export const VALIDATION_CODES = {
    * the resource validated and in each Bundle entry's resource. Value-free, the location of the
    * repeated `id`, never the id.
    */
-  CONTAINED_ID_DUPLICATE: "CONTAINED_ID_DUPLICATE",
+  FHIR_CONTAINED_ID_DUPLICATE: "FHIR_CONTAINED_ID_DUPLICATE",
   /**
    * Bundle, two or more entries carry the same `fullUrl` and the same `meta.versionId` (or none),
    * outside a `history` Bundle: R4's `bdl-7` ("FullUrl must be unique in a bundle, or else entries
@@ -420,7 +420,7 @@ export const VALIDATION_CODES = {
    * carries names no one entry and is read as unresolved. Reported at every repeat after the first.
    * Value-free, the location of the repeated `fullUrl`, never the URL.
    */
-  FULLURL_DUPLICATE: "FULLURL_DUPLICATE",
+  FHIR_FULLURL_DUPLICATE: "FHIR_FULLURL_DUPLICATE",
   /**
    * Narrative, `Narrative.div` could not be read as XHTML: it is not a string, not well-formed XML,
    * or it uses what the XML reader refuses (a DTD, an entity other than the five XML predefines, a
@@ -428,22 +428,22 @@ export const VALIDATION_CODES = {
    * in a narrative that cannot be read. The string is kept exactly as written. Value-free, the
    * location of the `div`, never its content.
    */
-  NARRATIVE_UNREADABLE: "NARRATIVE_UNREADABLE",
+  FHIR_NARRATIVE_UNREADABLE: "FHIR_NARRATIVE_UNREADABLE",
   /**
    * Narrative, the root element of `Narrative.div` is not a `div` in the XHTML namespace, as the R4
    * `xhtml` datatype requires. An `error` (`structure`). Value-free.
    */
-  NARRATIVE_ROOT_INVALID: "NARRATIVE_ROOT_INVALID",
+  FHIR_NARRATIVE_ROOT_INVALID: "FHIR_NARRATIVE_ROOT_INVALID",
   /**
    * Narrative, `Narrative.div` holds an element outside the basic HTML formatting set R4 allows
    * (`txt-1`), or an element outside the XHTML namespace. An `error` (`structure`). Value-free.
    */
-  NARRATIVE_ELEMENT_ILLEGAL: "NARRATIVE_ELEMENT_ILLEGAL",
+  FHIR_NARRATIVE_ELEMENT_ILLEGAL: "FHIR_NARRATIVE_ELEMENT_ILLEGAL",
   /**
    * Narrative, an element in `Narrative.div` carries an attribute R4 does not allow (`txt-1`). An
    * `error` (`structure`). Value-free: neither the attribute's name nor its value is reported.
    */
-  NARRATIVE_ATTRIBUTE_ILLEGAL: "NARRATIVE_ATTRIBUTE_ILLEGAL",
+  FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL: "FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL",
   /**
    * Narrative, `Narrative.div` carries content that runs or loads code in a renderer: a `script`,
    * `iframe`, `frame`, `frameset`, `object`, `embed` or `applet` element, an `on...` event-handler
@@ -451,22 +451,90 @@ export const VALIDATION_CODES = {
    * under this code rather than as an illegal element or attribute so the hazard can be told apart.
    * An `error` (`security`). Value-free.
    */
-  NARRATIVE_ACTIVE_CONTENT: "NARRATIVE_ACTIVE_CONTENT",
+  FHIR_NARRATIVE_ACTIVE_CONTENT: "FHIR_NARRATIVE_ACTIVE_CONTENT",
   /**
    * Narrative, a block element (`div`, `blockquote`, `table`, `ol`, `ul`, `p`) sits inside a `p`
    * in `Narrative.div`, which XHTML does not allow. An `error` (`structure`). Value-free.
    */
-  NARRATIVE_BLOCK_IN_PARAGRAPH: "NARRATIVE_BLOCK_IN_PARAGRAPH",
+  FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH: "FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH",
   /**
    * Narrative, `Narrative.div` has no content: no character other than whitespace and no image.
    * R4 says a narrative SHALL have some non-whitespace content (`txt-2`). An `error` (`invariant`).
    * Value-free.
    */
-  NARRATIVE_EMPTY: "NARRATIVE_EMPTY",
+  FHIR_NARRATIVE_EMPTY: "FHIR_NARRATIVE_EMPTY",
 } as const;
 
-/** Discriminant union of every {@link VALIDATION_CODES} value. */
-export type ValidationCode = (typeof VALIDATION_CODES)[keyof typeof VALIDATION_CODES];
+/** Discriminant union of every {@link FHIR_VALIDATION_CODES} value. */
+export type FhirValidationCode = (typeof FHIR_VALIDATION_CODES)[keyof typeof FHIR_VALIDATION_CODES];
+
+/**
+ * The validation codes union under its old name.
+ *
+ * @deprecated Use {@link FhirValidationCode}. Removed in the next minor release.
+ */
+export type ValidationCode = FhirValidationCode;
+
+/**
+ * The validation codes under their old, unprefixed keys.
+ *
+ * @deprecated Use {@link FHIR_VALIDATION_CODES}. Each old key maps to the new, prefixed code, so a comparison
+ *   written against this object still matches, and a comparison against a bare old string does
+ *   not. Removed in the next minor release.
+ */
+export const VALIDATION_CODES = {
+  UNKNOWN_ELEMENT: FHIR_VALIDATION_CODES.FHIR_UNKNOWN_ELEMENT,
+  RESOURCE_TYPE_UNKNOWN: FHIR_VALIDATION_CODES.FHIR_RESOURCE_TYPE_UNKNOWN,
+  RESOURCE_NOT_MODELED: FHIR_VALIDATION_CODES.FHIR_RESOURCE_NOT_MODELED,
+  TYPE_MISMATCH: FHIR_VALIDATION_CODES.FHIR_TYPE_MISMATCH,
+  CHOICE_AMBIGUOUS: FHIR_VALIDATION_CODES.FHIR_CHOICE_AMBIGUOUS,
+  CARDINALITY_MIN: FHIR_VALIDATION_CODES.FHIR_CARDINALITY_MIN,
+  CARDINALITY_MAX: FHIR_VALIDATION_CODES.FHIR_CARDINALITY_MAX,
+  PRIMITIVE_INVALID: FHIR_VALIDATION_CODES.FHIR_PRIMITIVE_INVALID,
+  CODE_INVALID: FHIR_VALIDATION_CODES.FHIR_CODE_INVALID,
+  UNHANDLED_MODIFIER_EXTENSION: FHIR_VALIDATION_CODES.FHIR_UNHANDLED_MODIFIER_EXTENSION,
+  DUPLICATE_PROPERTY: FHIR_VALIDATION_CODES.FHIR_DUPLICATE_PROPERTY,
+  ARRAY_WRAPPED_SCALAR: FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_SCALAR,
+  ARRAY_WRAPPED_CHOICE: FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE,
+  NESTED_ARRAY: FHIR_VALIDATION_CODES.FHIR_NESTED_ARRAY,
+  DROPPED_ELEMENT_TEXT: FHIR_VALIDATION_CODES.FHIR_DROPPED_ELEMENT_TEXT,
+  ABSENCE_MARKER_CONFLICT: FHIR_VALIDATION_CODES.FHIR_ABSENCE_MARKER_CONFLICT,
+  ABSENCE_MARKER_UNREADABLE: FHIR_VALIDATION_CODES.FHIR_ABSENCE_MARKER_UNREADABLE,
+  RETRACTED_RESOURCE: FHIR_VALIDATION_CODES.FHIR_RETRACTED_RESOURCE,
+  INVARIANT_VIOLATED: FHIR_VALIDATION_CODES.FHIR_INVARIANT_VIOLATED,
+  INVARIANT_UNCHECKED: FHIR_VALIDATION_CODES.FHIR_INVARIANT_UNCHECKED,
+  UCUM_UNIT_UNRECOGNIZED: FHIR_VALIDATION_CODES.FHIR_UCUM_UNIT_UNRECOGNIZED,
+  VITAL_SIGN_UNIT_NONCONFORMANT: FHIR_VALIDATION_CODES.FHIR_VITAL_SIGN_UNIT_NONCONFORMANT,
+  VALUE_TYPE_UNEXPECTED: FHIR_VALIDATION_CODES.FHIR_VALUE_TYPE_UNEXPECTED,
+  CODE_SYSTEM_UNKNOWN: FHIR_VALIDATION_CODES.FHIR_CODE_SYSTEM_UNKNOWN,
+  CODE_SYSTEM_UNEXPECTED: FHIR_VALIDATION_CODES.FHIR_CODE_SYSTEM_UNEXPECTED,
+  CODE_NOT_IN_VALUESET: FHIR_VALIDATION_CODES.FHIR_CODE_NOT_IN_VALUESET,
+  PROFILE_SLICE_UNMATCHED: FHIR_VALIDATION_CODES.FHIR_PROFILE_SLICE_UNMATCHED,
+  PROFILE_SLICE_UNCHECKED: FHIR_VALIDATION_CODES.FHIR_PROFILE_SLICE_UNCHECKED,
+  PROFILE_SLICE_NO_SLICING: FHIR_VALIDATION_CODES.FHIR_PROFILE_SLICE_NO_SLICING,
+  MUST_SUPPORT_ABSENT: FHIR_VALIDATION_CODES.FHIR_MUST_SUPPORT_ABSENT,
+  PROFILE_VERSION_MISMATCH: FHIR_VALIDATION_CODES.FHIR_PROFILE_VERSION_MISMATCH,
+  PROFILE_FIXED_MISMATCH: FHIR_VALIDATION_CODES.FHIR_PROFILE_FIXED_MISMATCH,
+  PROFILE_PATTERN_MISMATCH: FHIR_VALIDATION_CODES.FHIR_PROFILE_PATTERN_MISMATCH,
+  PROFILE_TYPE_MISMATCH: FHIR_VALIDATION_CODES.FHIR_PROFILE_TYPE_MISMATCH,
+  PROFILE_REFERENCE_TARGET_MISMATCH: FHIR_VALIDATION_CODES.FHIR_PROFILE_REFERENCE_TARGET_MISMATCH,
+  PROFILE_MAX_LENGTH: FHIR_VALIDATION_CODES.FHIR_PROFILE_MAX_LENGTH,
+  PROFILE_MIN_VALUE: FHIR_VALIDATION_CODES.FHIR_PROFILE_MIN_VALUE,
+  PROFILE_MAX_VALUE: FHIR_VALIDATION_CODES.FHIR_PROFILE_MAX_VALUE,
+  PROFILE_CONSTRAINT_UNCHECKED: FHIR_VALIDATION_CODES.FHIR_PROFILE_CONSTRAINT_UNCHECKED,
+  REFERENCE_UNRESOLVED: FHIR_VALIDATION_CODES.FHIR_REFERENCE_UNRESOLVED,
+  CONTAINED_CYCLE: FHIR_VALIDATION_CODES.FHIR_CONTAINED_CYCLE,
+  FULLURL_ID_MISMATCH: FHIR_VALIDATION_CODES.FHIR_FULLURL_ID_MISMATCH,
+  CONTAINED_ID_DUPLICATE: FHIR_VALIDATION_CODES.FHIR_CONTAINED_ID_DUPLICATE,
+  FULLURL_DUPLICATE: FHIR_VALIDATION_CODES.FHIR_FULLURL_DUPLICATE,
+  NARRATIVE_UNREADABLE: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_UNREADABLE,
+  NARRATIVE_ROOT_INVALID: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_ROOT_INVALID,
+  NARRATIVE_ELEMENT_ILLEGAL: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_ELEMENT_ILLEGAL,
+  NARRATIVE_ATTRIBUTE_ILLEGAL: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL,
+  NARRATIVE_ACTIVE_CONTENT: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_ACTIVE_CONTENT,
+  NARRATIVE_BLOCK_IN_PARAGRAPH: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH,
+  NARRATIVE_EMPTY: FHIR_VALIDATION_CODES.FHIR_NARRATIVE_EMPTY,
+} as const;
 
 /**
  * The canonical identity of the library's own code system for the **code-system release record**
@@ -525,7 +593,7 @@ export type CodeSystemVersionRecord =
   { readonly declared: true; readonly version: string } | { readonly declared: false };
 
 /**
- * Why a slicing was reported `PROFILE_SLICE_UNCHECKED`: which part of deciding membership this
+ * Why a slicing was reported `FHIR_PROFILE_SLICE_UNCHECKED`: which part of deciding membership this
  * library could not do. Each is a fixed reason about the profile or the closure, never instance
  * content, so it rides on the finding as {@link ValidationIssue.sliceReason}.
  *
@@ -563,7 +631,7 @@ export type SliceUncheckedReason =
   (typeof SLICE_UNCHECKED_REASONS)[keyof typeof SLICE_UNCHECKED_REASONS];
 
 /**
- * Which kind of profile constraint a `PROFILE_CONSTRAINT_UNCHECKED` finding says was not checked.
+ * Which kind of profile constraint a `FHIR_PROFILE_CONSTRAINT_UNCHECKED` finding says was not checked.
  * Each is a fixed name for a kind of constraint, never instance content, so it rides on the finding
  * as {@link ValidationIssue.uncheckedConstraint}.
  *
@@ -620,7 +688,7 @@ export type ProfileUncheckedConstraint =
  * handing an expression to a FHIRPath engine.
  */
 export interface ValidationIssue {
-  readonly code: ValidationCode;
+  readonly code: FhirValidationCode;
   readonly severity: ValidationSeverity;
   /** The R4 `OperationOutcome.issue.code` this finding maps to. */
   readonly type: IssueType;
@@ -634,9 +702,9 @@ export interface ValidationIssue {
   readonly constraint?: string;
   /**
    * Which code-system release the terminology service's answer was made against, when a service was
-   * consulted to produce this finding (today, `CODE_NOT_IN_VALUESET` and only it). `undefined` for
-   * every finding no service produced, including the content-free `CODE_SYSTEM_UNKNOWN` /
-   * `CODE_SYSTEM_UNEXPECTED` checks, which consult nothing.
+   * consulted to produce this finding (today, `FHIR_CODE_NOT_IN_VALUESET` and only it). `undefined` for
+   * every finding no service produced, including the content-free `FHIR_CODE_SYSTEM_UNKNOWN` /
+   * `FHIR_CODE_SYSTEM_UNEXPECTED` checks, which consult nothing.
    *
    * A declared release is the **caller's own assertion**, a public code-system release identifier on
    * the same footing as the constraint key an invariant finding surfaces, never an instance value,
@@ -646,13 +714,13 @@ export interface ValidationIssue {
    */
   readonly codeSystemVersion?: CodeSystemVersionRecord;
   /**
-   * Why slice membership was not decided, on a `PROFILE_SLICE_UNCHECKED` finding and only there
+   * Why slice membership was not decided, on a `FHIR_PROFILE_SLICE_UNCHECKED` finding and only there
    * ({@link SLICE_UNCHECKED_REASONS}). A fixed reason about the profile or the closure, never an
    * instance value. `undefined` on every other finding.
    */
   readonly sliceReason?: SliceUncheckedReason;
   /**
-   * Which kind of profile constraint was not checked, on a `PROFILE_CONSTRAINT_UNCHECKED` finding
+   * Which kind of profile constraint was not checked, on a `FHIR_PROFILE_CONSTRAINT_UNCHECKED` finding
    * and only there ({@link PROFILE_UNCHECKED_CONSTRAINTS}). A fixed name, never an instance value.
    * It reaches the `OperationOutcome` as `issue.details.text`. `undefined` on every other finding.
    */
@@ -664,65 +732,65 @@ export interface ValidationIssue {
  * first use ({@link issueTypeOf}), so an import that never validates does not compile or build it.
  */
 // Stryker disable next-line ObjectLiteral: a module-level table, built once per process on first use, which the mutation runner does not repeat per mutant; test/validation-codes.test.ts reads it
-const ISSUE_TYPE_OF = (): Readonly<Record<ValidationCode, IssueType>> => ({
-  UNKNOWN_ELEMENT: ISSUE_TYPES.STRUCTURE,
-  RESOURCE_TYPE_UNKNOWN: ISSUE_TYPES.STRUCTURE,
-  RESOURCE_NOT_MODELED: ISSUE_TYPES.INFORMATIONAL,
-  TYPE_MISMATCH: ISSUE_TYPES.STRUCTURE,
-  CHOICE_AMBIGUOUS: ISSUE_TYPES.STRUCTURE,
-  CARDINALITY_MIN: ISSUE_TYPES.REQUIRED,
-  CARDINALITY_MAX: ISSUE_TYPES.STRUCTURE,
-  PRIMITIVE_INVALID: ISSUE_TYPES.VALUE,
-  CODE_INVALID: ISSUE_TYPES.CODE_INVALID,
-  UNHANDLED_MODIFIER_EXTENSION: ISSUE_TYPES.NOT_SUPPORTED,
-  DUPLICATE_PROPERTY: ISSUE_TYPES.STRUCTURE,
-  ARRAY_WRAPPED_SCALAR: ISSUE_TYPES.STRUCTURE,
-  ARRAY_WRAPPED_CHOICE: ISSUE_TYPES.STRUCTURE,
-  NESTED_ARRAY: ISSUE_TYPES.STRUCTURE,
-  DROPPED_ELEMENT_TEXT: ISSUE_TYPES.STRUCTURE,
-  ABSENCE_MARKER_CONFLICT: ISSUE_TYPES.STRUCTURE,
-  ABSENCE_MARKER_UNREADABLE: ISSUE_TYPES.CODE_INVALID,
-  RETRACTED_RESOURCE: ISSUE_TYPES.INFORMATIONAL,
-  INVARIANT_VIOLATED: ISSUE_TYPES.INVARIANT,
-  INVARIANT_UNCHECKED: ISSUE_TYPES.INFORMATIONAL,
-  UCUM_UNIT_UNRECOGNIZED: ISSUE_TYPES.VALUE,
-  VITAL_SIGN_UNIT_NONCONFORMANT: ISSUE_TYPES.CODE_INVALID,
-  VALUE_TYPE_UNEXPECTED: ISSUE_TYPES.VALUE,
-  CODE_SYSTEM_UNKNOWN: ISSUE_TYPES.CODE_INVALID,
-  CODE_SYSTEM_UNEXPECTED: ISSUE_TYPES.CODE_INVALID,
-  CODE_NOT_IN_VALUESET: ISSUE_TYPES.CODE_INVALID,
-  PROFILE_SLICE_UNMATCHED: ISSUE_TYPES.STRUCTURE,
-  PROFILE_SLICE_UNCHECKED: ISSUE_TYPES.INFORMATIONAL,
-  PROFILE_SLICE_NO_SLICING: ISSUE_TYPES.INFORMATIONAL,
-  MUST_SUPPORT_ABSENT: ISSUE_TYPES.INFORMATIONAL,
-  PROFILE_VERSION_MISMATCH: ISSUE_TYPES.BUSINESS_RULE,
-  PROFILE_FIXED_MISMATCH: ISSUE_TYPES.VALUE,
-  PROFILE_PATTERN_MISMATCH: ISSUE_TYPES.VALUE,
-  PROFILE_TYPE_MISMATCH: ISSUE_TYPES.STRUCTURE,
-  PROFILE_REFERENCE_TARGET_MISMATCH: ISSUE_TYPES.STRUCTURE,
-  PROFILE_MAX_LENGTH: ISSUE_TYPES.VALUE,
-  PROFILE_MIN_VALUE: ISSUE_TYPES.VALUE,
-  PROFILE_MAX_VALUE: ISSUE_TYPES.VALUE,
-  PROFILE_CONSTRAINT_UNCHECKED: ISSUE_TYPES.INFORMATIONAL,
-  REFERENCE_UNRESOLVED: ISSUE_TYPES.NOT_FOUND,
-  CONTAINED_CYCLE: ISSUE_TYPES.STRUCTURE,
-  FULLURL_ID_MISMATCH: ISSUE_TYPES.BUSINESS_RULE,
-  CONTAINED_ID_DUPLICATE: ISSUE_TYPES.STRUCTURE,
-  FULLURL_DUPLICATE: ISSUE_TYPES.INVARIANT,
-  NARRATIVE_UNREADABLE: ISSUE_TYPES.STRUCTURE,
-  NARRATIVE_ROOT_INVALID: ISSUE_TYPES.STRUCTURE,
-  NARRATIVE_ELEMENT_ILLEGAL: ISSUE_TYPES.STRUCTURE,
-  NARRATIVE_ATTRIBUTE_ILLEGAL: ISSUE_TYPES.STRUCTURE,
-  NARRATIVE_ACTIVE_CONTENT: ISSUE_TYPES.SECURITY,
-  NARRATIVE_BLOCK_IN_PARAGRAPH: ISSUE_TYPES.STRUCTURE,
-  NARRATIVE_EMPTY: ISSUE_TYPES.INVARIANT,
+const ISSUE_TYPE_OF = (): Readonly<Record<FhirValidationCode, IssueType>> => ({
+  FHIR_UNKNOWN_ELEMENT: ISSUE_TYPES.STRUCTURE,
+  FHIR_RESOURCE_TYPE_UNKNOWN: ISSUE_TYPES.STRUCTURE,
+  FHIR_RESOURCE_NOT_MODELED: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_TYPE_MISMATCH: ISSUE_TYPES.STRUCTURE,
+  FHIR_CHOICE_AMBIGUOUS: ISSUE_TYPES.STRUCTURE,
+  FHIR_CARDINALITY_MIN: ISSUE_TYPES.REQUIRED,
+  FHIR_CARDINALITY_MAX: ISSUE_TYPES.STRUCTURE,
+  FHIR_PRIMITIVE_INVALID: ISSUE_TYPES.VALUE,
+  FHIR_CODE_INVALID: ISSUE_TYPES.CODE_INVALID,
+  FHIR_UNHANDLED_MODIFIER_EXTENSION: ISSUE_TYPES.NOT_SUPPORTED,
+  FHIR_DUPLICATE_PROPERTY: ISSUE_TYPES.STRUCTURE,
+  FHIR_ARRAY_WRAPPED_SCALAR: ISSUE_TYPES.STRUCTURE,
+  FHIR_ARRAY_WRAPPED_CHOICE: ISSUE_TYPES.STRUCTURE,
+  FHIR_NESTED_ARRAY: ISSUE_TYPES.STRUCTURE,
+  FHIR_DROPPED_ELEMENT_TEXT: ISSUE_TYPES.STRUCTURE,
+  FHIR_ABSENCE_MARKER_CONFLICT: ISSUE_TYPES.STRUCTURE,
+  FHIR_ABSENCE_MARKER_UNREADABLE: ISSUE_TYPES.CODE_INVALID,
+  FHIR_RETRACTED_RESOURCE: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_INVARIANT_VIOLATED: ISSUE_TYPES.INVARIANT,
+  FHIR_INVARIANT_UNCHECKED: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_UCUM_UNIT_UNRECOGNIZED: ISSUE_TYPES.VALUE,
+  FHIR_VITAL_SIGN_UNIT_NONCONFORMANT: ISSUE_TYPES.CODE_INVALID,
+  FHIR_VALUE_TYPE_UNEXPECTED: ISSUE_TYPES.VALUE,
+  FHIR_CODE_SYSTEM_UNKNOWN: ISSUE_TYPES.CODE_INVALID,
+  FHIR_CODE_SYSTEM_UNEXPECTED: ISSUE_TYPES.CODE_INVALID,
+  FHIR_CODE_NOT_IN_VALUESET: ISSUE_TYPES.CODE_INVALID,
+  FHIR_PROFILE_SLICE_UNMATCHED: ISSUE_TYPES.STRUCTURE,
+  FHIR_PROFILE_SLICE_UNCHECKED: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_PROFILE_SLICE_NO_SLICING: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_MUST_SUPPORT_ABSENT: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_PROFILE_VERSION_MISMATCH: ISSUE_TYPES.BUSINESS_RULE,
+  FHIR_PROFILE_FIXED_MISMATCH: ISSUE_TYPES.VALUE,
+  FHIR_PROFILE_PATTERN_MISMATCH: ISSUE_TYPES.VALUE,
+  FHIR_PROFILE_TYPE_MISMATCH: ISSUE_TYPES.STRUCTURE,
+  FHIR_PROFILE_REFERENCE_TARGET_MISMATCH: ISSUE_TYPES.STRUCTURE,
+  FHIR_PROFILE_MAX_LENGTH: ISSUE_TYPES.VALUE,
+  FHIR_PROFILE_MIN_VALUE: ISSUE_TYPES.VALUE,
+  FHIR_PROFILE_MAX_VALUE: ISSUE_TYPES.VALUE,
+  FHIR_PROFILE_CONSTRAINT_UNCHECKED: ISSUE_TYPES.INFORMATIONAL,
+  FHIR_REFERENCE_UNRESOLVED: ISSUE_TYPES.NOT_FOUND,
+  FHIR_CONTAINED_CYCLE: ISSUE_TYPES.STRUCTURE,
+  FHIR_FULLURL_ID_MISMATCH: ISSUE_TYPES.BUSINESS_RULE,
+  FHIR_CONTAINED_ID_DUPLICATE: ISSUE_TYPES.STRUCTURE,
+  FHIR_FULLURL_DUPLICATE: ISSUE_TYPES.INVARIANT,
+  FHIR_NARRATIVE_UNREADABLE: ISSUE_TYPES.STRUCTURE,
+  FHIR_NARRATIVE_ROOT_INVALID: ISSUE_TYPES.STRUCTURE,
+  FHIR_NARRATIVE_ELEMENT_ILLEGAL: ISSUE_TYPES.STRUCTURE,
+  FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL: ISSUE_TYPES.STRUCTURE,
+  FHIR_NARRATIVE_ACTIVE_CONTENT: ISSUE_TYPES.SECURITY,
+  FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH: ISSUE_TYPES.STRUCTURE,
+  FHIR_NARRATIVE_EMPTY: ISSUE_TYPES.INVARIANT,
 });
 
 /** The `IssueType` table, made on first use and kept. */
-let issueTypes: Readonly<Record<ValidationCode, IssueType>> | undefined;
+let issueTypes: Readonly<Record<FhirValidationCode, IssueType>> | undefined;
 
 /** The fixed R4 `IssueType` of a validation code. */
-function issueTypeOf(code: ValidationCode): IssueType {
+function issueTypeOf(code: FhirValidationCode): IssueType {
   issueTypes ??= ISSUE_TYPE_OF();
   return issueTypes[code];
 }
@@ -734,125 +802,130 @@ function issueTypeOf(code: ValidationCode): IssueType {
  * function and made on first use ({@link diagnosticFor}), like the `IssueType` table above.
  */
 // Stryker disable next-line ObjectLiteral: a module-level table, built once per process on first use, which the mutation runner does not repeat per mutant; test/validation-codes.test.ts reads it
-const DIAGNOSTIC_OF = (): Readonly<Record<ValidationCode, string>> => ({
-  UNKNOWN_ELEMENT: "Element is not defined at this location in the resource structure.",
-  RESOURCE_TYPE_UNKNOWN: "Resource is missing a resourceType and cannot be structurally validated.",
-  RESOURCE_NOT_MODELED:
+const DIAGNOSTIC_OF = (): Readonly<Record<FhirValidationCode, string>> => ({
+  FHIR_UNKNOWN_ELEMENT: "Element is not defined at this location in the resource structure.",
+  FHIR_RESOURCE_TYPE_UNKNOWN:
+    "Resource is missing a resourceType and cannot be structurally validated.",
+  FHIR_RESOURCE_NOT_MODELED:
     "No structural schema is available for this resource type; structural validation was skipped.",
-  TYPE_MISMATCH: "Element value is not of the shape its datatype requires.",
-  CHOICE_AMBIGUOUS: "More than one variant of a choice element is present.",
-  CARDINALITY_MIN: "Required element is missing.",
-  CARDINALITY_MAX: "Element appears more times than its maximum cardinality allows.",
-  PRIMITIVE_INVALID: "Primitive value does not match the required lexical form for its datatype.",
-  CODE_INVALID: "Code is not in the required value set for this element.",
-  UNHANDLED_MODIFIER_EXTENSION:
+  FHIR_TYPE_MISMATCH: "Element value is not of the shape its datatype requires.",
+  FHIR_CHOICE_AMBIGUOUS: "More than one variant of a choice element is present.",
+  FHIR_CARDINALITY_MIN: "Required element is missing.",
+  FHIR_CARDINALITY_MAX: "Element appears more times than its maximum cardinality allows.",
+  FHIR_PRIMITIVE_INVALID:
+    "Primitive value does not match the required lexical form for its datatype.",
+  FHIR_CODE_INVALID: "Code is not in the required value set for this element.",
+  FHIR_UNHANDLED_MODIFIER_EXTENSION:
     "Element carries a modifierExtension this processor does not understand; it cannot be safely " +
     "processed and is rejected (fail-closed).",
-  DUPLICATE_PROPERTY:
+  FHIR_DUPLICATE_PROPERTY:
     "Property name appears more than once on this object; FHIR requires unique property names and " +
     "uses an array for a repeating element, so the element's value is ambiguous.",
-  ARRAY_WRAPPED_SCALAR:
+  FHIR_ARRAY_WRAPPED_SCALAR:
     "Single-valued element is wrapped in an array; FHIR JSON writes a 0..1 element as a name/value " +
     "pair and uses an array only for a repeating element, so the element's encoding is ambiguous.",
-  ARRAY_WRAPPED_CHOICE:
+  FHIR_ARRAY_WRAPPED_CHOICE:
     "Observation value[x] choice is wrapped in an array; FHIR JSON writes a 0..1 choice as a " +
     "name/value pair and uses an array only for a repeating element, so the value's encoding is " +
     "ambiguous and no magnitude, unit or code was read from inside the wrapper.",
-  NESTED_ARRAY:
+  FHIR_NESTED_ARRAY:
     "A JSON array appears inside another array; FHIR JSON uses an array only for a repeating " +
     "element, so this shape has no meaning and its contents were not read. Content the sender " +
     "wrote is missing from the model at this position.",
-  DROPPED_ELEMENT_TEXT:
+  FHIR_DROPPED_ELEMENT_TEXT:
     "Character data was written directly on this element; FHIR XML carries a primitive's value in " +
     "the value attribute, so an element has no slot for text and it was not read. Content the " +
     "sender wrote is missing from the model at this position.",
-  ABSENCE_MARKER_CONFLICT:
+  FHIR_ABSENCE_MARKER_CONFLICT:
     "Element carries a data-absent-reason extension and a value of its own; the document asserts " +
     "both that the element holds that value and that it holds none, and neither is preferred " +
     "here. Both are preserved.",
-  ABSENCE_MARKER_UNREADABLE:
+  FHIR_ABSENCE_MARKER_UNREADABLE:
     "Element carries a data-absent-reason extension whose reason could not be read: it is absent, " +
     "empty, written more than once, or outside the value set the extension requires. The reason " +
     "is not guessed and the element is not read as populated.",
-  RETRACTED_RESOURCE:
+  FHIR_RETRACTED_RESOURCE:
     "Resource is marked entered-in-error; it is retracted and must not be treated as active data.",
-  INVARIANT_VIOLATED: "A resource invariant (content-validation constraint) was violated.",
-  INVARIANT_UNCHECKED:
+  FHIR_INVARIANT_VIOLATED: "A resource invariant (content-validation constraint) was violated.",
+  FHIR_INVARIANT_UNCHECKED:
     "A resource invariant could not be evaluated by the bounded FHIRPath engine; it is reported " +
     "unchecked rather than assumed to pass.",
-  UCUM_UNIT_UNRECOGNIZED:
+  FHIR_UCUM_UNIT_UNRECOGNIZED:
     "Quantity declares the UCUM system but its unit code is absent or not a well-formed UCUM " +
     "expression; the unit is preserved verbatim and never converted.",
-  VITAL_SIGN_UNIT_NONCONFORMANT:
+  FHIR_VITAL_SIGN_UNIT_NONCONFORMANT:
     "Vital-signs measurement carries a unit the vital-signs profile does not allow for this code.",
-  VALUE_TYPE_UNEXPECTED: "Observation value is present but not the expected type for this profile.",
-  CODE_SYSTEM_UNKNOWN:
+  FHIR_VALUE_TYPE_UNEXPECTED:
+    "Observation value is present but not the expected type for this profile.",
+  FHIR_CODE_SYSTEM_UNKNOWN:
     "Coding uses a code system that is not in the known-systems registry; its codes cannot be " +
     "validated (an unrecognized system is not itself an error).",
-  CODE_SYSTEM_UNEXPECTED: "Coding uses a code system that the bound value set does not draw from.",
-  CODE_NOT_IN_VALUESET:
+  FHIR_CODE_SYSTEM_UNEXPECTED:
+    "Coding uses a code system that the bound value set does not draw from.",
+  FHIR_CODE_NOT_IN_VALUESET:
     "Coding is not a member of the value set required by this element's binding.",
-  PROFILE_SLICE_UNMATCHED:
+  FHIR_PROFILE_SLICE_UNMATCHED:
     "Element is present under closed slicing but matches none of the profile's defined slices.",
-  PROFILE_SLICE_UNCHECKED:
+  FHIR_PROFILE_SLICE_UNCHECKED:
     "Slice membership could not be evaluated (an unsupported discriminator); it is reported " +
     "unchecked rather than assumed to pass.",
-  PROFILE_SLICE_NO_SLICING:
+  FHIR_PROFILE_SLICE_NO_SLICING:
     "Profile defines a slice under an element that declares no slicing, so no occurrence can be " +
     "assigned to it; the slice and the elements under it were not checked.",
-  MUST_SUPPORT_ABSENT:
+  FHIR_MUST_SUPPORT_ABSENT:
     "Profile marks this element must-support; it is absent. Must-support is a system obligation, " +
     "not an instance-presence requirement, this is informational, never an error.",
-  PROFILE_VERSION_MISMATCH:
+  FHIR_PROFILE_VERSION_MISMATCH:
     "Instance declares a profile at a version the supplied profile set does not carry; it was not " +
     "validated against that exact version.",
-  PROFILE_FIXED_MISMATCH:
+  FHIR_PROFILE_FIXED_MISMATCH:
     "Element value does not exactly match the value the profile fixes for it.",
-  PROFILE_PATTERN_MISMATCH: "Element does not match the pattern the profile requires for it.",
+  FHIR_PROFILE_PATTERN_MISMATCH: "Element does not match the pattern the profile requires for it.",
   // Stryker disable StringLiteral: a module-level table, built once when the module loads, which the mutation runner does not reload per mutant; test/validation-codes.test.ts reads it
-  PROFILE_TYPE_MISMATCH: "Element is of a type the profile does not allow for it.",
-  PROFILE_REFERENCE_TARGET_MISMATCH:
+  FHIR_PROFILE_TYPE_MISMATCH: "Element is of a type the profile does not allow for it.",
+  FHIR_PROFILE_REFERENCE_TARGET_MISMATCH:
     "Reference names a resource of a type none of the profile's target profiles allows.",
-  PROFILE_MAX_LENGTH: "Element value is longer than the maximum length the profile sets for it.",
-  PROFILE_MIN_VALUE: "Element value is below the minimum value the profile sets for it.",
-  PROFILE_MAX_VALUE: "Element value is above the maximum value the profile sets for it.",
-  PROFILE_CONSTRAINT_UNCHECKED:
+  FHIR_PROFILE_MAX_LENGTH:
+    "Element value is longer than the maximum length the profile sets for it.",
+  FHIR_PROFILE_MIN_VALUE: "Element value is below the minimum value the profile sets for it.",
+  FHIR_PROFILE_MAX_VALUE: "Element value is above the maximum value the profile sets for it.",
+  FHIR_PROFILE_CONSTRAINT_UNCHECKED:
     "Profile constraint on this element was not checked; conformance to it is not asserted.",
   // Stryker restore StringLiteral
-  REFERENCE_UNRESOLVED:
+  FHIR_REFERENCE_UNRESOLVED:
     "Reference could not be resolved within the supplied closure; it is preserved and flagged, " +
     "never dropped (the target may live outside this Bundle).",
-  CONTAINED_CYCLE:
+  FHIR_CONTAINED_CYCLE:
     "Contained resources reference each other in a cycle; the containment graph is malformed and " +
     "was reported by the bounded cycle guard rather than followed into an unbounded loop.",
-  FULLURL_ID_MISMATCH:
+  FHIR_FULLURL_ID_MISMATCH:
     "Bundle entry fullUrl is a RESTful URL whose id disagrees with the wrapped resource's id.",
   // Stryker disable StringLiteral: a module-level table, built once when the module loads, which the mutation runner does not reload per mutant; test/validation-codes.test.ts reads it
-  CONTAINED_ID_DUPLICATE:
+  FHIR_CONTAINED_ID_DUPLICATE:
     "Contained resource carries an id another contained resource of the same resource carries; a " +
     "reference to that id names no one of them and is not resolved.",
-  FULLURL_DUPLICATE:
+  FHIR_FULLURL_DUPLICATE:
     "Bundle entry carries a fullUrl another entry carries, with the same version; a reference to " +
     "that fullUrl names no one entry and is not resolved.",
   // Stryker restore StringLiteral
-  NARRATIVE_UNREADABLE:
+  FHIR_NARRATIVE_UNREADABLE:
     "Narrative could not be read as XHTML: it is not well-formed, or it uses a DTD, an entity, a " +
     "CDATA section or a nesting depth the reader refuses. It is kept exactly as written.",
-  NARRATIVE_ROOT_INVALID: "Narrative root element is not a div in the XHTML namespace.",
-  NARRATIVE_ELEMENT_ILLEGAL:
+  FHIR_NARRATIVE_ROOT_INVALID: "Narrative root element is not a div in the XHTML namespace.",
+  FHIR_NARRATIVE_ELEMENT_ILLEGAL:
     "Narrative contains an element outside the basic HTML formatting set FHIR allows, or outside " +
     "the XHTML namespace.",
-  NARRATIVE_ATTRIBUTE_ILLEGAL:
+  FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL:
     "Narrative contains an attribute FHIR does not allow on that element.",
-  NARRATIVE_ACTIVE_CONTENT:
+  FHIR_NARRATIVE_ACTIVE_CONTENT:
     "Narrative contains active content (a script or embedding element, an event-handler " +
     "attribute, or a script URL), which FHIR forbids and a renderer must not run.",
-  NARRATIVE_BLOCK_IN_PARAGRAPH: "Narrative contains a block element inside a paragraph.",
-  NARRATIVE_EMPTY: "Narrative has no content other than whitespace.",
+  FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH: "Narrative contains a block element inside a paragraph.",
+  FHIR_NARRATIVE_EMPTY: "Narrative has no content other than whitespace.",
 });
 
 /** The diagnostic lines, made on first use and kept. */
-let diagnostics: Readonly<Record<ValidationCode, string>> | undefined;
+let diagnostics: Readonly<Record<FhirValidationCode, string>> | undefined;
 
 /**
  * The value-free diagnostic line for a code, the only text that reaches an `OperationOutcome`.
@@ -862,10 +935,10 @@ let diagnostics: Readonly<Record<ValidationCode, string>> | undefined;
  * @example
  * ```ts
  * import { diagnosticFor } from "@cosyte/fhir";
- * diagnosticFor("CARDINALITY_MIN"); // "Required element is missing."
+ * diagnosticFor("FHIR_CARDINALITY_MIN"); // "Required element is missing."
  * ```
  */
-export function diagnosticFor(code: ValidationCode): string {
+export function diagnosticFor(code: FhirValidationCode): string {
   diagnostics ??= DIAGNOSTIC_OF();
   return diagnostics[code];
 }
@@ -881,18 +954,18 @@ export function diagnosticFor(code: ValidationCode): string {
  * @param codeSystemVersion - The code-system release record, for a finding a terminology service
  *   produced only. Omit it for every finding no service was consulted for; passing
  *   `{ declared: false }` is the distinct claim that a service answered and named no release.
- * @param sliceReason - Why slice membership was not decided, for a `PROFILE_SLICE_UNCHECKED`
+ * @param sliceReason - Why slice membership was not decided, for a `FHIR_PROFILE_SLICE_UNCHECKED`
  *   finding only.
  * @param uncheckedConstraint - Which kind of profile constraint was not checked, for a
- *   `PROFILE_CONSTRAINT_UNCHECKED` finding only.
+ *   `FHIR_PROFILE_CONSTRAINT_UNCHECKED` finding only.
  * @example
  * ```ts
  * import { validationIssue } from "@cosyte/fhir";
- * const issue = validationIssue("CODE_INVALID", "error", "Patient.gender");
+ * const issue = validationIssue("FHIR_CODE_INVALID", "error", "Patient.gender");
  * ```
  */
 export function validationIssue(
-  code: ValidationCode,
+  code: FhirValidationCode,
   severity: ValidationSeverity,
   expression: string,
   constraint?: string,

@@ -8,7 +8,7 @@ import {
   UNBOUNDED,
   validateResource,
   type ResourceSchema,
-  type ValidationCode,
+  type FhirValidationCode,
 } from "../src/index.js";
 
 /** Parse then validate, the common path. */
@@ -20,7 +20,7 @@ function check(
 }
 
 /** The set of codes present in a result, for order-independent assertions. */
-function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {
+function codes(result: ReturnType<typeof validateResource>): FhirValidationCode[] {
   return result.issues.map((i) => i.code);
 }
 
@@ -42,14 +42,14 @@ const VITALS: ResourceSchema = {
 describe("validateResource: layer 1 (structure)", () => {
   it("flags a resource with no resourceType and stops", () => {
     const result = check('{"id":"1"}');
-    expect(codes(result)).toEqual(["RESOURCE_TYPE_UNKNOWN"]);
+    expect(codes(result)).toEqual(["FHIR_RESOURCE_TYPE_UNKNOWN"]);
     expect(result.valid).toBe(false);
     expect(result.issues[0]?.expression).toBe("$this");
   });
 
   it("warns (lenient) on an unknown element and preserves it, errors (strict)", () => {
     const lenient = check('{"resourceType":"Patient","wibble":1}');
-    expect(codes(lenient)).toEqual(["UNKNOWN_ELEMENT"]);
+    expect(codes(lenient)).toEqual(["FHIR_UNKNOWN_ELEMENT"]);
     expect(lenient.issues[0]?.severity).toBe("warning");
     expect(lenient.issues[0]?.expression).toBe("Patient.wibble");
     expect(lenient.valid).toBe(true); // a warning does not fail
@@ -62,7 +62,7 @@ describe("validateResource: layer 1 (structure)", () => {
   it("degrades safely on an unmodeled resource type: info, not false errors", () => {
     const result = check('{"resourceType":"Device","serialNumber":"abc","status":"active"}');
     // No schema for Device → one informational note, and its own elements are NOT flagged unknown.
-    expect(codes(result)).toEqual(["RESOURCE_NOT_MODELED"]);
+    expect(codes(result)).toEqual(["FHIR_RESOURCE_NOT_MODELED"]);
     expect(result.issues[0]?.severity).toBe("information");
     expect(result.valid).toBe(true);
   });
@@ -85,7 +85,7 @@ describe("validateResource: layer 1 (structure)", () => {
     ];
     for (const json of unmodeled) {
       const result = check(json, { mode: "strict" });
-      expect(codes(result), json).toEqual(["RESOURCE_NOT_MODELED"]);
+      expect(codes(result), json).toEqual(["FHIR_RESOURCE_NOT_MODELED"]);
       expect(result.issues[0]?.severity).toBe("information");
       expect(result.issues[0]?.expression).toBe(
         (JSON.parse(json) as { resourceType: string }).resourceType,
@@ -97,33 +97,33 @@ describe("validateResource: layer 1 (structure)", () => {
   it("still validates the universal base elements on an unmodeled resource", () => {
     const result = check('{"resourceType":"Device","id":"bad id with spaces"}');
     // id is a base element on every resource; its lexical form is checked even when unmodeled.
-    expect(codes(result)).toEqual(["RESOURCE_NOT_MODELED", "PRIMITIVE_INVALID"]);
+    expect(codes(result)).toEqual(["FHIR_RESOURCE_NOT_MODELED", "FHIR_PRIMITIVE_INVALID"]);
     expect(result.issues[1]?.expression).toBe("Device.id");
   });
 
   it("reports a datatype-shape mismatch (primitive where a complex datatype belongs, and vice versa)", () => {
     const nameAsString = check('{"resourceType":"Patient","name":"Smith"}');
-    expect(codes(nameAsString)).toContain("TYPE_MISMATCH");
+    expect(codes(nameAsString)).toContain("FHIR_TYPE_MISMATCH");
     expect(nameAsString.issues[0]?.expression).toBe("Patient.name");
 
     const birthDateAsObject = check('{"resourceType":"Patient","birthDate":{"foo":"bar"}}');
-    expect(codes(birthDateAsObject)).toContain("TYPE_MISMATCH");
+    expect(codes(birthDateAsObject)).toContain("FHIR_TYPE_MISMATCH");
   });
 });
 
 describe("validateResource: layer 2 (cardinality)", () => {
   it("flags a missing required element", () => {
     const result = check('{"resourceType":"Vitals","note":["ok"]}', { schemas: [VITALS] });
-    expect(codes(result)).toContain("CARDINALITY_MIN");
-    const min = result.issues.find((i) => i.code === "CARDINALITY_MIN");
+    expect(codes(result)).toContain("FHIR_CARDINALITY_MIN");
+    const min = result.issues.find((i) => i.code === "FHIR_CARDINALITY_MIN");
     expect(min?.expression).toBe("Vitals.status");
     expect(min?.type).toBe("required");
   });
 
   it("flags an element that exceeds its maximum", () => {
     const result = check('{"resourceType":"Patient","active":[true,false]}');
-    expect(codes(result)).toContain("CARDINALITY_MAX");
-    expect(result.issues.find((i) => i.code === "CARDINALITY_MAX")?.expression).toBe(
+    expect(codes(result)).toContain("FHIR_CARDINALITY_MAX");
+    expect(result.issues.find((i) => i.code === "FHIR_CARDINALITY_MAX")?.expression).toBe(
       "Patient.active",
     );
   });
@@ -140,14 +140,14 @@ describe("validateResource: layer 2 (cardinality)", () => {
 describe("validateResource: layer 3 (value-domain)", () => {
   it("flags a primitive that fails its datatype pattern", () => {
     const result = check('{"resourceType":"Patient","birthDate":"2013-13-40"}');
-    expect(codes(result)).toEqual(["PRIMITIVE_INVALID"]);
+    expect(codes(result)).toEqual(["FHIR_PRIMITIVE_INVALID"]);
     expect(result.issues[0]?.expression).toBe("Patient.birthDate");
     expect(result.issues[0]?.type).toBe("value");
   });
 
   it("flags a code outside a required-strength binding", () => {
     const result = check('{"resourceType":"Patient","gender":"masculine"}');
-    expect(codes(result)).toEqual(["CODE_INVALID"]);
+    expect(codes(result)).toEqual(["FHIR_CODE_INVALID"]);
     expect(result.issues[0]?.expression).toBe("Patient.gender");
     expect(result.issues[0]?.type).toBe("code-invalid");
   });
@@ -161,7 +161,7 @@ describe("validateResource: layer 3 (value-domain)", () => {
     const bad = check('{"resourceType":"Vitals","status":"final","valueInteger":1.5}', {
       schemas: [VITALS],
     });
-    expect(codes(bad)).toEqual(["PRIMITIVE_INVALID"]);
+    expect(codes(bad)).toEqual(["FHIR_PRIMITIVE_INVALID"]);
     expect(bad.issues[0]?.expression).toBe("Vitals.valueInteger");
 
     const good = check('{"resourceType":"Vitals","status":"final","valueInteger":3}', {
@@ -172,12 +172,12 @@ describe("validateResource: layer 3 (value-domain)", () => {
 
   it("skips a metadata-only primitive (extension without a value)", () => {
     const result = check('{"resourceType":"Patient","birthDate":null,"_birthDate":{"id":"bd"}}');
-    // No value to lexically validate, must not produce a PRIMITIVE_INVALID.
-    expect(codes(result)).not.toContain("PRIMITIVE_INVALID");
+    // No value to lexically validate, must not produce a FHIR_PRIMITIVE_INVALID.
+    expect(codes(result)).not.toContain("FHIR_PRIMITIVE_INVALID");
     // AC-6 (S0374): an element carrying only an `id` has no value and no other child, which
     // violates the R4 base constraint ele-1; that is the one finding gained here.
     expect(result.issues.map((i) => [i.code, i.constraint, i.expression])).toEqual([
-      ["INVARIANT_VIOLATED", "ele-1", "Patient.birthDate"],
+      ["FHIR_INVARIANT_VIOLATED", "ele-1", "Patient.birthDate"],
     ]);
     expect(result.valid).toBe(false);
   });
@@ -193,15 +193,15 @@ describe("validateResource: choice[x]", () => {
     const result = check(
       '{"resourceType":"Patient","deceasedBoolean":true,"deceasedDateTime":"2020"}',
     );
-    // The two-variant choice is one logical problem: exactly CHOICE_AMBIGUOUS, no CARDINALITY_MAX.
-    expect(codes(result)).toEqual(["CHOICE_AMBIGUOUS"]);
+    // The two-variant choice is one logical problem: exactly FHIR_CHOICE_AMBIGUOUS, no FHIR_CARDINALITY_MAX.
+    expect(codes(result)).toEqual(["FHIR_CHOICE_AMBIGUOUS"]);
     expect(result.issues[0]?.expression).toBe("Patient.deceased[x]");
   });
 
   it("still flags a single choice variant repeated as an array as a real max violation", () => {
     const result = check('{"resourceType":"Patient","deceasedBoolean":[true,false]}');
-    expect(codes(result)).toContain("CARDINALITY_MAX");
-    expect(result.issues.find((i) => i.code === "CARDINALITY_MAX")?.expression).toBe(
+    expect(codes(result)).toContain("FHIR_CARDINALITY_MAX");
+    expect(result.issues.find((i) => i.code === "FHIR_CARDINALITY_MAX")?.expression).toBe(
       "Patient.deceasedBoolean",
     );
   });
@@ -212,7 +212,7 @@ describe("validateResource: choice[x]", () => {
       elements: { onset: { min: 1, max: 1, types: ["dateTime", "string"] } },
     };
     const result = check('{"resourceType":"Widget"}', { schemas: [schema] });
-    expect(result.issues.find((i) => i.code === "CARDINALITY_MIN")?.expression).toBe(
+    expect(result.issues.find((i) => i.code === "FHIR_CARDINALITY_MIN")?.expression).toBe(
       "Widget.onset[x]",
     );
   });
@@ -249,6 +249,6 @@ describe("validateResource: model edge cases and OperationOutcome", () => {
     };
     const result = check('{"resourceType":"Patient"}', { schemas: [stricterPatient] });
     // The override made gender required (and dropped the enumerated binding).
-    expect(codes(result)).toContain("CARDINALITY_MIN");
+    expect(codes(result)).toContain("FHIR_CARDINALITY_MIN");
   });
 });

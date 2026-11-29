@@ -14,7 +14,7 @@
  *   for `MedicationRequest`/`MedicationStatement` ({@link ./dose.js}).
  *
  * The matching *validation* side ({@link ../validate/quantity.js}, reached through `validateResource`)
- * emits `UCUM_UNIT_UNRECOGNIZED`, `VITAL_SIGN_UNIT_NONCONFORMANT`, and `VALUE_TYPE_UNEXPECTED`.
+ * emits `FHIR_UCUM_UNIT_UNRECOGNIZED`, `FHIR_VITAL_SIGN_UNIT_NONCONFORMANT`, and `FHIR_VALUE_TYPE_UNEXPECTED`.
  */
 
 export {

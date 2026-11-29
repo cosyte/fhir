@@ -13,7 +13,7 @@
  * Extension base are evaluated with no profile supplied. So exactly these may move, and nothing
  * else:
  *
- * - the validator's findings may GAIN an `INVARIANT_VIOLATED` or an `INVARIANT_UNCHECKED`, and only
+ * - the validator's findings may GAIN an `FHIR_INVARIANT_VIOLATED` or an `FHIR_INVARIANT_UNCHECKED`, and only
  *   one carrying one of the 19 constraint keys, at that key's R4 severity for a violation and at
  *   `information` for an unchecked one;
  * - `valid` may move TRUE TO FALSE, and only on a document that gained such a violation.
@@ -164,30 +164,30 @@ const DECIDED_KEYS = [
  * fails too.
  */
 const ADDED_FINDINGS: readonly string[] = [
-  "fixture:extension-only-list.json: INVARIANT_VIOLATED/error at Patient.name[0].given[1] for ele-1",
-  "added:modifier-extension-only: INVARIANT_VIOLATED/error at Patient.modifierExtension[0] for ext-1",
-  "added:patient-contained-practitioner-identifier-use: INVARIANT_UNCHECKED/information at Patient for dom-3",
-  "added:patient-contained-organization-use: INVARIANT_UNCHECKED/information at Patient for dom-3",
-  "added:base-pat-1-contact-without-contact-detail: INVARIANT_VIOLATED/error at Patient.contact[0] for pat-1",
-  "added:base-obs-3-reference-range-without-bound: INVARIANT_VIOLATED/error at Observation.referenceRange[0] for obs-3",
-  "added:base-con-1-stage-without-summary: INVARIANT_VIOLATED/error at Condition.stage[0] for con-1",
-  "added:base-con-2-evidence-without-code-or-detail: INVARIANT_VIOLATED/error at Condition.evidence[0] for con-2",
-  "added:base-imm-1-education-without-document: INVARIANT_VIOLATED/error at Immunization.education[0] for imm-1",
-  "added:base-dom-2-nested-contained: INVARIANT_UNCHECKED/information at Patient for dom-3",
-  "added:base-dom-2-nested-contained: INVARIANT_VIOLATED/error at Patient for dom-2",
-  "added:base-dom-4-contained-version: INVARIANT_UNCHECKED/information at Patient for dom-3",
-  "added:base-dom-4-contained-version: INVARIANT_VIOLATED/error at Patient for dom-4",
-  "added:base-dom-5-contained-security: INVARIANT_UNCHECKED/information at Patient for dom-3",
-  "added:base-dom-5-contained-security: INVARIANT_VIOLATED/error at Patient for dom-5",
-  "added:base-ext-1-extension-without-value: INVARIANT_VIOLATED/error at Patient.extension[0] for ext-1",
-  "added:base-ext-1-extension-with-value-and-extensions: INVARIANT_VIOLATED/error at Patient.extension[0] for ext-1",
-  "added:base-ele-1-empty-datatype: INVARIANT_VIOLATED/error at Patient.maritalStatus for ele-1",
-  "added:base-dom-3-referenced-contained: INVARIANT_UNCHECKED/information at Patient for dom-3",
+  "fixture:extension-only-list.json: FHIR_INVARIANT_VIOLATED/error at Patient.name[0].given[1] for ele-1",
+  "added:modifier-extension-only: FHIR_INVARIANT_VIOLATED/error at Patient.modifierExtension[0] for ext-1",
+  "added:patient-contained-practitioner-identifier-use: FHIR_INVARIANT_UNCHECKED/information at Patient for dom-3",
+  "added:patient-contained-organization-use: FHIR_INVARIANT_UNCHECKED/information at Patient for dom-3",
+  "added:base-pat-1-contact-without-contact-detail: FHIR_INVARIANT_VIOLATED/error at Patient.contact[0] for pat-1",
+  "added:base-obs-3-reference-range-without-bound: FHIR_INVARIANT_VIOLATED/error at Observation.referenceRange[0] for obs-3",
+  "added:base-con-1-stage-without-summary: FHIR_INVARIANT_VIOLATED/error at Condition.stage[0] for con-1",
+  "added:base-con-2-evidence-without-code-or-detail: FHIR_INVARIANT_VIOLATED/error at Condition.evidence[0] for con-2",
+  "added:base-imm-1-education-without-document: FHIR_INVARIANT_VIOLATED/error at Immunization.education[0] for imm-1",
+  "added:base-dom-2-nested-contained: FHIR_INVARIANT_UNCHECKED/information at Patient for dom-3",
+  "added:base-dom-2-nested-contained: FHIR_INVARIANT_VIOLATED/error at Patient for dom-2",
+  "added:base-dom-4-contained-version: FHIR_INVARIANT_UNCHECKED/information at Patient for dom-3",
+  "added:base-dom-4-contained-version: FHIR_INVARIANT_VIOLATED/error at Patient for dom-4",
+  "added:base-dom-5-contained-security: FHIR_INVARIANT_UNCHECKED/information at Patient for dom-3",
+  "added:base-dom-5-contained-security: FHIR_INVARIANT_VIOLATED/error at Patient for dom-5",
+  "added:base-ext-1-extension-without-value: FHIR_INVARIANT_VIOLATED/error at Patient.extension[0] for ext-1",
+  "added:base-ext-1-extension-with-value-and-extensions: FHIR_INVARIANT_VIOLATED/error at Patient.extension[0] for ext-1",
+  "added:base-ele-1-empty-datatype: FHIR_INVARIANT_VIOLATED/error at Patient.maritalStatus for ele-1",
+  "added:base-dom-3-referenced-contained: FHIR_INVARIANT_UNCHECKED/information at Patient for dom-3",
 ];
 
 /** `CODE/severity at location for key`, the shape an invariant finding string takes. */
 const INVARIANT_FINDING =
-  /^(INVARIANT_VIOLATED|INVARIANT_UNCHECKED)\/(\w+) at .+ for ([a-z]+-\d+)$/;
+  /^(FHIR_INVARIANT_VIOLATED|FHIR_INVARIANT_UNCHECKED)\/(\w+) at .+ for ([a-z]+-\d+)$/;
 
 /**
  * Whether one added finding is one this change may add: an invariant code, one of the 19 keys, at
@@ -199,7 +199,7 @@ function allowedAddition(finding: string): boolean {
   const [, code, severity, key] = match;
   const declared = KEY_SEVERITY[key ?? ""];
   if (declared === undefined) return false;
-  return code === "INVARIANT_VIOLATED" ? severity === declared : severity === "information";
+  return code === "FHIR_INVARIANT_VIOLATED" ? severity === declared : severity === "information";
 }
 
 /**
@@ -277,7 +277,7 @@ describe("AC-13: base versus head, the read differential over the JSON corpus", 
         expect(captured2.valid, "valid moved false to true").toBe(true);
         expect(
           delta(captured2.findings, head.findings).added.some((finding) =>
-            finding.startsWith("INVARIANT_VIOLATED/error "),
+            finding.startsWith("FHIR_INVARIANT_VIOLATED/error "),
           ),
           "valid moved with no added error-severity violation to explain it",
         ).toBe(true);
@@ -309,7 +309,8 @@ describe("AC-13: base versus head, the read differential over the JSON corpus", 
       it(`AC-13: the corpus reaches a ${key} violation`, () => {
         expect(
           added.some(
-            (line) => line.includes("INVARIANT_VIOLATED/error ") && line.endsWith(` for ${key}`),
+            (line) =>
+              line.includes("FHIR_INVARIANT_VIOLATED/error ") && line.endsWith(` for ${key}`),
           ),
         ).toBe(true);
       });
@@ -319,7 +320,7 @@ describe("AC-13: base versus head, the read differential over the JSON corpus", 
       expect(
         added.some(
           (line) =>
-            line.includes("INVARIANT_UNCHECKED/information ") && line.endsWith(" for dom-3"),
+            line.includes("FHIR_INVARIANT_UNCHECKED/information ") && line.endsWith(" for dom-3"),
         ),
       ).toBe(true);
     });

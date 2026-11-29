@@ -130,8 +130,8 @@ EMAILDOMAIN example.com
 EMAILDOMAIN example.org
 EMAILDOMAIN example.net
 EMAILDOMAIN hospital.example.org
-# NOT a mail domain. This package spells a diagnostic `IssueCode@FHIRPath`, and
-# `UNKNOWN_PROPERTY@Patient.name` is one `@` between two dotted tokens, which no
+# NOT a mail domain. This package spells a diagnostic `FhirWarningCode@FHIRPath`, and
+# `FHIR_UNKNOWN_PROPERTY@Patient.name` is one `@` between two dotted tokens, which no
 # email recogniser can tell from an address by shape (`.name` is a real TLD). The
 # tests assert on those strings. Declared here, one domain at a time, rather than
 # by a shape rule in the scanner: a rule keyed on the shape covered every

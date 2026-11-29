@@ -540,11 +540,11 @@ describe("every arm goes red on a seeded control", () => {
           [
             "## The reader refuses a document carrying a DOCTYPE",
             "",
-            "The XML reader throws with `DTD_FORBIDDEN`.",
+            "The XML reader throws with `FHIR_DTD_FORBIDDEN`.",
             "",
             "## A duplicate JSON property",
             "",
-            "`DUPLICATE_PROPERTY`, `UNHANDLED_MODIFIER_EXTENSION` and `INVARIANT_UNCHECKED` appear.",
+            "`FHIR_DUPLICATE_PROPERTY`, `FHIR_UNHANDLED_MODIFIER_EXTENSION` and `FHIR_INVARIANT_UNCHECKED` appear.",
             "",
             "**What to do**: read the findings.",
           ].join("\n"),
@@ -552,7 +552,7 @@ describe("every arm goes red on a seeded control", () => {
       },
       ["coverage"],
     );
-    expect(messages(findings)).toContain("the entry for DTD_FORBIDDEN names no action");
+    expect(messages(findings)).toContain("the entry for FHIR_DTD_FORBIDDEN names no action");
   });
 
   it("code-tokens: a coded reason the package does not define", () => {
@@ -577,7 +577,7 @@ describe("every arm goes red on a seeded control", () => {
         "troubleshooting.md": page(
           "troubleshooting",
           "Troubleshooting",
-          "The reader throws `DTD_FORBIDDEN`, and `INVARIANT_UNCHECKED` is a validation finding.",
+          "The reader throws `FHIR_DTD_FORBIDDEN`, and `FHIR_INVARIANT_UNCHECKED` is a validation finding.",
         ),
       },
       ["code-tokens"],

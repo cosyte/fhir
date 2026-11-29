@@ -311,7 +311,9 @@ describe("the shared R4 FHIRPath suite: what the bounded engine covers", () => {
     expect([...READER_REFUSED_INPUTS.keys()]).toEqual(["patient-name-extensions.json"]);
     const load = RUN.loads.get("patient-name-extensions.json");
     expect(load?.kind).toBe("refused");
-    expect(load?.kind === "refused" ? load.fatalCode : "").toBe("PRIMITIVE_EXTENSION_MISALIGNED");
+    expect(load?.kind === "refused" ? load.fatalCode : "").toBe(
+      "FHIR_PRIMITIVE_EXTENSION_MISALIGNED",
+    );
     // The published document really is the misaligned shape, not a fetch accident.
     expect(() => parseResource(readCorpusFile("patient-name-extensions.json"))).toThrow(
       /different lengths/,

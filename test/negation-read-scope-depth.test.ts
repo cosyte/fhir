@@ -327,7 +327,7 @@ describe("every negation is read at every resource root, not only the one handed
     it("leaves the array-wrapper report on its cardinality table at depth too", () => {
       // Declared residual, unchanged in kind by this change and now reachable at one more location:
       // on a type outside `SAFETY_RESOURCE_TYPES` the wrapper is read through and the negation
-      // surfaced, but the wrapper itself draws no `ARRAY_WRAPPED_SCALAR`, because reporting one is
+      // surfaced, but the wrapper itself draws no `FHIR_ARRAY_WRAPPED_SCALAR`, because reporting one is
       // an `error` and that stays where a cardinality is known. Strictly better than the base, which
       // surfaced neither.
       const safety = safetyOf(bundleWith('{"resourceType":"Procedure","status":["not-done"]}'));

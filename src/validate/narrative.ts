@@ -11,22 +11,22 @@
  *
  * Seven value-free findings, each an `error` in both modes, each at the location of the `div`:
  *
- * - **`NARRATIVE_UNREADABLE`**: the `div` is not a string, or not well-formed XML, or it uses what
+ * - **`FHIR_NARRATIVE_UNREADABLE`**: the `div` is not a string, or not well-formed XML, or it uses what
  *   the XML reader refuses (a DTD, an entity other than the five XML predefines, a CDATA section,
  *   or nesting past the reader's depth bound). Nothing else is checked in a narrative that cannot be
  *   read.
- * - **`NARRATIVE_ROOT_INVALID`**: the root element is not `div` in the XHTML namespace.
- * - **`NARRATIVE_ELEMENT_ILLEGAL`**: an element outside the allowed set, or outside the XHTML
+ * - **`FHIR_NARRATIVE_ROOT_INVALID`**: the root element is not `div` in the XHTML namespace.
+ * - **`FHIR_NARRATIVE_ELEMENT_ILLEGAL`**: an element outside the allowed set, or outside the XHTML
  *   namespace.
- * - **`NARRATIVE_ATTRIBUTE_ILLEGAL`**: an attribute outside the allowed set.
- * - **`NARRATIVE_ACTIVE_CONTENT`**: content that runs or loads code in a renderer: a `script`,
+ * - **`FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL`**: an attribute outside the allowed set.
+ * - **`FHIR_NARRATIVE_ACTIVE_CONTENT`**: content that runs or loads code in a renderer: a `script`,
  *   `iframe`, `frame`, `frameset`, `object`, `embed` or `applet` element in any case and any
  *   namespace, an `on…` event-handler attribute, or a `javascript:` or `vbscript:` URL in a link,
  *   image or citation. Such content is reported under this code rather than as an illegal element
  *   or attribute, so a caller can tell a hazard from a formatting slip.
- * - **`NARRATIVE_BLOCK_IN_PARAGRAPH`**: a `div`, `blockquote`, `table`, `ol`, `ul` or `p` inside a
+ * - **`FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH`**: a `div`, `blockquote`, `table`, `ol`, `ul` or `p` inside a
  *   `p`, at any depth.
- * - **`NARRATIVE_EMPTY`**: no character other than XML whitespace and no `img` anywhere in it.
+ * - **`FHIR_NARRATIVE_EMPTY`**: no character other than XML whitespace and no `img` anywhere in it.
  *
  * Each code is reported at most once per narrative: every finding sits at the same location, so a
  * second one would add nothing a reader could act on.
@@ -68,7 +68,7 @@ import { readRawXml, type XmlElement, type XmlNode } from "../xml/raw-xml.js";
 import {
   ISSUE_SEVERITIES,
   validationIssue,
-  type ValidationCode,
+  type FhirValidationCode,
   type ValidationIssue,
 } from "./issues.js";
 
@@ -244,14 +244,14 @@ function isScriptUrl(value: string): boolean {
 }
 
 /** The findings in the order they are reported for one narrative. */
-const REPORT_ORDER: readonly ValidationCode[] = [
-  "NARRATIVE_UNREADABLE",
-  "NARRATIVE_ROOT_INVALID",
-  "NARRATIVE_ACTIVE_CONTENT",
-  "NARRATIVE_ELEMENT_ILLEGAL",
-  "NARRATIVE_ATTRIBUTE_ILLEGAL",
-  "NARRATIVE_BLOCK_IN_PARAGRAPH",
-  "NARRATIVE_EMPTY",
+const REPORT_ORDER: readonly FhirValidationCode[] = [
+  "FHIR_NARRATIVE_UNREADABLE",
+  "FHIR_NARRATIVE_ROOT_INVALID",
+  "FHIR_NARRATIVE_ACTIVE_CONTENT",
+  "FHIR_NARRATIVE_ELEMENT_ILLEGAL",
+  "FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL",
+  "FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH",
+  "FHIR_NARRATIVE_EMPTY",
 ];
 
 /** Whether a character is XML whitespace (XML 1.0 §2.3 `S`). */
@@ -290,17 +290,17 @@ interface Pending {
 
 /**
  * The findings for one narrative string, as a set of codes. Never throws: a string the XML reader
- * refuses is `NARRATIVE_UNREADABLE`, and nothing further is asked of it.
+ * refuses is `FHIR_NARRATIVE_UNREADABLE`, and nothing further is asked of it.
  */
-function narrativeFindings(div: string): Set<ValidationCode> {
-  const found = new Set<ValidationCode>();
+function narrativeFindings(div: string): Set<FhirValidationCode> {
+  const found = new Set<FhirValidationCode>();
   let root: XmlElement;
   try {
     root = readRawXml(div);
   } catch {
     // The reader throws only its own typed refusals (a malformed document, a DTD, an undefined
     // entity, a CDATA section, nesting past its bound), and each one means the same thing here.
-    found.add("NARRATIVE_UNREADABLE");
+    found.add("FHIR_NARRATIVE_UNREADABLE");
     return found;
   }
 
@@ -327,25 +327,25 @@ function narrativeFindings(div: string): Set<ValidationCode> {
     const xhtml = namespace === XHTML_NAMESPACE;
 
     const active = ACTIVE_ELEMENTS.has(local.toLowerCase());
-    if (active) found.add("NARRATIVE_ACTIVE_CONTENT");
+    if (active) found.add("FHIR_NARRATIVE_ACTIVE_CONTENT");
     if (isRoot) {
-      if (!xhtml || local !== "div") found.add("NARRATIVE_ROOT_INVALID");
+      if (!xhtml || local !== "div") found.add("FHIR_NARRATIVE_ROOT_INVALID");
       isRoot = false;
     } else if (!active && (!xhtml || !ALLOWED_ELEMENTS.has(local))) {
-      found.add("NARRATIVE_ELEMENT_ILLEGAL");
+      found.add("FHIR_NARRATIVE_ELEMENT_ILLEGAL");
     }
     if (xhtml && inParagraph && BLOCK_ELEMENTS.has(local))
-      found.add("NARRATIVE_BLOCK_IN_PARAGRAPH");
+      found.add("FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH");
     if (xhtml && local === "img") content = true;
 
     for (const attribute of element.attributes) {
       const name = attribute.name;
       if (name.toLowerCase().startsWith("on")) {
-        found.add("NARRATIVE_ACTIVE_CONTENT");
+        found.add("FHIR_NARRATIVE_ACTIVE_CONTENT");
         continue;
       }
       if (URL_ATTRIBUTES.has(name) && isScriptUrl(attribute.value)) {
-        found.add("NARRATIVE_ACTIVE_CONTENT");
+        found.add("FHIR_NARRATIVE_ACTIVE_CONTENT");
       }
       if (
         name.startsWith("xmlns") ||
@@ -354,7 +354,7 @@ function narrativeFindings(div: string): Set<ValidationCode> {
       ) {
         continue;
       }
-      found.add("NARRATIVE_ATTRIBUTE_ILLEGAL");
+      found.add("FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL");
     }
 
     const childInParagraph = inParagraph || (xhtml && local === "p");
@@ -370,7 +370,7 @@ function narrativeFindings(div: string): Set<ValidationCode> {
       stack.push({ element: child, scope, inParagraph: childInParagraph });
     }
   }
-  if (!content) found.add("NARRATIVE_EMPTY");
+  if (!content) found.add("FHIR_NARRATIVE_EMPTY");
   return found;
 }
 
@@ -380,14 +380,14 @@ function checkNarrative(narrative: FhirComplex, path: string, issues: Validation
   if (div === undefined) return;
   const at = childPath(path, "div");
   if (!isPrimitive(div)) {
-    issues.push(validationIssue("NARRATIVE_UNREADABLE", ISSUE_SEVERITIES.ERROR, at));
+    issues.push(validationIssue("FHIR_NARRATIVE_UNREADABLE", ISSUE_SEVERITIES.ERROR, at));
     return;
   }
   // A `div` with no value carries only an id or extensions on its `_div` sibling: there is no
   // narrative here to check.
   if (div.value === undefined) return;
   if (typeof div.value !== "string") {
-    issues.push(validationIssue("NARRATIVE_UNREADABLE", ISSUE_SEVERITIES.ERROR, at));
+    issues.push(validationIssue("FHIR_NARRATIVE_UNREADABLE", ISSUE_SEVERITIES.ERROR, at));
     return;
   }
   const found = narrativeFindings(div.value);

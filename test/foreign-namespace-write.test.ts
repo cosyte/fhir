@@ -8,8 +8,8 @@
  * `safeToSummarize` read `true` for a status the sender wrote in a vendor vocabulary.
  *
  * The writers now refuse such a model, the way they refuse dropped character data: the element in
- * another namespace on `UNSERIALIZABLE_FOREIGN_NAMESPACE`, in both writers, and the root in another
- * namespace on `UNSERIALIZABLE_FOREIGN_ROOT`, which the XML writer already raised and the JSON
+ * another namespace on `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE`, in both writers, and the root in another
+ * namespace on `FHIR_UNSERIALIZABLE_FOREIGN_ROOT`, which the XML writer already raised and the JSON
  * writer now raises too.
  *
  * FIXTURES ARE SYNTHETIC: made-up ids, codes and text, and no person, name, date of birth or
@@ -25,7 +25,7 @@ import {
   parseResource,
   parseResourceXml,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   type FhirComplex,
@@ -63,8 +63,8 @@ function expectBothRefuse(resource: FhirComplex, code: string, locations: readon
   }
 }
 
-const FOREIGN = SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_NAMESPACE;
-const FOREIGN_ROOT = SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT;
+const FOREIGN = FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE;
+const FOREIGN_ROOT = FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT;
 
 describe("a round trip cannot make an element in another namespace read safe", () => {
   const VENDOR_STATUS = `<Observation${NS}><status xmlns="urn:syn-vendor" value="final"/>${CODE}</Observation>`;
@@ -125,7 +125,9 @@ describe("a round trip cannot make an element in another namespace read safe", (
       `<Observation${NS}><status xmlns="urn:syn-vendor">entered-in-error</status>${CODE}</Observation>`,
     );
     for (const write of [serializeResource, serializeResourceXml]) {
-      expect(refusal(write, resource)?.code).toBe(SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT);
+      expect(refusal(write, resource)?.code).toBe(
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
+      );
     }
   });
 

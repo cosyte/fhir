@@ -6,7 +6,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "RETRACTED_RESOURCE/information at AllergyIntolerance.verificationStatus"
+        "FHIR_RETRACTED_RESOURCE/information at AllergyIntolerance.verificationStatus"
       ],
       "resourceType": "AllergyIntolerance",
       "retracted": true,
@@ -83,7 +83,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "RESOURCE_NOT_MODELED/information at Bundle"
+        "FHIR_RESOURCE_NOT_MODELED/information at Bundle"
       ],
       "resourceType": "Bundle",
       "retracted": false,
@@ -108,7 +108,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "RESOURCE_NOT_MODELED/information at Bundle"
+        "FHIR_RESOURCE_NOT_MODELED/information at Bundle"
       ],
       "resourceType": "Bundle",
       "retracted": false,
@@ -133,8 +133,8 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "REFERENCE_UNRESOLVED/warning at Bundle.entry[0].resource.managingOrganization.reference",
-        "RESOURCE_NOT_MODELED/information at Bundle"
+        "FHIR_REFERENCE_UNRESOLVED/warning at Bundle.entry[0].resource.managingOrganization.reference",
+        "FHIR_RESOURCE_NOT_MODELED/information at Bundle"
       ],
       "resourceType": "Bundle",
       "retracted": false,
@@ -159,7 +159,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "INVARIANT_VIOLATED/warning at Condition.clinicalStatus for con-3"
+        "FHIR_INVARIANT_VIOLATED/warning at Condition.clinicalStatus for con-3"
       ],
       "resourceType": "Condition",
       "retracted": false,
@@ -319,7 +319,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "INVARIANT_VIOLATED/error at Observation.dataAbsentReason for obs-6"
+        "FHIR_INVARIANT_VIOLATED/error at Observation.dataAbsentReason for obs-6"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -343,10 +343,10 @@
     },
     "fixture:observation-decimals.json": {
       "issues": [
-        "DECIMAL_PRECISION_AT_RISK/information at Observation.component[0].valueQuantity.value",
-        "DECIMAL_PRECISION_AT_RISK/information at Observation.component[1].valueQuantity.value",
-        "DECIMAL_PRECISION_AT_RISK/information at Observation.component[2].valueQuantity.value",
-        "DECIMAL_PRECISION_AT_RISK/information at Observation.valueQuantity.value"
+        "FHIR_DECIMAL_PRECISION_AT_RISK/information at Observation.component[0].valueQuantity.value",
+        "FHIR_DECIMAL_PRECISION_AT_RISK/information at Observation.component[1].valueQuantity.value",
+        "FHIR_DECIMAL_PRECISION_AT_RISK/information at Observation.component[2].valueQuantity.value",
+        "FHIR_DECIMAL_PRECISION_AT_RISK/information at Observation.valueQuantity.value"
       ],
       "valid": true,
       "findings": [],
@@ -422,7 +422,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "VITAL_SIGN_UNIT_NONCONFORMANT/error at Observation.valueQuantity"
+        "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT/error at Observation.valueQuantity"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -533,7 +533,7 @@
       "unreadableDatatypeUses": []
     },
     "fixture:quirk-primitive-extension-misaligned.json": {
-      "thrown": "FhirCodecError: PRIMITIVE_EXTENSION_MISALIGNED",
+      "thrown": "FhirCodecError: FHIR_PRIMITIVE_EXTENSION_MISALIGNED",
       "issues": [],
       "valid": false,
       "findings": [],
@@ -590,7 +590,7 @@
     },
     "fixture:quirk-scientific-decimal.json": {
       "issues": [
-        "DECIMAL_PRECISION_AT_RISK/information at Observation.valueQuantity.value"
+        "FHIR_DECIMAL_PRECISION_AT_RISK/information at Observation.valueQuantity.value"
       ],
       "valid": true,
       "findings": [],
@@ -618,8 +618,8 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "REFERENCE_UNRESOLVED/warning at Bundle.entry[0].resource.subject.reference",
-        "RESOURCE_NOT_MODELED/information at Bundle"
+        "FHIR_REFERENCE_UNRESOLVED/warning at Bundle.entry[0].resource.subject.reference",
+        "FHIR_RESOURCE_NOT_MODELED/information at Bundle"
       ],
       "resourceType": "Bundle",
       "retracted": false,
@@ -672,7 +672,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "UNHANDLED_MODIFIER_EXTENSION/error at Observation.modifierExtension[0]"
+        "FHIR_UNHANDLED_MODIFIER_EXTENSION/error at Observation.modifierExtension[0]"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -700,7 +700,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at Observation.code"
+        "FHIR_CARDINALITY_MIN/error at Observation.code"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -726,10 +726,10 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at MedicationRequest.intent",
-        "CARDINALITY_MIN/error at MedicationRequest.medication[x]",
-        "CARDINALITY_MIN/error at MedicationRequest.status",
-        "CARDINALITY_MIN/error at MedicationRequest.subject"
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.intent",
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.medication[x]",
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.status",
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.subject"
       ],
       "resourceType": "MedicationRequest",
       "retracted": false,
@@ -759,7 +759,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at Observation.code"
+        "FHIR_CARDINALITY_MIN/error at Observation.code"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -790,7 +790,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at Observation.code"
+        "FHIR_CARDINALITY_MIN/error at Observation.code"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -909,7 +909,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "RESOURCE_NOT_MODELED/information at Practitioner"
+        "FHIR_RESOURCE_NOT_MODELED/information at Practitioner"
       ],
       "resourceType": "Practitioner",
       "retracted": false,
@@ -939,7 +939,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "RESOURCE_NOT_MODELED/information at Foo"
+        "FHIR_RESOURCE_NOT_MODELED/information at Foo"
       ],
       "resourceType": "Foo",
       "retracted": false,
@@ -969,7 +969,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "RESOURCE_TYPE_UNKNOWN/error at $this"
+        "FHIR_RESOURCE_TYPE_UNKNOWN/error at $this"
       ],
       "retracted": false,
       "noKnownAllergy": false,
@@ -998,7 +998,7 @@
       "issues": [],
       "valid": true,
       "findings": [
-        "RESOURCE_NOT_MODELED/information at Bundle"
+        "FHIR_RESOURCE_NOT_MODELED/information at Bundle"
       ],
       "resourceType": "Bundle",
       "retracted": false,
@@ -1028,7 +1028,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "UNHANDLED_MODIFIER_EXTENSION/error at Patient.modifierExtension[0]"
+        "FHIR_UNHANDLED_MODIFIER_EXTENSION/error at Patient.modifierExtension[0]"
       ],
       "resourceType": "Patient",
       "retracted": false,
@@ -1055,7 +1055,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at Observation.code"
+        "FHIR_CARDINALITY_MIN/error at Observation.code"
       ],
       "resourceType": "Observation",
       "status": "final",
@@ -1081,7 +1081,7 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "PRIMITIVE_INVALID/error at DiagnosticReport.status"
+        "FHIR_PRIMITIVE_INVALID/error at DiagnosticReport.status"
       ],
       "resourceType": "DiagnosticReport",
       "status": "registered ",
@@ -1191,9 +1191,9 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at Immunization.occurrence[x]",
-        "CARDINALITY_MIN/error at Immunization.patient",
-        "CARDINALITY_MIN/error at Immunization.vaccineCode"
+        "FHIR_CARDINALITY_MIN/error at Immunization.occurrence[x]",
+        "FHIR_CARDINALITY_MIN/error at Immunization.patient",
+        "FHIR_CARDINALITY_MIN/error at Immunization.vaccineCode"
       ],
       "resourceType": "Immunization",
       "status": "completed",
@@ -1224,8 +1224,8 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at MedicationRequest.medication[x]",
-        "CARDINALITY_MIN/error at MedicationRequest.subject"
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.medication[x]",
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.subject"
       ],
       "resourceType": "MedicationRequest",
       "status": "active",
@@ -1256,9 +1256,9 @@
       "issues": [],
       "valid": false,
       "findings": [
-        "CARDINALITY_MIN/error at MedicationRequest.medication[x]",
-        "CARDINALITY_MIN/error at MedicationRequest.subject",
-        "CODE_INVALID/error at MedicationRequest.intent"
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.medication[x]",
+        "FHIR_CARDINALITY_MIN/error at MedicationRequest.subject",
+        "FHIR_CODE_INVALID/error at MedicationRequest.intent"
       ],
       "resourceType": "MedicationRequest",
       "status": "active",

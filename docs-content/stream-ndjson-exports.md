@@ -36,21 +36,21 @@ for await (const record of streamNdjson(chunks())) {
   );
 }
 
-outcome; // => ["line 1: complex", "line 2: complex", "line 4: MALFORMED_JSON", "line 5: complex"]
+outcome; // => ["line 1: complex", "line 2: complex", "line 4: FHIR_NDJSON_MALFORMED_JSON", "line 5: complex"]
 ```
 
 From a file, pass `createReadStream(path)` from `node:fs` as the source, and the loop is the same.
 The repository's [`examples/bundles-and-ndjson.ts`](https://github.com/cosyte/fhir/blob/main/examples/bundles-and-ndjson.ts)
 streams a committed synthetic export that way.
 
-An error carries a code from `NDJSON_ERROR_CODES` and the line number, and never the line's text:
+An error carries a code from `FHIR_NDJSON_ERROR_CODES` and the line number, and never the line's text:
 the bytes of a broken line are as likely to be patient data as anything else in the export.
 
 ## Bound the memory one line can take
 
 Between chunks the reader holds only the part of the current line that has no newline yet.
 `maxLineBytes`, 16 MiB by default, bounds that part: once it passes the bound with no newline in
-sight, the line is reported as `LINE_TOO_LONG` and the rest of it is skipped up to the next newline.
+sight, the line is reported as `FHIR_NDJSON_LINE_TOO_LONG` and the rest of it is skipped up to the next newline.
 
 ```ts runnable
 import { streamNdjson } from "@cosyte/fhir";
@@ -63,7 +63,7 @@ for await (const record of streamNdjson(chunks, { maxLineBytes: 100 })) {
   codes.push(record.error?.code ?? "read");
 }
 
-codes; // => ["LINE_TOO_LONG", "read"]
+codes; // => ["FHIR_NDJSON_LINE_TOO_LONG", "read"]
 ```
 
 ## Read a single line
@@ -75,7 +75,7 @@ throws.
 import { parseNdjsonLine } from "@cosyte/fhir";
 
 parseNdjsonLine('{"resourceType":"Patient","id":"syn-0001"}', 1).resource?.kind; // => "complex"
-parseNdjsonLine("{not json", 2).error?.code; // => "MALFORMED_JSON"
+parseNdjsonLine("{not json", 2).error?.code; // => "FHIR_NDJSON_MALFORMED_JSON"
 ```
 
 ## Reference
@@ -83,6 +83,6 @@ parseNdjsonLine("{not json", 2).error?.code; // => "MALFORMED_JSON"
 - [`streamNdjson`](./api/@cosyte/fhir.md#streamndjson), [`NdjsonOptions`](./api/@cosyte/fhir.md#ndjsonoptions)
   and [`NdjsonRecord`](./api/@cosyte/fhir.md#ndjsonrecord).
 - [`parseNdjsonLine`](./api/@cosyte/fhir.md#parsendjsonline), [`NdjsonError`](./api/@cosyte/fhir.md#ndjsonerror)
-  and [`NDJSON_ERROR_CODES`](./api/@cosyte/fhir.md#ndjson_error_codes).
+  and [`FHIR_NDJSON_ERROR_CODES`](./api/@cosyte/fhir.md#ndjson_error_codes).
 - [Read Bundles and resolve references](./read-bundles-and-references.md) for the resources once
   they are read.

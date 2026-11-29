@@ -194,7 +194,7 @@ describe("declared residuals of the schema-free primitive read, pinned", () => {
     expect(serializeResourceXml(fromXml)).toBe(xml);
   });
 
-  it("reports TYPE_MISMATCH on an XML-read boolean and integer the JSON twin validates clean", () => {
+  it("reports FHIR_TYPE_MISMATCH on an XML-read boolean and integer the JSON twin validates clean", () => {
     const fromXml = parseResourceXml(
       `<Patient ${FHIR_NS}><active value="true"/><multipleBirthInteger value="2"/></Patient>`,
     );
@@ -204,11 +204,11 @@ describe("declared residuals of the schema-free primitive read, pinned", () => {
 
     // `validatePrimitiveValue`'s shape rule reads the JSON reader's model shape as THE model shape,
     // so a conformant XML document draws a false error and `valid` flips. Still open: the remedy
-    // trades against a real TYPE_MISMATCH on a JSON document that spelled a boolean as a string,
+    // trades against a real FHIR_TYPE_MISMATCH on a JSON document that spelled a boolean as a string,
     // and the model carries no provenance to tell the two apart.
     expect(validateResource(fromXml).issues.map((i) => [i.code, i.expression])).toEqual([
-      ["TYPE_MISMATCH", "Patient.active"],
-      ["TYPE_MISMATCH", "Patient.multipleBirthInteger"],
+      ["FHIR_TYPE_MISMATCH", "Patient.active"],
+      ["FHIR_TYPE_MISMATCH", "Patient.multipleBirthInteger"],
     ]);
     expect(validateResource(fromXml).valid).toBe(false);
     expect(validateResource(fromJson).issues).toEqual([]);

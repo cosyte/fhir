@@ -74,11 +74,11 @@
  * THE US CORE PASS PRINTS REACH, NOT ONLY AGREEMENT. For every constraint row the FHIRPath subset
  * newly evaluates, the run prints how many compared US Core documents reach it, or that none does
  * and why (`slice-scoped`, `no compared document`), and an answer that is only
- * `INVARIANT_UNCHECKED` is printed as unchecked and never counted as agreement. A run in which no
+ * `FHIR_INVARIANT_UNCHECKED` is printed as unchecked and never counted as agreement. A run in which no
  * compared US Core 9.0.0 document decides `us-core-3` over a `valueQuantity` fails.
  *
  * What the number does NOT buy, separately: over resource types this library does not model, it
- * emits an informational `RESOURCE_NOT_MODELED` and no error, so agreement at scale mostly means "we
+ * emits an informational `FHIR_RESOURCE_NOT_MODELED` and no error, so agreement at scale mostly means "we
  * invented no error on a real document the oracle finds clean". That is a real property and a
  * bounded one. The shared corpus's own `r4` half is declared "not maintained" by its maintainer:
  * breadth is not currency.

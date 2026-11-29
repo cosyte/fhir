@@ -5,19 +5,19 @@ import {
   serializeResource,
   toOperationOutcome,
   validationIssue,
-  VALIDATION_CODES,
-  type ValidationCode,
+  FHIR_VALIDATION_CODES,
+  type FhirValidationCode,
 } from "../src/index.js";
 
 describe("toOperationOutcome: the value-free wire form", () => {
   it("emits a spec-shaped OperationOutcome with severity / code / diagnostics / expression", () => {
-    const issues = [validationIssue("CODE_INVALID", "error", "Patient.gender")];
+    const issues = [validationIssue("FHIR_CODE_INVALID", "error", "Patient.gender")];
     const json = serializeResource(toOperationOutcome(issues));
     expect(json).toContain('"resourceType":"OperationOutcome"');
     expect(json).toContain('"severity":"error"');
     expect(json).toContain('"code":"code-invalid"');
     expect(json).toContain('"expression":["Patient.gender"]');
-    expect(json).toContain(diagnosticFor("CODE_INVALID"));
+    expect(json).toContain(diagnosticFor("FHIR_CODE_INVALID"));
   });
 
   it("emits a single information/informational 'all clear' issue for no findings", () => {
@@ -31,7 +31,7 @@ describe("toOperationOutcome: the value-free wire form", () => {
 
   it("diagnostics carry no value: a location plus a coded reason only", () => {
     // Build one issue for every code and prove the serialized outcome contains no interpolated data.
-    const allCodes = Object.values(VALIDATION_CODES) as ValidationCode[];
+    const allCodes = Object.values(FHIR_VALIDATION_CODES) as FhirValidationCode[];
     const issues = allCodes.map((code) =>
       validationIssue(code, "error", "Patient.name[0].given[0]"),
     );

@@ -4,18 +4,18 @@
  * `maxValue[x]`, and everything else an element states that no layer checks.
  *
  * Each constraint is either **checked** here, drawing an `error` when an occurrence breaks it, or
- * reported **not checked** (`PROFILE_CONSTRAINT_UNCHECKED`, `information`, with the kind of
+ * reported **not checked** (`FHIR_PROFILE_CONSTRAINT_UNCHECKED`, `information`, with the kind of
  * constraint in `uncheckedConstraint`) wherever the element is present. A profile validation never
  * comes back clean over a constraint it did not look at.
  *
  * - **Type lists.** An occurrence of a `choice[x]` element whose type the profile does not list is
- *   `PROFILE_TYPE_MISMATCH`. A list of profiles, or of target profiles, is met by meeting any one
+ *   `FHIR_PROFILE_TYPE_MISMATCH`. A list of profiles, or of target profiles, is met by meeting any one
  *   of them, and two entries of one type code are alternatives the same way. A type's `profile` is
  *   reported `type-profile`, except the R4 `SimpleQuantity`, whose one rule (`sqty-1`, no
  *   `comparator`) is checked here: a value without a comparator meets it, and one with a comparator
  *   breaks the list only when `SimpleQuantity` is all it names.
  * - **Reference targets.** A `Reference` whose target's type no `targetProfile` allows is
- *   `PROFILE_REFERENCE_TARGET_MISMATCH`. The type is read from the target when it resolves in the
+ *   `FHIR_PROFILE_REFERENCE_TARGET_MISMATCH`. The type is read from the target when it resolves in the
  *   closure (the resource's `contained` set and, for a Bundle, its entries), else from the
  *   reference's own `Type/id` form. A base R4 canonical names its type: `Resource` allows any,
  *   `DomainResource` any but `Binary`, `Bundle` and `Parameters`, and a logical or element name
@@ -123,7 +123,7 @@ export function collectElementConstraintIssues(
     reported.add(key);
     issues.push(
       validationIssue(
-        "PROFILE_CONSTRAINT_UNCHECKED",
+        "FHIR_PROFILE_CONSTRAINT_UNCHECKED",
         ISSUE_SEVERITIES.INFORMATION,
         path,
         undefined,
@@ -159,7 +159,7 @@ export function collectElementConstraintIssues(
     const applies = typesFor(el, occurrence.type);
     if (applies === undefined) {
       issues.push(
-        validationIssue("PROFILE_TYPE_MISMATCH", ISSUE_SEVERITIES.ERROR, occurrence.path),
+        validationIssue("FHIR_PROFILE_TYPE_MISMATCH", ISSUE_SEVERITIES.ERROR, occurrence.path),
       );
       continue;
     }
@@ -250,10 +250,12 @@ function reportEither(
   const reported = unbroken.length > 0 ? unbroken : verdicts;
   const broken = new Set(reported.flatMap((v) => v.broken));
   if (broken.has("sqty-1")) {
-    issues.push(validationIssue("INVARIANT_VIOLATED", ISSUE_SEVERITIES.ERROR, path, "sqty-1"));
+    issues.push(validationIssue("FHIR_INVARIANT_VIOLATED", ISSUE_SEVERITIES.ERROR, path, "sqty-1"));
   }
   if (broken.has("target")) {
-    issues.push(validationIssue("PROFILE_REFERENCE_TARGET_MISMATCH", ISSUE_SEVERITIES.ERROR, path));
+    issues.push(
+      validationIssue("FHIR_PROFILE_REFERENCE_TARGET_MISMATCH", ISSUE_SEVERITIES.ERROR, path),
+    );
   }
   for (const v of reported) for (const kind of v.open) unchecked(kind, path);
 }
@@ -383,7 +385,9 @@ function checkLength(
   if (!isPrimitive(node) || typeof node.value !== "string") {
     unchecked(PROFILE_UNCHECKED_CONSTRAINTS.MAX_LENGTH, occurrence.path);
   } else if (node.value.length > maxLength) {
-    issues.push(validationIssue("PROFILE_MAX_LENGTH", ISSUE_SEVERITIES.ERROR, occurrence.path));
+    issues.push(
+      validationIssue("FHIR_PROFILE_MAX_LENGTH", ISSUE_SEVERITIES.ERROR, occurrence.path),
+    );
   }
 }
 
@@ -414,9 +418,9 @@ function checkBound(
   if (order === undefined) {
     unchecked(PROFILE_UNCHECKED_CONSTRAINTS.VALUE_RANGE, occurrence.path);
   } else if (side === "min" && order < 0) {
-    issues.push(validationIssue("PROFILE_MIN_VALUE", ISSUE_SEVERITIES.ERROR, occurrence.path));
+    issues.push(validationIssue("FHIR_PROFILE_MIN_VALUE", ISSUE_SEVERITIES.ERROR, occurrence.path));
   } else if (side === "max" && order > 0) {
-    issues.push(validationIssue("PROFILE_MAX_VALUE", ISSUE_SEVERITIES.ERROR, occurrence.path));
+    issues.push(validationIssue("FHIR_PROFILE_MAX_VALUE", ISSUE_SEVERITIES.ERROR, occurrence.path));
   }
 }
 

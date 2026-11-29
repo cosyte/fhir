@@ -70,7 +70,7 @@ Against FHIR R4 (`4.0.1`), the package can:
   and never converted, validate code systems and binding strength without vendoring any terminology
   content, validate against caller-supplied US Core or vendor profiles, and evaluate their FHIRPath
   invariants through a bounded, in-repository expression subset, reporting anything outside that
-  subset as `INVARIANT_UNCHECKED` rather than passing it.
+  subset as `FHIR_INVARIANT_UNCHECKED` rather than passing it.
 - **Read Bundles and Bulk Data exports**: tell a transaction from a batch without executing either,
   resolve references inside a Bundle, and stream NDJSON a line at a time.
 

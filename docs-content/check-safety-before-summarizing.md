@@ -146,7 +146,7 @@ declared: `<status xmlns="urn:vendor" value="final"/>` is spelled like the FHIR 
 one, and neither is an element under `xmlns=""`. Only the narrative `div` in the XHTML namespace is
 exempt. No valid document carries one, but the reader keeps it, and a summary that walked the whole
 model would read whatever sits under it, a retraction included. `validateResource` reports the same
-elements as `UNKNOWN_ELEMENT`, a warning when lenient and an error when strict. Both writers refuse a
+elements as `FHIR_UNKNOWN_ELEMENT`, a warning when lenient and an error when strict. Both writers refuse a
 model holding an element read from another namespace, so the decline cannot be lost by writing the
 model out and reading it back.
 
@@ -155,7 +155,7 @@ A value written where the definitions put a complex type (`"code": "x"` on an `O
 element. So is a string, number, boolean or `null` written beside objects in one array, such as
 a string before an `Identifier` in `identifier`, at its own position, whichever member comes first;
 the objects beside it are read as elements. `validateResource` does not report either as
-`UNKNOWN_ELEMENT`: the element name is defined.
+`FHIR_UNKNOWN_ELEMENT`: the element name is defined.
 
 ```ts runnable
 import { parseResource, readSafety, validateResource } from "@cosyte/fhir";
@@ -178,7 +178,7 @@ safety.notAssessed; // => ["Bundle.entry[0].note"]
 safety.safeToSummarize; // => false
 
 const unknown = validateResource(resource, { mode: "strict" }).issues.filter(
-  (issue) => issue.code === "UNKNOWN_ELEMENT",
+  (issue) => issue.code === "FHIR_UNKNOWN_ELEMENT",
 );
 unknown.map((issue) => issue.expression); // => ["Bundle.entry[0].note"]
 ```

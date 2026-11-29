@@ -18,11 +18,11 @@ const source =
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"vendorField":"kept"}';
 const resource = parseResource(source);
 
-validateResource(resource).issues.map((issue) => issue.code); // => ["UNKNOWN_ELEMENT"]
+validateResource(resource).issues.map((issue) => issue.code); // => ["FHIR_UNKNOWN_ELEMENT"]
 serializeResource(resource) === source; // => true
 ```
 
-`UNKNOWN_ELEMENT` is a warning on a lenient read and an error in strict mode, which is the mode to
+`FHIR_UNKNOWN_ELEMENT` is a warning on a lenient read and an error in strict mode, which is the mode to
 use when you are the one emitting a document rather than the one receiving it.
 
 An array that mixes objects with strings, numbers or `null`s is kept the same way, whichever member
@@ -50,4 +50,4 @@ instead. [Troubleshooting](./troubleshooting.md) lists the refusals and what eac
   [`serializeResource`](./api/@cosyte/fhir.md#serializeresource).
 - [`validateResource`](./api/@cosyte/fhir.md#validateresource) and its `mode` option in
   [`ValidateOptions`](./api/@cosyte/fhir.md#validateoptions).
-- [`SERIALIZE_ERROR_CODES`](./api/@cosyte/fhir.md#serialize_error_codes), every reason a write is refused.
+- [`FHIR_SERIALIZE_ERROR_CODES`](./api/@cosyte/fhir.md#serialize_error_codes), every reason a write is refused.

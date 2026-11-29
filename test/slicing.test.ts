@@ -155,7 +155,7 @@ describe("matchSlices", () => {
 /**
  * A re-slice is read, not reported unchecked.
  *
- * The documentation used to say reslicing is reported `PROFILE_SLICE_UNCHECKED`. It is not: a
+ * The documentation used to say reslicing is reported `FHIR_PROFILE_SLICE_UNCHECKED`. It is not: a
  * slice's `fixed[x]` / `pattern[x]` constraints are collected from every element under its id, a
  * re-slice's included, so a `value` discriminator can be decided by a re-slice. That is the shape of
  * the R4 blood-pressure profile (`bp.profile.json`), where the component slicing discriminates on
@@ -290,7 +290,7 @@ describe("a re-slice decides its parent slice's membership", () => {
     const findings = collectProfileIssues(bpObservation(["8480-6", "8480-6"], ["8462-4"]), bp);
 
     expect(findings.map((f) => [f.code, f.expression])).toEqual([
-      ["CARDINALITY_MAX", "Observation.component[0].code.coding:SBPCode"],
+      ["FHIR_CARDINALITY_MAX", "Observation.component[0].code.coding:SBPCode"],
     ]);
   });
 
@@ -298,7 +298,7 @@ describe("a re-slice decides its parent slice's membership", () => {
     const findings = collectProfileIssues(bpObservation(["8480-6"], ["1111-1"]), bp);
 
     expect(findings.map((f) => [f.code, f.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.component:DiastolicBP"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component:DiastolicBP"],
     ]);
   });
 });
@@ -310,7 +310,7 @@ describe("a re-slice decides its parent slice's membership", () => {
  * it) constrains only the occurrences the slicing assigned to the slice. The elements of the
  * sliced element itself (`Observation.component.code`) still apply to every occurrence. Applying a
  * slice's elements to every occurrence put each slice's fixed and pattern values on the other
- * slices' members, so a conformant two-component Observation drew a `PROFILE_PATTERN_MISMATCH` per
+ * slices' members, so a conformant two-component Observation drew a `FHIR_PROFILE_PATTERN_MISMATCH` per
  * component.
  */
 describe("a slice's constraints apply only to the occurrences assigned to it", () => {
@@ -400,26 +400,26 @@ describe("a slice's constraints apply only to the occurrences assigned to it", (
 
   it("reports a member's wrong value once, at that member", () => {
     expect(findings(observation(comp("8480-6"), comp("8462-4", "kPa", 10)), twoSlices)).toEqual([
-      ["PROFILE_PATTERN_MISMATCH", "Observation.component[1].value[x]"],
+      ["FHIR_PROFILE_PATTERN_MISMATCH", "Observation.component[1].value[x]"],
     ]);
   });
 
   it("reports a member's missing required descendant at that member", () => {
     expect(findings(observation(comp("8480-6", null), comp("8462-4")), twoSlices)).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[0].value[x]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].value[x]"],
     ]);
   });
 
   it("reports a required slice with no member at the slice", () => {
     expect(findings(observation(comp("8462-4"), comp("9999-9")), twoSlices)).toEqual([
-      ["CARDINALITY_MIN", "Observation.component:S"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component:S"],
     ]);
   });
 
   it("still applies the sliced element's own constraints to every occurrence", () => {
     const noCode = observation(comp("8480-6"), comp("8462-4"), { valueString: "free text" });
     expect(findings(noCode, twoSlices)).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[2].code"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[2].code"],
     ]);
   });
 
@@ -441,7 +441,7 @@ describe("a slice's constraints apply only to the occurrences assigned to it", (
       },
     });
     expect(findings(observation(comp("8462-4", "kPa", 10)), unchecked)).toEqual([
-      ["PROFILE_SLICE_UNCHECKED", "Observation.component"],
+      ["FHIR_PROFILE_SLICE_UNCHECKED", "Observation.component"],
     ]);
   });
 
@@ -475,7 +475,7 @@ describe("a slice's constraints apply only to the occurrences assigned to it", (
     const low = observation(comp("8480-6", "mm[Hg]", 90), comp("8462-4", "mm[Hg]", 80));
     expect(
       collectInvariantIssues(low, withInvariant).map((f) => [f.code, f.expression, f.constraint]),
-    ).toEqual([["INVARIANT_VIOLATED", "Observation.component[0].value[x]", "sys-1"]]);
+    ).toEqual([["FHIR_INVARIANT_VIOLATED", "Observation.component[0].value[x]", "sys-1"]]);
   });
 });
 
@@ -523,14 +523,14 @@ describe("a slice whose sliced element declares no slicing", () => {
       profile([{ id: "Observation.component", path: "Observation.component" }]),
     );
     expect(issues.map((i) => [i.code, i.severity, i.expression])).toEqual([
-      ["PROFILE_SLICE_NO_SLICING", "information", "Observation.component:coded"],
+      ["FHIR_PROFILE_SLICE_NO_SLICING", "information", "Observation.component:coded"],
     ]);
   });
 
   it("reports it the same way when the sliced element is missing from the snapshot", () => {
     const issues = collectProfileIssues(twoComponents, profile([]));
     expect(issues.map((i) => [i.code, i.severity, i.expression])).toEqual([
-      ["PROFILE_SLICE_NO_SLICING", "information", "Observation.component:coded"],
+      ["FHIR_PROFILE_SLICE_NO_SLICING", "information", "Observation.component:coded"],
     ]);
   });
 
@@ -555,8 +555,8 @@ describe("a slice whose sliced element declares no slicing", () => {
       },
     });
     expect(collectProfileIssues(twoComponents, nested).map((i) => [i.code, i.expression])).toEqual([
-      ["PROFILE_SLICE_NO_SLICING", "Observation.component[0].code.coding:loinc"],
-      ["PROFILE_SLICE_NO_SLICING", "Observation.component[1].code.coding:loinc"],
+      ["FHIR_PROFILE_SLICE_NO_SLICING", "Observation.component[0].code.coding:loinc"],
+      ["FHIR_PROFILE_SLICE_NO_SLICING", "Observation.component[1].code.coding:loinc"],
     ]);
     const noComponent = parseResource(
       JSON.stringify({ resourceType: "Observation", status: "final", code: { text: "x" } }),
@@ -579,8 +579,8 @@ describe("a slice whose sliced element declares no slicing", () => {
       ),
     );
     expect(issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[0].interpretation"],
-      ["CARDINALITY_MIN", "Observation.component[1].interpretation"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].interpretation"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[1].interpretation"],
     ]);
   });
 });

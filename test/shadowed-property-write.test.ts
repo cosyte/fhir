@@ -7,7 +7,7 @@ import {
   parseResourceXml,
   primitive,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   shadowedProperties,
@@ -19,7 +19,7 @@ import {
  * A member a repeated property name shadowed, which **both** writers used to drop.
  *
  * The reader keeps it (`FhirComplex.duplicates`), `validateResource` raises an error-severity
- * `DUPLICATE_PROPERTY` over it and `readSafety` refuses to affirm `safeToSummarize` -- all of which
+ * `FHIR_DUPLICATE_PROPERTY` over it and `readSafety` refuses to affirm `safeToSummarize` -- all of which
  * are findings about the **input**. Each writer walks `properties` only, so each emitted one member
  * per name, and that output is a different document carrying none of them.
  *
@@ -78,7 +78,7 @@ describe("a member a repeated property name shadowed is refused by both writers"
   it("refuses the retraction case on both paths, at the location the reader reported", () => {
     const { resource, viaJson, viaXml } = bothWriters(RETRACTION_SHADOWED);
     for (const refused of [viaJson, viaXml]) {
-      expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+      expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY);
       expect(refused?.locations).toEqual(["Observation.status"]);
     }
     // The location is the one the read and the safety layer already name, not a new one.
@@ -93,14 +93,14 @@ describe("a member a repeated property name shadowed is refused by both writers"
     // Not a trace of the shadowed member: the one finding left is the mandatory `code` this
     // reconstruction never carried, which is about a different element entirely.
     expect(validateResource(laundered).issues.map((issue) => issue.code)).toEqual([
-      "CARDINALITY_MIN",
+      "FHIR_CARDINALITY_MIN",
     ]);
     expect(readSafety(laundered).safeToSummarize).toBe(true);
     expect(readSafety(laundered).negations).toEqual([]);
     // Where the input said otherwise on every one of those three.
     const resource = parseResource(RETRACTION_SHADOWED);
     expect(validateResource(resource).issues.map((issue) => issue.code)).toContain(
-      "DUPLICATE_PROPERTY",
+      "FHIR_DUPLICATE_PROPERTY",
     );
     expect(validateResource(resource).valid).toBe(false);
     expect(readSafety(resource).safeToSummarize).toBe(false);
@@ -113,8 +113,8 @@ describe("a member a repeated property name shadowed is refused by both writers"
     const { viaJson, viaXml } = bothWriters(
       '{"resourceType":"Observation","status":"entered-in-error","status":"final"}',
     );
-    expect(viaJson?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
-    expect(viaXml?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+    expect(viaJson?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY);
+    expect(viaXml?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY);
   });
 
   it("does not hand both members back, because JSON.parse would resolve them the other way", () => {
@@ -194,7 +194,7 @@ describe("raised last, so no case moves onto the new code", () => {
       // Dropped element text, the one other refusal that runs in both writers.
       [
         '<Observation xmlns="http://hl7.org/fhir"><status>final</status></Observation>',
-        SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
       ],
     ];
     for (const [xml, code] of cases) {
@@ -207,20 +207,20 @@ describe("raised last, so no case moves onto the new code", () => {
       [
         '{"resourceType":"Observation","status":"final","status":"amended",' +
           '"zz value=\\"1\\"/><status":1}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
       ],
       [
         '{"resourceType":"Patient","active":true,"active":false,' +
           '"text":{"status":"generated","div":"<div>a</div><div>b</div>"}}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP,
       ],
       [
         '{"resourceType":"Patient","name":[{"family":"Roe"}],"name":[[{"family":"Roe"}]]}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       ],
       [
         '{"resourceType":"Observation","status":["entered-in-error"],"status":["final","amended"]}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       ],
     ];
     for (const [json, code] of tripsBoth) {
@@ -228,7 +228,7 @@ describe("raised last, so no case moves onto the new code", () => {
       expect(refusal(serializeResourceXml, resource)?.code).toBe(code);
       // And the JSON writer, which has only one refusal ahead of this, reports the new one.
       expect(refusal(serializeResource, resource)?.code).toBe(
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
       );
     }
   });
@@ -236,7 +236,7 @@ describe("raised last, so no case moves onto the new code", () => {
 
 describe("what it does not cover, measured rather than implied", () => {
   it("leaves a repeated name in a primitive's `_`-sibling, which is not modeled at all", () => {
-    // The reader flags it (`DUPLICATE_PROPERTY`) but carries no shadowed member for a primitive's
+    // The reader flags it (`FHIR_DUPLICATE_PROPERTY`) but carries no shadowed member for a primitive's
     // R4 `Element` metadata, so there is nothing here to refuse.
     const source = '{"resourceType":"Observation","status":"final","_status":{"id":"a","id":"b"}}';
     const { resource, viaJson, viaXml } = bothWriters(source);

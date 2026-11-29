@@ -79,7 +79,7 @@ export interface FhirPrimitive {
    * none. This is the `_`-sibling counterpart of {@link FhirComplex.nonObjectSource} and it exists
    * for the same reason: without the text the writer has no `_`-sibling to emit, so the member is
    * dropped and a non-conformant document comes back conformant with it simply gone. The reader
-   * raises {@link ISSUE_CODES.UNKNOWN_PROPERTY} at the element's position.
+   * raises {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} at the element's position.
    *
    * **A `null` at any slot of a repeating primitive's `_`-array is never marked here** (§2.6.2.3
    * fills out *both* arrays), so a conformant document never carries this. The exemption is by
@@ -179,9 +179,9 @@ export interface FhirComplex {
    * position that walker reads as a complex element, which is a redefinition of the model rather
    * than a preservation of the document. The node stays the empty element the reader had to produce
    * there, and the text hangs off it where the writer can hand it back. The reader raises
-   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} at the same position. An **array** is the neighboring case
+   * {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} at the same position. An **array** is the neighboring case
    * and has its own field ({@link nestedArraySource}) plus a marker, because it additionally carries
-   * {@link ISSUE_CODES.NESTED_ARRAY}. Absent on every conformant document and on every document read
+   * {@link FHIR_WARNING_CODES.FHIR_NESTED_ARRAY}. Absent on every conformant document and on every document read
    * from XML.
    *
    * **The text is value-exact, not byte-exact**, exactly as {@link NestedArrayContent} is: it is the
@@ -203,7 +203,7 @@ export interface FhirComplex {
   /**
    * Set when the XML document's **root** element resolved to a vocabulary that is neither FHIR's nor
    * none at all: `<Observation xmlns="urn:vendor">` or `<v:Observation xmlns:v="urn:vendor">`. The
-   * reader already reports that position ({@link ../xml/issues.js ISSUE_CODES.UNEXPECTED_XML_CONTENT}),
+   * reader already reports that position ({@link ../xml/issues.js FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT}),
    * but a report lives in the read's `warnings`, which no writer reads and no model built or copied
    * from it carries, so a writer handed the model alone could not tell a vendor-rooted resource from
    * one authored in FHIR.
@@ -467,7 +467,7 @@ export function isDroppedText(node: FhirNode): boolean {
  * refuse a safety summary the way {@link isNestedArray} and {@link isDroppedText} do, both of which
  * mark content the reader could not read at all. What it buys is that the writer hands the `null`
  * back rather than omitting the member, so re-reading the output reproduces the
- * {@link ../codec/issues.js ISSUE_CODES.UNDEFINED_JSON_NULL} finding instead of losing it.
+ * {@link ../codec/issues.js FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL} finding instead of losing it.
  *
  * Always `false` for a document read from XML, which has no `null`, and for every conformant JSON
  * document.
@@ -590,7 +590,7 @@ export function markForeignRoot(node: FhirComplex): FhirComplex {
 /**
  * Whether the XML reader read this node from an element in a namespace other than its parent's
  * (see {@link FhirComplex.foreignNamespace}). Internal: the safety readout and the validator read
- * it, and a consumer reads the result there, on `notAssessed` and as `UNKNOWN_ELEMENT`. Both
+ * it, and a consumer reads the result there, on `notAssessed` and as `FHIR_UNKNOWN_ELEMENT`. Both
  * writers read it too, and refuse a model that carries it.
  *
  * @param node - Any model node.

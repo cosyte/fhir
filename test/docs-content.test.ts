@@ -131,7 +131,7 @@ const FIRST_USE = [
   },
 ] as const;
 const DIAGNOSTIC_CLAIM =
-  'warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK"]';
+  'warnings.map((warning) => warning.code); // => ["FHIR_DECIMAL_PRECISION_AT_RISK"]';
 /**
  * The snippet harness strips types without checking them, so compiling is checked separately, the
  * way a reader's new TypeScript project compiles a block, against the source entry point the
@@ -215,7 +215,7 @@ describe("the first-use examples", () => {
       expect(code.split(DIAGNOSTIC_CLAIM).length - 1).toBe(1);
       const mutated = code.replace(
         DIAGNOSTIC_CLAIM,
-        DIAGNOSTIC_CLAIM.replace("DECIMAL_PRECISION_AT_RISK", "UNKNOWN_ELEMENT"),
+        DIAGNOSTIC_CLAIM.replace("FHIR_DECIMAL_PRECISION_AT_RISK", "FHIR_UNKNOWN_ELEMENT"),
       );
       await expect(
         runSnippet(mutated, { resolve: resolveEntry, tmpDir: FIRST_USE_TMP }),

@@ -11,7 +11,7 @@ import {
   isList,
   isNestedArray,
   isPrimitive,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   nestedArray,
   nestedArrayContent,
   nestedArrays,
@@ -23,7 +23,7 @@ import {
   complex,
   readSafety,
   resolvePath,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   validateResource,
@@ -105,8 +105,8 @@ describe("a nested array is reported, never affirmed over", () => {
     expect(v.nested).toEqual(["AllergyIntolerance.verificationStatus.coding[0]"]);
     expect(v.safe).toBe(false);
     expect(v.valid).toBe(false);
-    expect(v.vcodes).toContain("NESTED_ARRAY");
-    expect(v.read).toContain(ISSUE_CODES.NESTED_ARRAY);
+    expect(v.vcodes).toContain("FHIR_NESTED_ARRAY");
+    expect(v.read).toContain(FHIR_WARNING_CODES.FHIR_NESTED_ARRAY);
     // The refutation itself is still NOT readable. That is the deliberate half: the library reports
     // that it could not read the element, it does not guess what was in it.
     expect(v.negations).toEqual([]);
@@ -156,7 +156,7 @@ describe("a nested array is reported, never affirmed over", () => {
     // This is the one position that drew no diagnostic of any kind: `readMeta` reads metadata out of
     // an object and had nothing to read from an array, so the document parsed clean.
     const v = verdict('{"resourceType":"Patient","_birthDate":[[{"id":"x"}]]}');
-    expect(v.read).toEqual([ISSUE_CODES.NESTED_ARRAY]);
+    expect(v.read).toEqual([FHIR_WARNING_CODES.FHIR_NESTED_ARRAY]);
     expect(v.nested).toEqual(["Patient.birthDate[0]"]);
     expect(v.safe).toBe(false);
     expect(v.valid).toBe(false);
@@ -189,9 +189,9 @@ describe("a nested array is reported, never affirmed over", () => {
     const v = verdict('{"resourceType":"Patient","name":[{}],"name":[[{"family":"Roe"}]]}');
     expect(v.nested).toEqual(["Patient.name[0]"]);
     expect(v.safe).toBe(false);
-    expect(v.vcodes).toContain("NESTED_ARRAY");
+    expect(v.vcodes).toContain("FHIR_NESTED_ARRAY");
     // and the duplicate finding is still there alongside it.
-    expect(v.vcodes).toContain("DUPLICATE_PROPERTY");
+    expect(v.vcodes).toContain("FHIR_DUPLICATE_PROPERTY");
   });
 
   it("reports one location per element when a repeated name marks two nodes at it", () => {
@@ -204,7 +204,7 @@ describe("a nested array is reported, never affirmed over", () => {
     expect(locations).toEqual(["Patient.gender[0]", "Patient.active[0]"]);
     expect(new Set(locations).size).toBe(locations.length);
     const errors = validateResource(resource)
-      .issues.filter((i) => i.code === "NESTED_ARRAY")
+      .issues.filter((i) => i.code === "FHIR_NESTED_ARRAY")
       .map((i) => i.expression);
     expect(errors).toEqual(["Patient.gender[0]", "Patient.active[0]"]);
   });
@@ -214,7 +214,7 @@ describe("a nested array is reported, never affirmed over", () => {
     expect(nestedArrays(resource, "$this")).toEqual(["$this.resourceType[0]"]);
     const result = validateResource(resource);
     expect(result.valid).toBe(false);
-    expect(result.issues.map((i) => i.code)).toContain("NESTED_ARRAY");
+    expect(result.issues.map((i) => i.code)).toContain("FHIR_NESTED_ARRAY");
   });
 
   it("throws from assertSafeToSummarize with the location", () => {
@@ -240,9 +240,9 @@ describe("array positions are counted, not values", () => {
     const resource = parseResource('{"resourceType":"Patient","name":[{"given":[null,["B"]]}]}');
     const issues = resource.warnings;
     expect(nestedArrays(resource, "Patient")).toEqual(["Patient.name[0].given[1]"]);
-    expect(issues.filter((i) => i.code === ISSUE_CODES.NESTED_ARRAY)[0]?.position.expression).toBe(
-      "Patient.name[0].given[1]",
-    );
+    expect(
+      issues.filter((i) => i.code === FHIR_WARNING_CODES.FHIR_NESTED_ARRAY)[0]?.position.expression,
+    ).toBe("Patient.name[0].given[1]");
   });
 
   it("reports each nested position separately in a mixed array", () => {
@@ -447,8 +447,8 @@ describe("no existing finding is suppressed", () => {
   it("keeps the unknown-property warning it always raised, and adds to it", () => {
     const issues = parseResource(NESTED_OBS).warnings;
     const codes = issues.map((i) => i.code);
-    expect(codes).toContain(ISSUE_CODES.UNKNOWN_PROPERTY);
-    expect(codes).toContain(ISSUE_CODES.NESTED_ARRAY);
+    expect(codes).toContain(FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY);
+    expect(codes).toContain(FHIR_WARNING_CODES.FHIR_NESTED_ARRAY);
   });
 
   it("keeps a true vital-signs unit error raised beside a nested array", () => {
@@ -459,9 +459,9 @@ describe("no existing finding is suppressed", () => {
     const withNested = JSON.stringify({ ...WEIGHT_BAD_UNIT, note: [[{ text: "x" }]] });
     const before = validateResource(parseResource(clean));
     const after = validateResource(parseResource(withNested));
-    expect(before.issues.map((i) => i.code)).toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
-    expect(after.issues.map((i) => i.code)).toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
-    expect(after.issues.map((i) => i.code)).toContain("NESTED_ARRAY");
+    expect(before.issues.map((i) => i.code)).toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(after.issues.map((i) => i.code)).toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(after.issues.map((i) => i.code)).toContain("FHIR_NESTED_ARRAY");
   });
 
   it("keeps a retraction that is readable beside a nested array", () => {
@@ -481,7 +481,7 @@ describe("no existing finding is suppressed", () => {
     expect(safety.arrayWrappedScalars).toEqual(["Observation.status"]);
     expect(safety.nestedArrays).toEqual(["Observation.status[0]"]);
     expect(validateResource(resource).issues.map((i) => i.code)).toEqual(
-      expect.arrayContaining(["ARRAY_WRAPPED_SCALAR", "NESTED_ARRAY"]),
+      expect.arrayContaining(["FHIR_ARRAY_WRAPPED_SCALAR", "FHIR_NESTED_ARRAY"]),
     );
   });
 });
@@ -513,7 +513,7 @@ describe("a conformant document is untouched", () => {
     expect(v.safe).toBe(true);
     // AC-6 (S0374): an element with no value and no children violates the R4 base constraint
     // ele-1, which is the one finding gained here; no nested-array code is drawn.
-    expect(v.vcodes).toEqual(["INVARIANT_VIOLATED"]);
+    expect(v.vcodes).toEqual(["FHIR_INVARIANT_VIOLATED"]);
     expect(v.valid).toBe(false);
   });
 
@@ -589,7 +589,7 @@ describe("cross-format and construction", () => {
 
   it("builds a value-free issue at the position the inner array occupied", () => {
     expect(nestedArray("Patient.name[0]")).toEqual({
-      code: "NESTED_ARRAY",
+      code: "FHIR_NESTED_ARRAY",
       severity: "warning",
       expression: "Patient.name[0]",
     });
@@ -610,7 +610,7 @@ describe("the two report channels name the same position, for the cases below", 
       const resource = parseResource(doc);
       const issues = resource.warnings;
       const fromRead = issues
-        .filter((i) => i.code === ISSUE_CODES.NESTED_ARRAY)
+        .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_NESTED_ARRAY)
         .map((i) => i.position.expression);
       const rt = readSafety(resource).resourceType ?? "$this";
       // The `_`-sibling case is the one where the reader's older warnings use a `_`-prefixed path
@@ -629,7 +629,7 @@ describe("the two report channels name the same position, for the cases below", 
     );
     const issues = resource.warnings;
     const fromRead = issues
-      .filter((i) => i.code === ISSUE_CODES.NESTED_ARRAY)
+      .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_NESTED_ARRAY)
       .map((i) => i.position.expression);
     expect(fromRead).toEqual(["Patient.birthDate.extension[0].url[0]"]);
     expect(nestedArrays(resource, "Patient")).toEqual(["Patient.birthDate.extension[0].url[0]"]);
@@ -652,8 +652,8 @@ describe("the one channel the rule does not reach, pinned rather than claimed aw
   // The rule is bounded by what the reader modeled. A `_`-sibling the reader discards WHOLE, because
   // it is misplaced or unrecognised, leaves no node to mark, so an array inside one is reported
   // against the discarded sibling and is not refused. WHICH code reports it is per member, not one
-  // code for all three: `UNKNOWN_PROPERTY` for an unrecognised member of a `_`-sibling object,
-  // `MISPLACED_PRIMITIVE_EXTENSION` for a sibling on an object or on a non-primitive array.
+  // code for all three: `FHIR_UNKNOWN_PROPERTY` for an unrecognised member of a `_`-sibling object,
+  // `FHIR_MISPLACED_PRIMITIVE_EXTENSION` for a sibling on an object or on a non-primitive array.
   // Reaching it means reading raw JSON the codec does not
   // model, which is the preserving problem, not the reporting one. This behaviour is unchanged from
   // before the rule existed; it is pinned so that the claim on the public surface stays true and so
@@ -665,26 +665,26 @@ describe("the one channel the rule does not reach, pinned rather than claimed aw
     // a `_`-sibling on an object element
     {
       doc: '{"resourceType":"Patient","name":{"family":"Roe"},"_name":[[{"id":"x"}]]}',
-      code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION,
+      code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
     },
     // a `_`-sibling on a non-primitive array
     {
       doc: '{"resourceType":"Patient","name":[{"family":"Roe"}],"_name":[[{"id":"x"}]]}',
-      code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION,
+      code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
     },
     // a member of a `_`-sibling object that is neither an `id` STRING nor an `extension` array
     // (an `id` whose value is not a string is discarded the same way)
     {
       doc: '{"resourceType":"Patient","birthDate":"1980-01-01","_birthDate":{"foo":[["x"]]}}',
-      code: ISSUE_CODES.UNKNOWN_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
     },
     {
       doc: '{"resourceType":"Patient","birthDate":"1980-01-01","_birthDate":{"id":[["x"]]}}',
-      code: ISSUE_CODES.UNKNOWN_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
     },
     {
       doc: '{"resourceType":"Patient","birthDate":"1980-01-01","_birthDate":{"extension":{"0":[["x"]]}}}',
-      code: ISSUE_CODES.UNKNOWN_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
     },
   ];
 
@@ -696,7 +696,7 @@ describe("the one channel the rule does not reach, pinned rather than claimed aw
       expect(readSafety(resource).safeToSummarize).toBe(true);
       // Not silent: the discarded `_`-sibling itself is reported, as it was before this rule.
       // EXACT, not `toContain`: the public surface says the misplaced-sibling members draw
-      // `MISPLACED_PRIMITIVE_EXTENSION` "and nothing besides", so a second code appearing here
+      // `FHIR_MISPLACED_PRIMITIVE_EXTENSION` "and nothing besides", so a second code appearing here
       // would falsify that sentence rather than merely add noise.
       expect(issues.map((i) => i.code)).toEqual([code]);
     }
@@ -723,7 +723,7 @@ describe("the finding survives a write and a re-read, on every channel", () => {
       expect(written).toBe(doc);
       const again = parseResource(written);
       expect(readSafety(again).safeToSummarize).toBe(false);
-      expect(again.warnings.map((i) => i.code)).toContain(ISSUE_CODES.NESTED_ARRAY);
+      expect(again.warnings.map((i) => i.code)).toContain(FHIR_WARNING_CODES.FHIR_NESTED_ARRAY);
       expect(validateResource(again).valid).toBe(false);
       // and it is stable: writing the re-read model produces the same bytes again.
       expect(serializeResource(again)).toBe(written);
@@ -732,7 +732,7 @@ describe("the finding survives a write and a re-read, on every channel", () => {
 
   it("does not launder it on the read itself, which is where a consumer sees it", () => {
     const issues = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}').warnings;
-    expect(issues.map((i) => i.code)).toContain(ISSUE_CODES.NESTED_ARRAY);
+    expect(issues.map((i) => i.code)).toContain(FHIR_WARNING_CODES.FHIR_NESTED_ARRAY);
   });
 
   it("never emits the empty element the model holds at that position", () => {
@@ -750,7 +750,7 @@ describe("the finding survives a write and a re-read, on every channel", () => {
     const resource = parseResource(doc);
     expect(serializeResource(resource)).toBe(doc);
     expect(parseResource(serializeResource(resource)).warnings.map((i) => i.code)).toContain(
-      ISSUE_CODES.NESTED_ARRAY,
+      FHIR_WARNING_CODES.FHIR_NESTED_ARRAY,
     );
     // An array-wrapped one is not a nested array at all, and was dropped by the same branch.
     expect(serializeResource(parseResource('{"resourceType":["Patient"],"id":"x"}'))).toBe(
@@ -810,7 +810,7 @@ describe("the writer's output is bounded, and the bound is pinned not prose", ()
  *
  * One branch over from the array-inside-an-array, and the same remedy, for a sharper reason. The
  * reader has no element to build from a scalar at a complex position either, so it produces the same
- * empty element and raises `UNKNOWN_PROPERTY`. What made this the worse of the two is what the
+ * empty element and raises `FHIR_UNKNOWN_PROPERTY`. What made this the worse of the two is what the
  * writer then did with it: an empty element emits as `{}`, `{}` is a **conformant** empty element,
  * and so the warning was gone the moment the output was read back. The writer presented an object as
  * read at a position nothing was read at. That is a value the writer authored, which is the one
@@ -841,7 +841,7 @@ describe("a scalar where an object belongs is handed back, not replaced with an 
     const doc = `{"resourceType":"Patient","name":[{"family":"Roe"},${written}]}`;
     const first = parseResource(doc).warnings;
     expect(first.map((i) => `${i.code}@${i.position.expression}`)).toEqual([
-      "UNKNOWN_PROPERTY@Patient.name[1]",
+      "FHIR_UNKNOWN_PROPERTY@Patient.name[1]",
     ]);
     // The whole point: the second read says what the first read said. Before this, it said nothing,
     // because `{}` is a conformant empty element and there was nothing left to report.
@@ -865,7 +865,7 @@ describe("a scalar where an object belongs is handed back, not replaced with an 
     const name = req(getProperty(resource, "name"));
     const item = isList(name) ? nth(name.items, 1) : undefined;
     expect(item !== undefined && isComplex(item) && item.properties).toEqual([]);
-    // Not a nested array either: this shape carries no `NESTED_ARRAY` and no marker.
+    // Not a nested array either: this shape carries no `FHIR_NESTED_ARRAY` and no marker.
     expect(item !== undefined && isNestedArray(item)).toBe(false);
     expect(nestedArrays(resource, "Patient")).toEqual([]);
     expect(item !== undefined && nestedArrayContent(item)).toEqual([]);
@@ -875,7 +875,7 @@ describe("a scalar where an object belongs is handed back, not replaced with an 
     const doc = '{"resourceType":"Patient","name":["Roe"],"_name":[{"extension":["x"]}]}';
     const resource = parseResource(doc);
     const issues = resource.warnings;
-    expect(issues.map((i) => i.code)).toContain(ISSUE_CODES.UNKNOWN_PROPERTY);
+    expect(issues.map((i) => i.code)).toContain(FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY);
     expect(serializeResource(resource)).toBe(doc);
   });
 
@@ -898,9 +898,9 @@ describe("a scalar where an object belongs is handed back, not replaced with an 
     const resource = parseResource(doc);
     expect(serializeResource(resource)).toBe(doc);
     expect(parseResource(serializeResource(resource)).warnings.map((i) => i.code)).toEqual([
-      ISSUE_CODES.UNKNOWN_PROPERTY,
-      ISSUE_CODES.NESTED_ARRAY,
-      ISSUE_CODES.UNKNOWN_PROPERTY,
+      FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+      FHIR_WARNING_CODES.FHIR_NESTED_ARRAY,
+      FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
     ]);
     // Unchanged: the nested array still refuses the affirmative verdict.
     expect(readSafety(resource).safeToSummarize).toBe(false);
@@ -929,7 +929,7 @@ describe("what preservation does NOT reach, pinned rather than claimed away", ()
     const scalar = parseResource('{"resourceType":"Patient","name":[{"family":"Roe"},"James"]}');
     expect(() => serializeResourceXml(scalar)).toThrow(FhirSerializeError);
     expect(errorFrom(scalar)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Patient.name[1]"],
     });
     // What base emitted, and what re-reading it gave back: an empty element and an empty issue list.
@@ -942,7 +942,7 @@ describe("what preservation does NOT reach, pinned rather than claimed away", ()
     const nested = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
     expect(readSafety(nested).safeToSummarize).toBe(false);
     expect(errorFrom(nested)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Patient.name[0]"],
     });
     // Base emitted `<Patient><name/></Patient>`, which re-reads with no finding at all and turns the

@@ -7,7 +7,7 @@ import {
   FhirSerializeError,
   parseResource,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResourceXml,
   validateResource,
 } from "../src/index.js";
@@ -184,7 +184,7 @@ describe("a Coding wrapper the negation read went through is reported at the rea
       '{"resourceType":"ServiceRequest","verificationStatus":{"coding":[{"code":["refuted"]}]}}',
     );
     const result = validateResource(resource);
-    const wrapped = result.issues.filter((issue) => issue.code === "ARRAY_WRAPPED_SCALAR");
+    const wrapped = result.issues.filter((issue) => issue.code === "FHIR_ARRAY_WRAPPED_SCALAR");
 
     expect(wrapped.map((issue) => issue.expression)).toStrictEqual([
       "ServiceRequest.verificationStatus.coding[0].code",
@@ -216,7 +216,7 @@ describe("a Coding wrapper the negation read went through is reported at the rea
     } catch (err) {
       refused = err instanceof FhirSerializeError ? err : undefined;
     }
-    expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER);
+    expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER);
   });
 });
 

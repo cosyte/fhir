@@ -304,7 +304,7 @@ describe("no surface that builds a location out of a document name echoes a forg
     }
     expect(thrown, "the misaligned `_`-sibling must fail closed").toBeInstanceOf(FhirCodecError);
     const err = thrown as FhirCodecError;
-    expect(err.code).toBe("PRIMITIVE_EXTENSION_MISALIGNED");
+    expect(err.code).toBe("FHIR_PRIMITIVE_EXTENSION_MISALIGNED");
     expect(err.expression).not.toContain(FORGED);
     expect(err.message).not.toContain(FORGED);
     expect(err.stack ?? "").not.toContain(FORGED);

@@ -205,7 +205,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
     expect(issues).toHaveLength(1);
     const [issue] = issues;
     if (issue === undefined) throw new Error("expected exactly one membership finding");
-    expect(issue.code).toBe("CODE_NOT_IN_VALUESET");
+    expect(issue.code).toBe("FHIR_CODE_NOT_IN_VALUESET");
     return issue;
   }
 
@@ -235,7 +235,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
 
   it("records the release on the finding a caller reads back out of the validation result", () => {
     const { issues } = validateResource(rxNormRequest(), { terminology: declaring("2.78") });
-    const membership = issues.filter((i) => i.code === "CODE_NOT_IN_VALUESET");
+    const membership = issues.filter((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET");
     expect(membership).toHaveLength(1);
     expect(membership[0]?.codeSystemVersion).toEqual({ declared: true, version: "2.78" });
   });
@@ -248,7 +248,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
         {
           severity: "error",
           code: "code-invalid",
-          diagnostics: diagnosticFor("CODE_NOT_IN_VALUESET"),
+          diagnostics: diagnosticFor("FHIR_CODE_NOT_IN_VALUESET"),
           details: {
             coding: [
               {
@@ -264,7 +264,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
     });
     // The redaction chokepoint holds: the release rides BESIDE the text, never inside it, and the
     // diagnostic is the code's own line, character for character.
-    expect(diagnosticFor("CODE_NOT_IN_VALUESET")).not.toContain("2.78");
+    expect(diagnosticFor("FHIR_CODE_NOT_IN_VALUESET")).not.toContain("2.78");
   });
 
   it("marks an undeclared release explicitly, on the finding and on the outcome", () => {
@@ -275,7 +275,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
       membershipIssue(declaring("2.78")).codeSystemVersion,
     );
     // Otherwise the finding is exactly the one emitted before a release could be declared.
-    expect(issue.code).toBe("CODE_NOT_IN_VALUESET");
+    expect(issue.code).toBe("FHIR_CODE_NOT_IN_VALUESET");
     expect(issue.severity).toBe("error");
     expect(issue.type).toBe("code-invalid");
     expect(issue.expression).toBe(CODING_PATH);
@@ -284,7 +284,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
     expect(JSON.parse(outcome)).toMatchObject({
       issue: [
         {
-          diagnostics: diagnosticFor("CODE_NOT_IN_VALUESET"),
+          diagnostics: diagnosticFor("FHIR_CODE_NOT_IN_VALUESET"),
           details: {
             coding: [
               {
@@ -367,8 +367,8 @@ describe("declared code-system release (per answer, caller-asserted, never from 
       return resource;
     };
     const cases = [
-      [ICD10CM_SYSTEM, "CODE_SYSTEM_UNEXPECTED"],
-      ["http://example.org/local-codes", "CODE_SYSTEM_UNKNOWN"],
+      [ICD10CM_SYSTEM, "FHIR_CODE_SYSTEM_UNEXPECTED"],
+      ["http://example.org/local-codes", "FHIR_CODE_SYSTEM_UNKNOWN"],
     ] as const;
     for (const [system, code] of cases) {
       const issues = collectTerminologyIssues(allergy(system), "AllergyIntolerance", {

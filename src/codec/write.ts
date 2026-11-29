@@ -26,7 +26,7 @@
  * and canonical for strings, only numbers need the raw-text treatment).
  *
  * A document that repeated a property name is **refused**, not narrowed. Writing one member per name
- * was silent where it mattered: the reader's `DUPLICATE_PROPERTY`, the validator's rejection and the
+ * was silent where it mattered: the reader's `FHIR_DUPLICATE_PROPERTY`, the validator's rejection and the
  * safety readout's refusal are all findings about the **input**, and the output is a different
  * document that carries none of them. Emitting both members is not the alternative it looks like,
  * because `JSON.parse` resolves a repeated name last-wins while this library reads first-wins, so it
@@ -38,14 +38,14 @@
  * emits something it would never author, because both alternatives are worse: the model holds an
  * empty element at that position, so emitting the element fabricates an object the sender never
  * wrote, and omitting it drops content. Writing the array back is the only option under which
- * re-reading the output reproduces the same `NESTED_ARRAY` finding instead of laundering it away.
+ * re-reading the output reproduces the same `FHIR_NESTED_ARRAY` finding instead of laundering it away.
  * Conservatism here means refusing to author a value, not refusing to hand one back.
  *
  * **A position where the sender wrote a scalar or `null` where FHIR JSON has an object is written
  * back as that scalar**, on the same reasoning and from the same kind of preserved text. This is the
  * sharper of the two, because the alternative is not merely non-canonical, it is a value the writer
  * *authors*: the model holds an empty element at that position, `{}` is a conformant empty element,
- * and the `UNKNOWN_PROPERTY` the reader raised is therefore gone the moment the output is read back.
+ * and the `FHIR_UNKNOWN_PROPERTY` the reader raised is therefore gone the moment the output is read back.
  * The writer that emitted it presents an object as read where nothing was read at all. Handing the
  * scalar back is what makes the re-read reproduce the finding instead.
  *
@@ -53,7 +53,7 @@
  * this is the same reasoning again at the branch it was missing from. FHIR JSON defines a `null`
  * only as padding that aligns a repeating primitive's value array with its `_`-sibling (json.html
  * §2.6.2.3); one that padded nothing is marked on the way in
- * ({@link ../model/node.js} `isUndefinedNull`) and drew `UNDEFINED_JSON_NULL`. The model holds a
+ * ({@link ../model/node.js} `isUndefinedNull`) and drew `FHIR_UNDEFINED_JSON_NULL`. The model holds a
  * value-absent primitive there, and a value-absent primitive is ordinarily omitted, so without the
  * marker `{"value":null,"unit":"mg"}` was emitted as `{"unit":"mg"}`: a **conformant** `Quantity`
  * carrying a unit and no magnitude, which re-reads with no diagnostic at all. That is not the
@@ -136,7 +136,7 @@ function hasValue(node: FhirPrimitive): boolean {
  *
  * The last disjunct is the write half of the `_`-sibling remedy, and it is the same rule
  * {@link hasValue} applies one channel over: without it the writer emits no `_`-sibling, so
- * `{"_status":null}` came back as `{}`: the member deleted and the `UNKNOWN_PROPERTY` gone with it.
+ * `{"_status":null}` came back as `{}`: the member deleted and the `FHIR_UNKNOWN_PROPERTY` gone with it.
  *
  * **This must stay in step with `carriesMetadata` in {@link ./read.js}**, which decides whether a
  * `null` in the value channel is §2.6.2.3 padding; the two disagreeing is a laundering bug rather
@@ -249,7 +249,7 @@ function emitComplex(node: FhirComplex): string {
   if (node.nestedArraySource !== undefined) return node.nestedArraySource;
   // Same for a scalar or `null` there: hand back the text the sender wrote. Emitting the element
   // instead writes `{}`, an object nobody sent, and `{}` reads back as a conformant empty element,
-  // so the `UNKNOWN_PROPERTY` the reader raised is gone after one round trip.
+  // so the `FHIR_UNKNOWN_PROPERTY` the reader raised is gone after one round trip.
   if (node.nonObjectSource !== undefined) return node.nonObjectSource;
   const parts: string[] = [];
 
@@ -301,11 +301,11 @@ function emitComplex(node: FhirComplex): string {
  *   `null` the sender wrote where FHIR has an object (a complex element's position, or a primitive's
  *   `_`-sibling), or a `null` the reader marked in a primitive's
  *   value channel, is written back as it was read, so such output is deliberately not spec-clean.
- * @throws {FhirSerializeError} With `DROPPED_ELEMENT_TEXT` if the model carries a node the XML reader
+ * @throws {FhirSerializeError} With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the XML reader
  *   MARKED as having lost character data. JSON has no character-data channel, so the member would
  *   simply be absent and the finding would be lost across a round trip. Text the reader drops WITHOUT
  *   marking (character data that is `String.trim()`-empty) is not covered, because there is no marker.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
  *   a repeated property name shadowed. This writer walks `properties` only, so
  *   `{"status":"final","status":"entered-in-error"}` came back as `{"status":"final"}`: the
  *   retraction absent, and `valid` and `safeToSummarize` both moved from `false` to `true`.
@@ -313,12 +313,12 @@ function emitComplex(node: FhirComplex): string {
  *   route here that keeps the member. A repeated name inside a primitive's `_`-sibling is not
  *   modeled, and one inside a complex in a primitive's `extension` is outside the window; see
  *   `assertNoShadowedProperty` for both.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
  *   root the XML reader read out of a vocabulary other than FHIR's. JSON has no namespace, so the
  *   resource was written as FHIR and the re-read read `safeToSummarize: true` where the XML read
  *   declined. **Changed in a patch**: this writer used to emit such a model. `serializeResourceXml`
  *   refuses it on the same code.
- * @throws {FhirSerializeError} With `UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
+ * @throws {FhirSerializeError} With `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
  *   element the XML reader read from a namespace other than its parent's, which `readSafety`
  *   declines. `<status xmlns="urn:vendor" value="final"/>` inside a FHIR resource used to come back
  *   as `"status":"final"` and re-read safe. `serializeResourceXml` refuses it on the same code.

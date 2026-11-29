@@ -324,7 +324,7 @@ describe("AC-4: US Core 9.0.0 us-core-3 on Observation.value[x] is decided over 
     expect(findingsFor(obs, profile, "us-core-3")).toEqual([]);
   });
 
-  it("draws INVARIANT_VIOLATED at error, carrying us-core-3, for any other system", () => {
+  it("draws FHIR_INVARIANT_VIOLATED at error, carrying us-core-3, for any other system", () => {
     const obs = observation({
       valueQuantity: {
         value: 95,
@@ -333,7 +333,7 @@ describe("AC-4: US Core 9.0.0 us-core-3 on Observation.value[x] is decided over 
         code: "mgdl",
       },
     });
-    expect(findingsFor(obs, profile, "us-core-3")).toEqual([["INVARIANT_VIOLATED", "error"]]);
+    expect(findingsFor(obs, profile, "us-core-3")).toEqual([["FHIR_INVARIANT_VIOLATED", "error"]]);
   });
 });
 
@@ -370,7 +370,7 @@ describe("AC-6: US Core 6.1.0 us-core-3, evaluated faithfully as published", () 
   ]);
 
   for (const system of [UCUM, "http://example.org/local-units"]) {
-    it(`reports neither INVARIANT_VIOLATED nor INVARIANT_UNCHECKED for us-core-3 with system ${system}`, () => {
+    it(`reports neither FHIR_INVARIANT_VIOLATED nor FHIR_INVARIANT_UNCHECKED for us-core-3 with system ${system}`, () => {
       const obs = observation({ valueQuantity: { value: 95, unit: "mg/dL", system, code: "x" } });
       expect(findingsFor(obs, profile, "us-core-3")).toEqual([]);
     });
@@ -393,9 +393,9 @@ describe("AC-7: US Core 9.0.0 us-core-24 / us-core-25 are decided from the value
     valueCodeableConcept: { coding: [{ system: "http://snomed.info/sct", code: "8517006" }] },
   };
 
-  it("72166-2 with a valueQuantity draws INVARIANT_VIOLATED at error for us-core-24", () => {
+  it("72166-2 with a valueQuantity draws FHIR_INVARIANT_VIOLATED at error for us-core-24", () => {
     const obs = smoking(smokingStatus, quantity);
-    expect(findingsFor(obs, profile, "us-core-24")).toEqual([["INVARIANT_VIOLATED", "error"]]);
+    expect(findingsFor(obs, profile, "us-core-24")).toEqual([["FHIR_INVARIANT_VIOLATED", "error"]]);
     expect(findingsFor(obs, profile, "us-core-25")).toEqual([]);
   });
 
@@ -405,9 +405,11 @@ describe("AC-7: US Core 9.0.0 us-core-24 / us-core-25 are decided from the value
     expect(findingsFor(obs, profile, "us-core-25")).toEqual([]);
   });
 
-  it("401201003 with a valueCodeableConcept draws INVARIANT_VIOLATED at warning for us-core-25", () => {
+  it("401201003 with a valueCodeableConcept draws FHIR_INVARIANT_VIOLATED at warning for us-core-25", () => {
     const obs = smoking(packYears, concept);
-    expect(findingsFor(obs, profile, "us-core-25")).toEqual([["INVARIANT_VIOLATED", "warning"]]);
+    expect(findingsFor(obs, profile, "us-core-25")).toEqual([
+      ["FHIR_INVARIANT_VIOLATED", "warning"],
+    ]);
     expect(findingsFor(obs, profile, "us-core-24")).toEqual([]);
   });
 
@@ -419,7 +421,7 @@ describe("AC-7: US Core 9.0.0 us-core-24 / us-core-25 are decided from the value
 });
 
 describe("AC-12: a US Core expression still outside the subset is reported unchecked, never satisfied", () => {
-  it("6.1.0 us-core-1 over an effectivePeriod is INVARIANT_UNCHECKED at information", () => {
+  it("6.1.0 us-core-1 over an effectivePeriod is FHIR_INVARIANT_UNCHECKED at information", () => {
     const profile = profileFrom([
       row("6.1.0", "us-core-observation-clinical-result", "Observation.effective[x]", "us-core-1"),
     ]);
@@ -427,7 +429,7 @@ describe("AC-12: a US Core expression still outside the subset is reported unche
       effectivePeriod: { start: "2020-01-01T08:00:00Z", end: "2020-01-01T09:00:00Z" },
     });
     expect(findingsFor(obs, profile, "us-core-1")).toEqual([
-      ["INVARIANT_UNCHECKED", "information"],
+      ["FHIR_INVARIANT_UNCHECKED", "information"],
     ]);
   });
 
@@ -464,7 +466,7 @@ describe("AC-12: a US Core expression still outside the subset is reported unche
   });
 });
 
-describe("differential pass AC-3: every declined row the profile layer reaches is INVARIANT_UNCHECKED through validateResource", () => {
+describe("differential pass AC-3: every declined row the profile layer reaches is FHIR_INVARIANT_UNCHECKED through validateResource", () => {
   // The occurrence the profile layer reaches for each declined key: a complex occurrence of the
   // element the row anchors on. A slice-scoped row (us-core-17) is not reached by that layer at
   // all, and a primitive effectiveDateTime is not an occurrence it anchors on; both limits are
@@ -494,11 +496,13 @@ describe("differential pass AC-3: every declined row the profile layer reaches i
   });
 
   for (const r of reached) {
-    it(`${r.version} ${r.profile} ${r.key} draws INVARIANT_UNCHECKED at information, never satisfied`, () => {
+    it(`${r.version} ${r.profile} ${r.key} draws FHIR_INVARIANT_UNCHECKED at information, never satisfied`, () => {
       const make = reaching[r.element];
       if (make === undefined) throw new Error(`no occurrence for ${r.element}`);
       const profile = profileFrom([row(r.version, r.profile, r.element, r.key)]);
-      expect(findingsFor(make(), profile, r.key)).toEqual([["INVARIANT_UNCHECKED", "information"]]);
+      expect(findingsFor(make(), profile, r.key)).toEqual([
+        ["FHIR_INVARIANT_UNCHECKED", "information"],
+      ]);
     });
   }
 });

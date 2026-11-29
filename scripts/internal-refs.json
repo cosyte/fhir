@@ -82,7 +82,7 @@
       ],
       "negatives": [
         "FHIR-R4, FHIR-R4B and FHIR-R5, HL7-V2 and HL7-CDA and HL7-FHIR, HL7-defined tables, FHIR-bridge stability, FHIR-native shapes, docs-content/ layout, US-Core profiles, SMART-on-FHIR launch, ICD-10-CM T78.40XA and the range P00-P96, LOINC 8480-6, the invariants ait-1 and con-3 and obs-6, the negation codes no-known-allergy and entered-in-error and do-not-perform, the category vital-signs, mm[Hg] and mg, NCPDP-SCRIPT, DICOM-SR, X12-837P and X12-005010, CCDA-R2.1",
-        "UNHANDLED_MODIFIER_EXTENSION and PROFILE_SLICE_UNCHECKED and VITAL_SIGN_UNIT_NONCONFORMANT and MAX_DEPTH_EXCEEDED, ./lexer.js and ../model/decimal.js, http://hl7.org/fhir and http://hl7.org/fhir/sid/icd-10-cm, FHIR-R4, HL7-V2, the invariants ait-1 and con-3 and obs-6, the codes no-known-allergy and entered-in-error and vital-signs, mm[Hg]"
+        "FHIR_UNHANDLED_MODIFIER_EXTENSION and FHIR_PROFILE_SLICE_UNCHECKED and FHIR_VITAL_SIGN_UNIT_NONCONFORMANT and FHIR_MAX_DEPTH_EXCEEDED, ./lexer.js and ../model/decimal.js, http://hl7.org/fhir and http://hl7.org/fhir/sid/icd-10-cm, FHIR-R4, HL7-V2, the invariants ait-1 and con-3 and obs-6, the codes no-known-allergy and entered-in-error and vital-signs, mm[Hg]"
       ]
     },
     "adr-reference": {

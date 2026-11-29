@@ -41,7 +41,7 @@ Practitioners), each declared by its path inside that version's package tarball.
   inherited, and the element the row anchors on is present), or `not reached (slice-scoped)` or
   `not reached (no compared document)`. A row counts as agreement only on a document where this
   library decided it and the document-level comparison is not a violation. An answer that is only
-  `INVARIANT_UNCHECKED` is printed `unchecked`, and an anchor present only as a primitive (a
+  `FHIR_INVARIANT_UNCHECKED` is printed `unchecked`, and an anchor present only as a primitive (a
   `valueString` under `us-core-3`) is printed `not evaluated (primitive occurrence)`; neither is
   counted. A document this library refused to read (the reader failed closed, which the comparison
   still counts as compared) had no constraint evaluated, so every row it reaches is printed
@@ -85,7 +85,7 @@ exclusion whose only recorded class is `code-invalid` ever reappears.
 from the R4 examples was held out because the reference validator reported an `invariant` error at
 `EventDefinition.text.div` that this library did not: the narrative holds only whitespace, which R4's
 `txt-2` forbids. `validateResource` now checks `Narrative.div` against the R4 narrative rules and
-reports `NARRATIVE_EMPTY` there, so the document is compared again. `media-example-sound.json` stays
+reports `FHIR_NARRATIVE_EMPTY` there, so the document is compared again. `media-example-sound.json` stays
 held out: its narrative's image points at `#11`, an internal reference the reference validator
 resolves and this library does not.
 
@@ -169,7 +169,7 @@ an exclusion: an exclusion whose only recorded class is `code-invalid` fails tha
 
 ## What the number buys, stated narrowly
 
-Over resource types this library does not model it emits an informational `RESOURCE_NOT_MODELED` and
+Over resource types this library does not model it emits an informational `FHIR_RESOURCE_NOT_MODELED` and
 no error, so agreement at scale mostly means "we invented no error on a real document the oracle
 finds clean". The safety-critical direction, **never a false valid**, is what the corpus makes harder
 to satisfy by accident, and it stays enforced hard. The shared corpus labels its own `r4` half "not

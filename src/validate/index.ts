@@ -25,13 +25,13 @@ export {
   ISSUE_TYPES,
   PROFILE_UNCHECKED_CONSTRAINTS,
   SLICE_UNCHECKED_REASONS,
-  VALIDATION_CODES,
+  FHIR_VALIDATION_CODES,
 } from "./issues.js";
 export type {
   IssueType,
   ProfileUncheckedConstraint,
   SliceUncheckedReason,
-  ValidationCode,
+  FhirValidationCode,
   ValidationIssue,
   ValidationSeverity,
 } from "./issues.js";

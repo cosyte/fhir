@@ -1552,7 +1552,10 @@ describe("the certified public surface matches the package entry point", () => {
     // Three runtime names and one type added with the patient-animal reader and the veterinary
     // Patient starter profile. One more with the profile element checks:
     // PROFILE_UNCHECKED_CONSTRAINTS. One more with the parse options: DEFAULT_MAX_DEPTH.
-    expect(INVENTORY.values).toHaveLength(176);
+    // Five with the prefixed code registries, which keep their old names for one minor release:
+    // FHIR_WARNING_CODES, FHIR_FATAL_CODES (now holding the XML fatals too),
+    // FHIR_SERIALIZE_ERROR_CODES, FHIR_VALIDATION_CODES and FHIR_NDJSON_ERROR_CODES.
+    expect(INVENTORY.values).toHaveLength(181);
     // Two type-only exports added (IntentReport,
     // MedicationRequestIntent), the types of the two safety readout fields that change adds.
     // Two more (DatatypeUseCode, DatatypeUseReport), the types of
@@ -1562,7 +1565,9 @@ describe("the certified public surface matches the package entry point", () => {
     // with the profile element checks: ProfileUncheckedConstraint. Two with the parse options:
     // ParseOptions and ParseLimits. Three with the warnings on the parsed resource: FhirResource,
     // FhirParseWarning and FhirPosition.
-    expect(INVENTORY.types).toHaveLength(116);
+    // Five with the prefixed code unions: FhirWarningCode, FhirFatalCode, FhirSerializeErrorCode,
+    // FhirValidationCode and FhirNdjsonErrorCode.
+    expect(INVENTORY.types).toHaveLength(121);
     expect(INVENTORY.exportSubpaths).toHaveLength(3);
   });
 
@@ -1765,8 +1770,8 @@ describe("the observables the audit names as break candidates are real", () => {
       entryPoint.parseResource('{"resourceType":"MedicationRequest","id":"synthetic-1"}'),
     );
     expect(result.valid).toBe(false);
-    expect(result.issues.map((issue) => issue.code)).toContain("CARDINALITY_MIN");
-    expect(result.issues.map((issue) => issue.code)).not.toContain("RESOURCE_NOT_MODELED");
+    expect(result.issues.map((issue) => issue.code)).toContain("FHIR_CARDINALITY_MIN");
+    expect(result.issues.map((issue) => issue.code)).not.toContain("FHIR_RESOURCE_NOT_MODELED");
 
     // The control: a type still outside the registry keeps the old, permissive reading, so the
     // change above is the registry widening and not a global tightening.
@@ -1774,7 +1779,7 @@ describe("the observables the audit names as break candidates are real", () => {
       entryPoint.parseResource('{"resourceType":"ServiceRequest","id":"synthetic-1"}'),
     );
     expect(control.valid).toBe(true);
-    expect(control.issues.map((issue) => issue.code)).toEqual(["RESOURCE_NOT_MODELED"]);
+    expect(control.issues.map((issue) => issue.code)).toEqual(["FHIR_RESOURCE_NOT_MODELED"]);
   });
 
   it("a document that reads valid is now refused by the XML writer", () => {
@@ -1787,14 +1792,16 @@ describe("the observables the audit names as break candidates are real", () => {
     expect(entryPoint.validateResource(read).valid).toBe(true);
     expect(() => entryPoint.serializeResourceXml(read)).toThrow(entryPoint.FhirSerializeError);
     // The published code a consumer switches on, named as the audit names it.
-    expect(Object.keys(entryPoint.SERIALIZE_ERROR_CODES)).toContain("UNSERIALIZABLE_FOREIGN_ROOT");
+    expect(Object.keys(entryPoint.FHIR_SERIALIZE_ERROR_CODES)).toContain(
+      "FHIR_UNSERIALIZABLE_FOREIGN_ROOT",
+    );
     let thrownCode: string | undefined;
     try {
       entryPoint.serializeResourceXml(read);
     } catch (error) {
       thrownCode = (error as { code?: string }).code;
     }
-    expect(thrownCode).toBe(entryPoint.SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT);
+    expect(thrownCode).toBe(entryPoint.FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT);
 
     // The control: a FHIR-rooted document of the same shape still writes.
     const fhirRooted = entryPoint.parseResourceXml(

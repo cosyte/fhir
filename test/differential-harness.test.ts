@@ -859,14 +859,14 @@ describe("AC-5: every newly evaluated row prints its reach, or not reached with 
   });
 });
 
-describe("AC-8: a row whose only answer is INVARIANT_UNCHECKED is printed as unchecked, never as agreement", () => {
+describe("AC-8: a row whose only answer is FHIR_INVARIANT_UNCHECKED is printed as unchecked, never as agreement", () => {
   const unchecked = (key: string): OwnAnswer => ({
     ok: true,
     issues: [
       {
         severity: "information",
         location: "Observation.value[x]",
-        code: "INVARIANT_UNCHECKED",
+        code: "FHIR_INVARIANT_UNCHECKED",
         constraint: key,
       },
     ],
@@ -894,7 +894,7 @@ describe("AC-8: a row whose only answer is INVARIANT_UNCHECKED is printed as unc
         rowLine(lines, "9.0.0  us-core-observation-lab  Observation.value[x]  us-core-4"),
       ).toContain("reached by 1 compared document(s): 0 agree, 1 unchecked");
       expect(lines).toContain(
-        `    unchecked: ${idOf("9.0.0", "lab.json")}, this library's only answer for us-core-4 is INVARIANT_UNCHECKED; not counted as agreement.`,
+        `    unchecked: ${idOf("9.0.0", "lab.json")}, this library's only answer for us-core-4 is FHIR_INVARIANT_UNCHECKED; not counted as agreement.`,
       );
       const result = outcome.usCore?.report.rows.find(
         (r) => r.row.version === "9.0.0" && r.row.key === "us-core-4",
@@ -961,7 +961,7 @@ describe("AC-7: no compared 9.0.0 document deciding us-core-3 over a valueQuanti
         {
           severity: "information",
           location: "Observation.value[x]",
-          code: "INVARIANT_UNCHECKED",
+          code: "FHIR_INVARIANT_UNCHECKED",
           constraint: "us-core-3",
         },
       ],
@@ -1055,7 +1055,7 @@ describe("US Core pass: the count of undecided slicings", () => {
   const doc = (ours: UsCoreDocument["ours"]): UsCoreDocument =>
     ({ id: "x", version: "9.0.0", text: "", ours }) as unknown as UsCoreDocument;
   const unchecked = (sliceReason?: string) => ({
-    code: "PROFILE_SLICE_UNCHECKED",
+    code: "FHIR_PROFILE_SLICE_UNCHECKED",
     location: "Observation.value[x]",
     severity: "information",
     ...(sliceReason === undefined ? {} : { sliceReason }),
@@ -1065,19 +1065,22 @@ describe("US Core pass: the count of undecided slicings", () => {
     const lines = formatSliceUnchecked([
       doc({ ok: true, issues: [unchecked("target-unresolved"), unchecked()] }),
       doc({ ok: true, issues: [unchecked("profile-unavailable")] }),
-      doc({ ok: true, issues: [{ code: "CARDINALITY_MIN", location: "X", severity: "error" }] }),
+      doc({
+        ok: true,
+        issues: [{ code: "FHIR_CARDINALITY_MIN", location: "X", severity: "error" }],
+      }),
       doc({ ok: true, issues: [unchecked("target-unresolved")], parseRefused: true }),
       doc({ ok: false, reason: "not validated" }),
     ]);
     expect(lines).toEqual([
-      "US Core pass: 3 PROFILE_SLICE_UNCHECKED finding(s) in 2 of 3 validated document(s) " +
+      "US Core pass: 3 FHIR_PROFILE_SLICE_UNCHECKED finding(s) in 2 of 3 validated document(s) " +
         "(by reason: profile-unavailable 1, target-unresolved 1, unstated 1).",
     ]);
   });
 
   it("says so when there is none", () => {
     expect(formatSliceUnchecked([doc({ ok: true, issues: [] })])).toEqual([
-      "US Core pass: 0 PROFILE_SLICE_UNCHECKED finding(s) in 0 of 1 validated document(s).",
+      "US Core pass: 0 FHIR_PROFILE_SLICE_UNCHECKED finding(s) in 0 of 1 validated document(s).",
     ]);
   });
 });
@@ -1086,7 +1089,7 @@ describe("US Core pass: the count of unchecked profile constraints", () => {
   const doc = (ours: UsCoreDocument["ours"]): UsCoreDocument =>
     ({ id: "x", version: "9.0.0", text: "", ours }) as unknown as UsCoreDocument;
   const unchecked = (uncheckedConstraint?: string) => ({
-    code: "PROFILE_CONSTRAINT_UNCHECKED",
+    code: "FHIR_PROFILE_CONSTRAINT_UNCHECKED",
     location: "Observation.value[x]",
     severity: "information",
     ...(uncheckedConstraint === undefined ? {} : { uncheckedConstraint }),
@@ -1096,19 +1099,22 @@ describe("US Core pass: the count of unchecked profile constraints", () => {
     const lines = formatConstraintUnchecked([
       doc({ ok: true, issues: [unchecked("binding"), unchecked("binding"), unchecked()] }),
       doc({ ok: true, issues: [unchecked("type-profile")] }),
-      doc({ ok: true, issues: [{ code: "CARDINALITY_MIN", location: "X", severity: "error" }] }),
+      doc({
+        ok: true,
+        issues: [{ code: "FHIR_CARDINALITY_MIN", location: "X", severity: "error" }],
+      }),
       doc({ ok: true, issues: [unchecked("binding")], parseRefused: true }),
       doc({ ok: false, reason: "not validated" }),
     ]);
     expect(lines).toEqual([
-      "US Core pass: 4 PROFILE_CONSTRAINT_UNCHECKED finding(s) in 2 of 3 validated document(s) " +
+      "US Core pass: 4 FHIR_PROFILE_CONSTRAINT_UNCHECKED finding(s) in 2 of 3 validated document(s) " +
         "(by kind: binding 2, type-profile 1, unstated 1).",
     ]);
   });
 
   it("says so when there is none", () => {
     expect(formatConstraintUnchecked([doc({ ok: true, issues: [] })])).toEqual([
-      "US Core pass: 0 PROFILE_CONSTRAINT_UNCHECKED finding(s) in 0 of 1 validated document(s).",
+      "US Core pass: 0 FHIR_PROFILE_CONSTRAINT_UNCHECKED finding(s) in 0 of 1 validated document(s).",
     ]);
   });
 });

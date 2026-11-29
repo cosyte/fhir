@@ -194,16 +194,16 @@ describe("the committed public-export inventory", () => {
       "readSafety",
       "FhirComplex",
       "VERSION",
-      "ISSUE_CODES",
-      "FATAL_CODES",
+      "FHIR_WARNING_CODES",
+      "FHIR_FATAL_CODES",
     ]) {
       expect(names.has(required), `inventory is missing ${required}`).toBe(true);
     }
 
     // The issue codes are a published contract, so the union that names them has to be IN the
     // baseline rather than merely adjacent to it: this is the entry that makes a renamed code drift.
-    const issueCode = inventory.exports.find((entry) => entry.name === "IssueCode");
-    expect(issueCode?.members).toContain('"DUPLICATE_PROPERTY"');
+    const issueCode = inventory.exports.find((entry) => entry.name === "FhirWarningCode");
+    expect(issueCode?.members).toContain('"FHIR_DUPLICATE_PROPERTY"');
   });
 
   it("carries no absolute path from the machine that generated it", () => {

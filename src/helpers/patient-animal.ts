@@ -51,10 +51,10 @@ export interface PatientAnimal {
   /** The state of the animal's reproductive organs (`0..1`), as a CodeableConcept. */
   readonly genderStatus: FhirComplex | undefined;
   /**
-   * Value-free findings about the extension: `CARDINALITY_MIN` when it lacks `species` (at
-   * `Patient.extension[n].extension:species`) or a sub-extension lacks its value, `CARDINALITY_MAX`
-   * when the extension or a sub-extension repeats, `TYPE_MISMATCH` or `CHOICE_AMBIGUOUS` for a value
-   * that is not one CodeableConcept, and `DUPLICATE_PROPERTY` for a property the JSON wrote twice.
+   * Value-free findings about the extension: `FHIR_CARDINALITY_MIN` when it lacks `species` (at
+   * `Patient.extension[n].extension:species`) or a sub-extension lacks its value, `FHIR_CARDINALITY_MAX`
+   * when the extension or a sub-extension repeats, `FHIR_TYPE_MISMATCH` or `FHIR_CHOICE_AMBIGUOUS` for a value
+   * that is not one CodeableConcept, and `FHIR_DUPLICATE_PROPERTY` for a property the JSON wrote twice.
    * Empty when the extension was read whole.
    */
   readonly issues: readonly ValidationIssue[];
@@ -94,28 +94,36 @@ function readValue(
     sub.properties.map((p) => p.name).filter((name) => name.startsWith("value")),
   );
   if (variants.size === 0) {
-    issues.push(validationIssue("CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, `${path}.value[x]`));
+    issues.push(
+      validationIssue("FHIR_CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, `${path}.value[x]`),
+    );
     return undefined;
   }
   if (variants.size > 1) {
-    issues.push(validationIssue("CHOICE_AMBIGUOUS", ISSUE_SEVERITIES.ERROR, `${path}.value[x]`));
+    issues.push(
+      validationIssue("FHIR_CHOICE_AMBIGUOUS", ISSUE_SEVERITIES.ERROR, `${path}.value[x]`),
+    );
     return undefined;
   }
   if (!variants.has("valueCodeableConcept")) {
-    issues.push(validationIssue("TYPE_MISMATCH", ISSUE_SEVERITIES.ERROR, `${path}.value[x]`));
+    issues.push(validationIssue("FHIR_TYPE_MISMATCH", ISSUE_SEVERITIES.ERROR, `${path}.value[x]`));
     return undefined;
   }
   const values = getAllProperties(sub, "valueCodeableConcept");
   if (values.length > 1) {
     issues.push(
-      validationIssue("DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, `${path}.valueCodeableConcept`),
+      validationIssue(
+        "FHIR_DUPLICATE_PROPERTY",
+        ISSUE_SEVERITIES.ERROR,
+        `${path}.valueCodeableConcept`,
+      ),
     );
     return undefined;
   }
   const value = values[0] as FhirNode;
   if (!isComplex(value)) {
     issues.push(
-      validationIssue("TYPE_MISMATCH", ISSUE_SEVERITIES.ERROR, `${path}.valueCodeableConcept`),
+      validationIssue("FHIR_TYPE_MISMATCH", ISSUE_SEVERITIES.ERROR, `${path}.valueCodeableConcept`),
     );
     return undefined;
   }
@@ -134,7 +142,7 @@ function refused(issues: readonly ValidationIssue[]): PatientAnimal {
  *
  * Returns `undefined` when the resource is not a Patient or carries no such extension. Otherwise each
  * part is its CodeableConcept, or `undefined` when absent; a missing `species` (`1..1`) is reported
- * as `CARDINALITY_MIN` at `Patient.extension[n].extension:species`. A part the document gives more
+ * as `FHIR_CARDINALITY_MIN` at `Patient.extension[n].extension:species`. A part the document gives more
  * than one answer for, or gives in another type, is not read and is reported instead (see
  * {@link PatientAnimal.issues}). The extension is draft (maturity level 1) and its bindings are
  * examples only, so no code is checked.
@@ -176,7 +184,7 @@ export function readPatientAnimal(resource: FhirComplex): PatientAnimal | undefi
   if (first === undefined) return undefined;
   if (members.length > 1) {
     return refused([
-      validationIssue("DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, "Patient.extension"),
+      validationIssue("FHIR_DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, "Patient.extension"),
     ]);
   }
   if (found.length > 1) {
@@ -185,7 +193,7 @@ export function readPatientAnimal(resource: FhirComplex): PatientAnimal | undefi
         .slice(1)
         .map(({ index }) =>
           validationIssue(
-            "CARDINALITY_MAX",
+            "FHIR_CARDINALITY_MAX",
             ISSUE_SEVERITIES.ERROR,
             `Patient.extension[${String(index)}]`,
           ),
@@ -194,13 +202,15 @@ export function readPatientAnimal(resource: FhirComplex): PatientAnimal | undefi
   }
   const base = `Patient.extension[${String(first.index)}]`;
   if (repeatsUrl(first.node)) {
-    return refused([validationIssue("DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, `${base}.url`)]);
+    return refused([
+      validationIssue("FHIR_DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, `${base}.url`),
+    ]);
   }
 
   const subMembers = getAllProperties(first.node, "extension");
   if (subMembers.length > 1) {
     return refused([
-      validationIssue("DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, `${base}.extension`),
+      validationIssue("FHIR_DUPLICATE_PROPERTY", ISSUE_SEVERITIES.ERROR, `${base}.extension`),
     ]);
   }
   const subs = subMembers.flatMap(asItems);
@@ -216,7 +226,7 @@ export function readPatientAnimal(resource: FhirComplex): PatientAnimal | undefi
     ) {
       issues.push(
         validationIssue(
-          "DUPLICATE_PROPERTY",
+          "FHIR_DUPLICATE_PROPERTY",
           ISSUE_SEVERITIES.ERROR,
           `${base}.extension[${String(index)}].url`,
         ),
@@ -242,7 +252,11 @@ export function readPatientAnimal(resource: FhirComplex): PatientAnimal | undefi
     if (one === undefined) {
       if (part === "species") {
         issues.push(
-          validationIssue("CARDINALITY_MIN", ISSUE_SEVERITIES.ERROR, `${base}.extension:species`),
+          validationIssue(
+            "FHIR_CARDINALITY_MIN",
+            ISSUE_SEVERITIES.ERROR,
+            `${base}.extension:species`,
+          ),
         );
       }
       continue;
@@ -251,7 +265,7 @@ export function readPatientAnimal(resource: FhirComplex): PatientAnimal | undefi
       for (const { index } of claimed.slice(1)) {
         issues.push(
           validationIssue(
-            "CARDINALITY_MAX",
+            "FHIR_CARDINALITY_MAX",
             ISSUE_SEVERITIES.ERROR,
             `${base}.extension[${String(index)}]`,
           ),

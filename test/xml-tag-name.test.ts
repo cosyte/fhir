@@ -14,7 +14,7 @@
  *
  * **A name that carries no colon and is still not an XML 1.0 `Name` used to be written verbatim**,
  * and it re-read through this library unchanged, which is why the tag-breaking line let it through.
- * It is refused now, on `UNSERIALIZABLE_XML_NAME`, and the characterization tests that pinned it as
+ * It is refused now, on `FHIR_UNSERIALIZABLE_XML_NAME`, and the characterization tests that pinned it as
  * written were rewritten over the same names in the change that closed it. The full grade of that
  * refusal is `test/xml-wellformed.test.ts`.
  *
@@ -41,7 +41,7 @@ import fc from "fast-check";
 
 import {
   FhirSerializeError,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   WITHHELD,
   complex,
   list,
@@ -135,17 +135,17 @@ const COLON_BEARING = [
   ["two colons", "a:b:c"],
 ] as const;
 
-/** Every code `SERIALIZE_ERROR_CODES` held at the pin this change was measured against (AC-4). */
+/** Every code `FHIR_SERIALIZE_ERROR_CODES` held at the pin this change was measured against (AC-4). */
 const CODES_AT_PIN = [
-  "DROPPED_ELEMENT_TEXT",
-  "UNSERIALIZABLE_ELEMENT_NAME",
-  "UNSERIALIZABLE_DIV_MARKUP",
-  "UNSERIALIZABLE_JSON_ONLY_SHAPE",
-  "UNSERIALIZABLE_ARRAY_WRAPPER",
-  "UNSERIALIZABLE_CHOICE_WRAPPER",
-  "UNSERIALIZABLE_SHADOWED_PROPERTY",
-  "UNSERIALIZABLE_RESOURCE_TYPE",
-  "UNSERIALIZABLE_FOREIGN_ROOT",
+  "FHIR_DROPPED_ELEMENT_TEXT",
+  "FHIR_UNSERIALIZABLE_ELEMENT_NAME",
+  "FHIR_UNSERIALIZABLE_DIV_MARKUP",
+  "FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE",
+  "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
+  "FHIR_UNSERIALIZABLE_CHOICE_WRAPPER",
+  "FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY",
+  "FHIR_UNSERIALIZABLE_RESOURCE_TYPE",
+  "FHIR_UNSERIALIZABLE_FOREIGN_ROOT",
 ] as const;
 
 /** D1: a prefix rebound between siblings, two vendor vocabularies merged into one model name. */
@@ -184,10 +184,10 @@ function textNames(node: FhirComplex): string[] {
 
 /**
  * The code a `div` naming a prefix nothing inside it binds is refused on, spelled as a literal and
- * not read off `SERIALIZE_ERROR_CODES`: the pin has no such member, so reading it there would compare
+ * not read off `FHIR_SERIALIZE_ERROR_CODES`: the pin has no such member, so reading it there would compare
  * `undefined` with `undefined` and a refusal test would pass against a tree that never refuses.
  */
-const DIV_PREFIX = "UNSERIALIZABLE_DIV_PREFIX";
+const DIV_PREFIX = "FHIR_UNSERIALIZABLE_DIV_PREFIX";
 
 /** The first member of the unbound example set, and the one row the `AC-7(d)` list gave up. */
 const UNBOUND_ROOT = "<v:div>x</v:div>";
@@ -420,19 +420,19 @@ const REFUSED_AT_THE_PIN: readonly (readonly [
   [
     "a tag-breaking name beside a colon-bearing one",
     () => model('{"resourceType":"Patient","a b":"1","contact":[{"p:x":"2"}]}'),
-    "UNSERIALIZABLE_ELEMENT_NAME",
+    "FHIR_UNSERIALIZABLE_ELEMENT_NAME",
     [`Patient.${WITHHELD}`],
   ],
   [
     "one name carrying both a colon and a tag-breaking character",
     () => withName("a b:c"),
-    "UNSERIALIZABLE_ELEMENT_NAME",
+    "FHIR_UNSERIALIZABLE_ELEMENT_NAME",
     [`Patient.${WITHHELD}`],
   ],
   [
     "a div string the pin refused beside a colon-bearing name",
     () => model('{"resourceType":"Patient","div":"<p>a</p>","p:x":"v"}'),
-    "UNSERIALIZABLE_DIV_MARKUP",
+    "FHIR_UNSERIALIZABLE_DIV_MARKUP",
     ["Patient.div"],
   ],
   [
@@ -442,19 +442,19 @@ const REFUSED_AT_THE_PIN: readonly (readonly [
         `<Observation ${FHIR_NS}><status>final</status>` +
           `<v:x xmlns:v="urn:vendor" value="1"/></Observation>`,
       ),
-    "DROPPED_ELEMENT_TEXT",
+    "FHIR_DROPPED_ELEMENT_TEXT",
     ["Observation.status"],
   ],
   [
     "a JSON-only shape beside a colon-bearing name",
     () => model('{"resourceType":"Patient","name":[[{"family":"X"}]],"p:x":"v"}'),
-    "UNSERIALIZABLE_JSON_ONLY_SHAPE",
+    "FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE",
     ["Patient.name[0]"],
   ],
   [
     "an array wrapper beside a colon-bearing name",
     () => model('{"resourceType":"Observation","status":["final"],"p:x":"v"}'),
-    "UNSERIALIZABLE_ARRAY_WRAPPER",
+    "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
     ["Observation.status"],
   ],
   [
@@ -463,13 +463,13 @@ const REFUSED_AT_THE_PIN: readonly (readonly [
       model(
         '{"resourceType":"Observation","status":"final","status":"entered-in-error","p:x":"v"}',
       ),
-    "UNSERIALIZABLE_SHADOWED_PROPERTY",
+    "FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY",
     ["Observation.status"],
   ],
   [
     "an untaggable resourceType beside a colon-bearing name",
     () => model('{"resourceType":"Patient","contained":[{"resourceType":42,"p:x":"v"}]}'),
-    "UNSERIALIZABLE_RESOURCE_TYPE",
+    "FHIR_UNSERIALIZABLE_RESOURCE_TYPE",
     ["Patient.contained[0].resourceType"],
   ],
   [
@@ -479,13 +479,13 @@ const REFUSED_AT_THE_PIN: readonly (readonly [
         `<v:Observation xmlns:v="urn:vendor"><v:status value="final"/>` +
           `<w:x xmlns:w="urn:w" value="1"/></v:Observation>`,
       ),
-    "UNSERIALIZABLE_FOREIGN_ROOT",
+    "FHIR_UNSERIALIZABLE_FOREIGN_ROOT",
     ["Observation"],
   ],
   [
     "a value[x] wrapper beside a colon-bearing name",
     () => model('{"resourceType":"Observation","status":"final","valueString":["a"],"p:x":"v"}'),
-    "UNSERIALIZABLE_CHOICE_WRAPPER",
+    "FHIR_UNSERIALIZABLE_CHOICE_WRAPPER",
     ["Observation.valueString"],
   ],
 ];
@@ -539,14 +539,14 @@ describe("a model name at an XML tag position", () => {
       expect(parseResource(JSON.stringify({ resourceType: "Observation" })).warnings).toEqual([]);
       const findings = validateResource(forged).issues;
       expect(findings.map((issue) => `${issue.code}/${issue.severity}`)).toEqual([
-        "UNKNOWN_ELEMENT/warning",
-        "CARDINALITY_MIN/error",
-        "CARDINALITY_MIN/error",
+        "FHIR_UNKNOWN_ELEMENT/warning",
+        "FHIR_CARDINALITY_MIN/error",
+        "FHIR_CARDINALITY_MIN/error",
       ]);
       expect(readSafety(forged).status).toBeUndefined();
 
       const err = refusal(forged);
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
 
       // The capability is not lost, it is routed to the format that can express the name.
       expect(serializeResource(forged)).toBe(
@@ -555,13 +555,17 @@ describe("a model name at an XML tag position", () => {
     });
 
     it.each(FABRICATES_ELEMENTS)("refuses %s", (_label, name) => {
-      expect(refusal(withName(name))?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(refusal(withName(name))?.code).toBe(
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
+      );
     });
   });
 
   describe("the rest of the refused set: markup that does not re-read at all", () => {
     it.each(BREAKS_THE_TAG)("refuses %s", (_label, name) => {
-      expect(refusal(withName(name))?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(refusal(withName(name))?.code).toBe(
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
+      );
     });
 
     it("still writes every one of them as JSON, which escapes a member name", () => {
@@ -585,10 +589,10 @@ describe("a model name at an XML tag position", () => {
    */
   describe("a name this library round-tripped and XML does not admit is refused on its own code", () => {
     it.each(NOT_A_NAME_ONCE_WRITTEN)(
-      "AC-1: refuses %s on UNSERIALIZABLE_XML_NAME, which the pin wrote verbatim",
+      "AC-1: refuses %s on FHIR_UNSERIALIZABLE_XML_NAME, which the pin wrote verbatim",
       (_label, name) => {
         const err = refusal(withName(name));
-        expect(err?.code).toBe("UNSERIALIZABLE_XML_NAME");
+        expect(err?.code).toBe("FHIR_UNSERIALIZABLE_XML_NAME");
         expect(err?.locations).toEqual([`Patient.${WITHHELD}`]);
         // The pin's output, rebuilt by hand, still reads back as the same one property: this
         // library's round trip survived it, and that is not the line any more.
@@ -605,7 +609,7 @@ describe("a model name at an XML tag position", () => {
    * namespace prefix, unless it is xml or xmlns, MUST have been declared"), and the model carries no
    * binding, so every such name the writer emitted was undeclared. The output was not
    * namespace-well-formed, and on D1 the one report that said two vendor vocabularies were merged
-   * (`MIXED_XML_SPELLING`) was gone after one write and one re-read. Refused now rather than written;
+   * (`FHIR_MIXED_XML_SPELLING`) was gone after one write and one re-read. Refused now rather than written;
    * `serializeResource` spells a member name as a JSON string and is the route that stays open.
    */
   describe("a colon at a tag position is refused rather than written with its prefix unbound", () => {
@@ -614,7 +618,7 @@ describe("a model name at an XML tag position", () => {
       (_label, name) => {
         const err = refusal(withName(name));
         expect(err).toBeInstanceOf(FhirSerializeError);
-        expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME);
+        expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME);
         expect(err?.locations).toEqual([`Patient.${WITHHELD}`]);
       },
     );
@@ -626,7 +630,7 @@ describe("a model name at an XML tag position", () => {
       // The pin emitted `<v:x value="1"/>` with `v` bound to nothing; nothing is emitted now.
       const err = refusal(resource);
       expect(err).toBeInstanceOf(FhirSerializeError);
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME);
       expect(err?.locations).toEqual([`Observation.${WITHHELD}`]);
     });
 
@@ -634,20 +638,22 @@ describe("a model name at an XML tag position", () => {
       const node = c.build();
       expect(() => serializeResourceXml(node)).toThrow(FhirSerializeError);
       const err = refusal(node);
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME);
       expect(err?.locations).toEqual(c.locations);
     });
 
     it("AC-4: carries one code for every such model, new at head and not the name code", () => {
       const codes = new Set(COLON_MODELS.map(([, c]) => refusal(c.build())?.code));
-      expect([...codes]).toEqual(["UNSERIALIZABLE_PREFIXED_NAME"]);
-      expect(Object.values(SERIALIZE_ERROR_CODES)).toContain("UNSERIALIZABLE_PREFIXED_NAME");
-      expect(CODES_AT_PIN).not.toContain("UNSERIALIZABLE_PREFIXED_NAME");
+      expect([...codes]).toEqual(["FHIR_UNSERIALIZABLE_PREFIXED_NAME"]);
+      expect(Object.values(FHIR_SERIALIZE_ERROR_CODES)).toContain(
+        "FHIR_UNSERIALIZABLE_PREFIXED_NAME",
+      );
+      expect(CODES_AT_PIN).not.toContain("FHIR_UNSERIALIZABLE_PREFIXED_NAME");
       // Every code the pin published is still published, so none was renamed to make room.
-      expect(Object.values(SERIALIZE_ERROR_CODES)).toEqual(
+      expect(Object.values(FHIR_SERIALIZE_ERROR_CODES)).toEqual(
         expect.arrayContaining([...CODES_AT_PIN]),
       );
-      expect(codes.has(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME)).toBe(false);
+      expect(codes.has(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME)).toBe(false);
     });
 
     it.each(REFUSED_AT_THE_PIN)(
@@ -783,7 +789,7 @@ describe("a model name at an XML tag position", () => {
         }),
       );
       const err = refusal(node);
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
       expect(err?.locations).toEqual([
         `Patient.${WITHHELD}`,
         `Patient.contact[0].${WITHHELD}`,
@@ -814,7 +820,7 @@ describe("a model name at an XML tag position", () => {
           'zz value="1"/><status': 1,
         }),
       );
-      expect(refusal(node)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(refusal(node)?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
       // An array inside an array is the first entry on `serializeResource`'s own declared exception
       // list, and it comes straight back out. The name route stays open; the model is not "correct".
       expect(serializeResource(node)).toContain('"name":[[{"family":"X"}]]');
@@ -839,14 +845,14 @@ describe("a model name at an XML tag position", () => {
             }),
           ),
         )?.code,
-      ).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      ).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
     });
 
     it("refuses a resourceType at the ROOT, which is the tag rather than a child", () => {
       const err = refusal(
         model(JSON.stringify({ resourceType: 'P xmlns="urn:evil"', active: true })),
       );
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
       // The root location withholds too, so the forged type is not echoed either.
       expect(err?.locations).toEqual([WITHHELD]);
     });
@@ -865,7 +871,7 @@ describe("a model name at an XML tag position", () => {
           }),
         ),
       );
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
       expect(err?.locations).toEqual([`Patient.${WITHHELD}`]);
     });
 
@@ -879,7 +885,7 @@ describe("a model name at an XML tag position", () => {
             }),
           ),
         )?.code,
-      ).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      ).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
     });
   });
 
@@ -924,9 +930,9 @@ describe("a model name at an XML tag position", () => {
             } catch (err) {
               expect(err).toBeInstanceOf(FhirSerializeError);
               expect([
-                SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME,
-                SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME,
-                SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_NAME,
+                FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
+                FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME,
+                FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_NAME,
               ]).toContain((err as FhirSerializeError).code);
               return;
             }
@@ -974,7 +980,9 @@ describe("a model name at an XML tag position", () => {
             // be: a tag that closes early leaves the rest of the text as character data on a FHIR
             // element, which is the dropped-text marker. Asserting "no refusal at all" here would
             // be asserting something false, which is how this test first failed.
-            expect(refusal(node)?.code).not.toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+            expect(refusal(node)?.code).not.toBe(
+              FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
+            );
           },
         ),
         propertyRun({ numRuns: 3000 }),
@@ -998,7 +1006,9 @@ describe("a model name at an XML tag position", () => {
       expect(issues).toEqual([]);
       expect(validateResource(resource).valid).toBe(true);
       expect(resource.properties.map((p) => p.name)).toEqual(["resourceType", "!x"]);
-      expect(refusal(resource)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(refusal(resource)?.code).toBe(
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
+      );
     });
   });
 
@@ -1033,7 +1043,7 @@ describe("a model name at an XML tag position", () => {
       expect(readSafety(forged).negations).toEqual([]);
 
       const err = refusal(forged);
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP);
       expect(err?.locations).toEqual(["AllergyIntolerance.text.div"]);
       // Value-free like every other diagnostic here: the string is document content, and this shape
       // of it is a forgery, so it must not be echoed into a message or a location.
@@ -1053,7 +1063,7 @@ describe("a model name at an XML tag position", () => {
       expect(readSafety(forged).status).toBeUndefined();
       // One well-formed element, and refused anyway: well-formedness is not the line, being the
       // `div` this property names is. Emitting this authors an `Observation.status` outright.
-      expect(refusal(forged)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
+      expect(refusal(forged)?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP);
       expect(refusal(forged)?.locations).toEqual(["Observation.div"]);
       expect(readSafety(parseResource(serializeResource(forged))).status).toBeUndefined();
     });
@@ -1061,13 +1071,13 @@ describe("a model name at an XML tag position", () => {
     it("refuses a string carrying no markup, which base lost loudly", () => {
       const node = model(JSON.stringify({ resourceType: "Patient", div: "v" }));
       expect(node.properties.map((p) => p.name)).toEqual(["resourceType", "div"]);
-      // Base emitted `<Patient …>v</Patient>`: the property gone, one `UNEXPECTED_XML_CONTENT` and
+      // Base emitted `<Patient …>v</Patient>`: the property gone, one `FHIR_UNEXPECTED_XML_CONTENT` and
       // `safeToSummarize: false`. That was the one of the three shapes that failed safe, and it is
       // still a round trip that did not survive, so refusing withdraws nothing that worked.
-      expect(refusal(node)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
+      expect(refusal(node)?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP);
       const base = parseResourceXml(`<Patient ${FHIR_NS}>v</Patient>`);
       expect(base.properties.map((p) => p.name)).toEqual(["resourceType"]);
-      expect(base.warnings.map((i) => i.code)).toEqual(["UNEXPECTED_XML_CONTENT"]);
+      expect(base.warnings.map((i) => i.code)).toEqual(["FHIR_UNEXPECTED_XML_CONTENT"]);
     });
 
     it("refuses an empty div, which base dropped in silence", () => {
@@ -1077,7 +1087,7 @@ describe("a model name at an XML tag position", () => {
       const node = model(
         JSON.stringify({ resourceType: "Patient", text: { status: "generated", div: "" } }),
       );
-      expect(refusal(node)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
+      expect(refusal(node)?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP);
       const base = parseResourceXml(
         `<Patient ${FHIR_NS}><text><status value="generated"/></text></Patient>`,
       );
@@ -1094,13 +1104,13 @@ describe("a model name at an XML tag position", () => {
         }),
       );
       const err = refusal(node);
-      expect(err?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
+      expect(err?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP);
       expect(err?.locations).toEqual(["Patient.text.div", "Patient.contained[0].div"]);
     });
 
     it("raises the NAME refusal first when a model trips both, as base did", () => {
       const node = model(JSON.stringify({ resourceType: "Patient", div: "<p>a</p>", "a b": "v" }));
-      expect(refusal(node)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME);
+      expect(refusal(node)?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME);
     });
   });
 
@@ -1261,7 +1271,8 @@ describe("a model name at an XML tag position", () => {
             const node = model(
               JSON.stringify({ resourceType: "Patient", text: { status: "generated", div } }),
             );
-            if (refusal(node)?.code !== SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP) return;
+            if (refusal(node)?.code !== FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP)
+              return;
             const baseOutput = `<Patient ${FHIR_NS}><text><status value="generated"/>${div}</text></Patient>`;
             let returned: unknown;
             try {
@@ -1422,7 +1433,7 @@ describe("a model name at an XML tag position", () => {
               "p:x": "v",
             }),
           ),
-        "UNSERIALIZABLE_PREFIXED_NAME",
+        "FHIR_UNSERIALIZABLE_PREFIXED_NAME",
         [`Patient.${WITHHELD}`],
       ],
       [
@@ -1435,7 +1446,7 @@ describe("a model name at an XML tag position", () => {
               "a b": "v",
             }),
           ),
-        "UNSERIALIZABLE_ELEMENT_NAME",
+        "FHIR_UNSERIALIZABLE_ELEMENT_NAME",
         [`Patient.${WITHHELD}`],
       ],
       [
@@ -1450,7 +1461,7 @@ describe("a model name at an XML tag position", () => {
               ],
             }),
           ),
-        "UNSERIALIZABLE_DIV_MARKUP",
+        "FHIR_UNSERIALIZABLE_DIV_MARKUP",
         ["Patient.contained[0].text.div"],
       ],
       [
@@ -1463,7 +1474,7 @@ describe("a model name at an XML tag position", () => {
               name: [[{ family: "X" }]],
             }),
           ),
-        "UNSERIALIZABLE_JSON_ONLY_SHAPE",
+        "FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE",
         ["Patient.name[0]"],
       ],
       [
@@ -1476,7 +1487,7 @@ describe("a model name at an XML tag position", () => {
               text: { status: "generated", div },
             }),
           ),
-        "UNSERIALIZABLE_ARRAY_WRAPPER",
+        "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
         ["Observation.status"],
       ],
       [
@@ -1489,7 +1500,7 @@ describe("a model name at an XML tag position", () => {
               contained: [{ resourceType: 42 }],
             }),
           ),
-        "UNSERIALIZABLE_RESOURCE_TYPE",
+        "FHIR_UNSERIALIZABLE_RESOURCE_TYPE",
         ["Patient.contained[0].resourceType"],
       ],
       [
@@ -1498,7 +1509,7 @@ describe("a model name at an XML tag position", () => {
           build: () => inBundle(parseResourceXml(FOREIGN_ROOT), model(narrativeJson(div))),
           json: `{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Observation","status":"final"}},{"resource":${narrativeJson(div)}}]}`,
         }),
-        "UNSERIALIZABLE_FOREIGN_ROOT",
+        "FHIR_UNSERIALIZABLE_FOREIGN_ROOT",
         ["Bundle.entry[0].resource"],
       ],
       [
@@ -1512,7 +1523,7 @@ describe("a model name at an XML tag position", () => {
               text: { status: "generated", div },
             }),
           ),
-        "UNSERIALIZABLE_CHOICE_WRAPPER",
+        "FHIR_UNSERIALIZABLE_CHOICE_WRAPPER",
         ["Observation.valueString"],
       ],
     ];
@@ -1636,7 +1647,7 @@ describe("a model name at an XML tag position", () => {
       (_label, div) => {
         const err = refusal(model(narrativeJson(div)));
         expect(err).toBeInstanceOf(FhirSerializeError);
-        expect(err?.code).toBe("UNSERIALIZABLE_DIV_MARKUP");
+        expect(err?.code).toBe("FHIR_UNSERIALIZABLE_DIV_MARKUP");
         expect(err?.code).not.toBe(DIV_PREFIX);
         expect(err?.locations).toEqual(["Patient.text.div"]);
       },

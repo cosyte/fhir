@@ -146,7 +146,7 @@ describe("a marker beside a value on one element is reported, never resolved", (
   const CONFLICT = observation(`"status":"final","_status":{"extension":[${marker("unknown")}]},`);
 
   it("emits a finding rather than silently preferring one of the two", () => {
-    expect(findingsOf(CONFLICT)).toEqual(["ABSENCE_MARKER_CONFLICT at Observation.status"]);
+    expect(findingsOf(CONFLICT)).toEqual(["FHIR_ABSENCE_MARKER_CONFLICT at Observation.status"]);
     expect(validateResource(parseResource(CONFLICT)).valid).toBe(false);
   });
 
@@ -203,7 +203,7 @@ describe("the three-way set: omitted, marked, and carrying a value are three rea
       value: safety.status,
       markers: safety.absenceMarkers,
       requiredFindings: result.issues
-        .filter((issue: ValidationIssue) => issue.code === "CARDINALITY_MIN")
+        .filter((issue: ValidationIssue) => issue.code === "FHIR_CARDINALITY_MIN")
         .map((issue: ValidationIssue) => issue.expression),
     };
   }
@@ -356,8 +356,10 @@ describe("an unreadable reason is reported, never coerced and never read as popu
       });
 
       it("raises the unreadable finding, and never the conflict one", () => {
-        expect(findingsOf(json)).toContain("ABSENCE_MARKER_UNREADABLE at Observation.status");
-        expect(findingsOf(json)).not.toContain("ABSENCE_MARKER_CONFLICT at Observation.status");
+        expect(findingsOf(json)).toContain("FHIR_ABSENCE_MARKER_UNREADABLE at Observation.status");
+        expect(findingsOf(json)).not.toContain(
+          "FHIR_ABSENCE_MARKER_CONFLICT at Observation.status",
+        );
       });
     });
   }
@@ -422,19 +424,19 @@ describe("required-element reporting moves in neither direction", () => {
   it("does not report a mandatory element present with only a marker as absent", () => {
     // The pattern requires exactly this encoding, so a required-element finding here would be a
     // false error on a conformant instance.
-    expect(findingsOf(MARKED)).not.toContain("CARDINALITY_MIN at Observation.status");
+    expect(findingsOf(MARKED)).not.toContain("FHIR_CARDINALITY_MIN at Observation.status");
     expect(validateResource(parseResource(MARKED)).valid).toBe(true);
   });
 
   it("keeps reporting a mandatory element that is omitted entirely", () => {
-    expect(findingsOf(OMITTED)).toContain("CARDINALITY_MIN at Observation.status");
+    expect(findingsOf(OMITTED)).toContain("FHIR_CARDINALITY_MIN at Observation.status");
   });
 
   it("reports the omitted one and not the marked one, on the same document shape", () => {
     const required = (json: string): string[] =>
-      findingsOf(json).filter((finding) => finding.startsWith("CARDINALITY_MIN at "));
+      findingsOf(json).filter((finding) => finding.startsWith("FHIR_CARDINALITY_MIN at "));
 
-    expect(required(OMITTED)).toEqual(["CARDINALITY_MIN at Observation.status"]);
+    expect(required(OMITTED)).toEqual(["FHIR_CARDINALITY_MIN at Observation.status"]);
     expect(required(MARKED)).toEqual([]);
     expect(required(VALUED)).toEqual([]);
   });
@@ -502,7 +504,7 @@ describe("the dataAbsentReason ELEMENT and its obs-6 invariant are a different q
   it("emits exactly the existing obs-6 finding for the element beside a value", () => {
     const issues = validateResource(parseResource(ELEMENT_BESIDE_VALUE)).issues;
     const invariants = issues.filter(
-      (issue: ValidationIssue) => issue.code === "INVARIANT_VIOLATED",
+      (issue: ValidationIssue) => issue.code === "FHIR_INVARIANT_VIOLATED",
     );
 
     expect(invariants).toHaveLength(1);
@@ -539,7 +541,7 @@ describe("the dataAbsentReason ELEMENT and its obs-6 invariant are a different q
     // The element is present with no `value[x]`, which obs-6 permits; the extension is readable and
     // non-conflicting, which draws nothing. Neither rule fires, and neither displaces the other.
     expect(findings.filter((finding) => finding.startsWith("ABSENCE_MARKER_"))).toEqual([]);
-    expect(findings.filter((finding) => finding.startsWith("INVARIANT_VIOLATED"))).toEqual([]);
+    expect(findings.filter((finding) => finding.startsWith("FHIR_INVARIANT_VIOLATED"))).toEqual([]);
     expect(safetyOf(json).absenceMarkers).toEqual([
       { code: "unknown", location: "Observation.status" },
     ]);

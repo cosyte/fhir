@@ -6,7 +6,7 @@ import {
   parseResource,
   serializeResource,
   validateResource,
-  type ValidationCode,
+  type FhirValidationCode,
 } from "../src/index.js";
 
 function fixture(name: string): string {
@@ -21,7 +21,7 @@ function checkFixture(name: string): ReturnType<typeof validateResource> {
   return check(fixture(name));
 }
 
-function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {
+function codes(result: ReturnType<typeof validateResource>): FhirValidationCode[] {
   return result.issues.map((i) => i.code);
 }
 
@@ -34,13 +34,13 @@ const VITAL_CATEGORY = {
 describe("vital-signs required-unit conformance (compared on the UCUM code, not the unit string)", () => {
   it("passes a blood-pressure panel whose components carry mm[Hg]", () => {
     const result = checkFixture("observation-vitals-bp.json");
-    expect(codes(result)).not.toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(codes(result)).not.toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
     expect(result.valid).toBe(true);
   });
 
   it("flags a weight in 'lb' (should be [lb_av]) as nonconformant (error)", () => {
     const result = checkFixture("observation-vitals-weight-bad-unit.json");
-    const bad = result.issues.find((i) => i.code === "VITAL_SIGN_UNIT_NONCONFORMANT");
+    const bad = result.issues.find((i) => i.code === "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
     expect(bad?.severity).toBe("error");
     expect(bad?.type).toBe("code-invalid");
     expect(bad?.expression).toBe("Observation.valueQuantity");
@@ -62,7 +62,7 @@ describe("vital-signs required-unit conformance (compared on the UCUM code, not 
         ],
       }),
     );
-    const bad = result.issues.find((i) => i.code === "VITAL_SIGN_UNIT_NONCONFORMANT");
+    const bad = result.issues.find((i) => i.code === "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
     expect(bad?.expression).toBe("Observation.component[0].valueQuantity");
   });
 
@@ -81,10 +81,10 @@ describe("vital-signs required-unit conformance (compared on the UCUM code, not 
         },
       }),
     );
-    expect(codes(result)).toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(codes(result)).toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
   });
 
-  it("warns VALUE_TYPE_UNEXPECTED when a vital sign's value is present but not a Quantity", () => {
+  it("warns FHIR_VALUE_TYPE_UNEXPECTED when a vital sign's value is present but not a Quantity", () => {
     const result = check(
       JSON.stringify({
         resourceType: "Observation",
@@ -94,7 +94,7 @@ describe("vital-signs required-unit conformance (compared on the UCUM code, not 
         valueString: "fast",
       }),
     );
-    const warn = result.issues.find((i) => i.code === "VALUE_TYPE_UNEXPECTED");
+    const warn = result.issues.find((i) => i.code === "FHIR_VALUE_TYPE_UNEXPECTED");
     expect(warn?.severity).toBe("warning");
     expect(warn?.expression).toBe("Observation.valueString");
     // A warning never flips validity.
@@ -111,7 +111,7 @@ describe("vital-signs required-unit conformance (compared on the UCUM code, not 
         valueQuantity: { value: 70, system: "http://unitsofmeasure.org", code: "lb" },
       }),
     );
-    expect(codes(result)).toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(codes(result)).toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
   });
 
   it("does not fire on a vital sign whose value is absent (dataAbsentReason)", () => {
@@ -124,8 +124,8 @@ describe("vital-signs required-unit conformance (compared on the UCUM code, not 
         dataAbsentReason: { coding: [{ code: "unknown" }] },
       }),
     );
-    expect(codes(result)).not.toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
-    expect(codes(result)).not.toContain("VALUE_TYPE_UNEXPECTED");
+    expect(codes(result)).not.toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(codes(result)).not.toContain("FHIR_VALUE_TYPE_UNEXPECTED");
   });
 
   it("leaves an unlisted vital-signs LOINC code unchecked (no false error)", () => {
@@ -138,7 +138,7 @@ describe("vital-signs required-unit conformance (compared on the UCUM code, not 
         valueQuantity: { value: 1, system: "http://unitsofmeasure.org", code: "somethingodd" },
       }),
     );
-    expect(codes(result)).not.toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(codes(result)).not.toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
     expect(result.valid).toBe(true);
   });
 });
@@ -148,7 +148,7 @@ describe("UCUM shape: warn on a UCUM-declared unit that is absent or malformed",
     const result = check(
       '{"resourceType":"Observation","status":"final","valueQuantity":{"value":1,"unit":"mm Hg","system":"http://unitsofmeasure.org","code":"mm Hg"}}',
     );
-    const warn = result.issues.find((i) => i.code === "UCUM_UNIT_UNRECOGNIZED");
+    const warn = result.issues.find((i) => i.code === "FHIR_UCUM_UNIT_UNRECOGNIZED");
     expect(warn?.severity).toBe("warning");
     expect(warn?.expression).toBe("Observation.valueQuantity.code");
   });
@@ -157,7 +157,7 @@ describe("UCUM shape: warn on a UCUM-declared unit that is absent or malformed",
     const result = check(
       '{"resourceType":"Observation","status":"final","valueQuantity":{"value":1,"system":"http://unitsofmeasure.org"}}',
     );
-    expect(codes(result)).toContain("UCUM_UNIT_UNRECOGNIZED");
+    expect(codes(result)).toContain("FHIR_UCUM_UNIT_UNRECOGNIZED");
   });
 
   it("does NOT warn on a quantity that declares no UCUM system (legal FHIR, no false error)", () => {
@@ -165,7 +165,7 @@ describe("UCUM shape: warn on a UCUM-declared unit that is absent or malformed",
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"valueQuantity":{"value":1,"unit":"widgets"}}',
     );
-    expect(codes(result)).not.toContain("UCUM_UNIT_UNRECOGNIZED");
+    expect(codes(result)).not.toContain("FHIR_UCUM_UNIT_UNRECOGNIZED");
     // `code` is carried so the document is conformant end to end: the built-in Observation element
     // table makes it mandatory, and `valid` here is meant to say "this layer found nothing".
     expect(result.valid).toBe(true);
@@ -175,7 +175,7 @@ describe("UCUM shape: warn on a UCUM-declared unit that is absent or malformed",
     const result = check(
       '{"resourceType":"Observation","status":"final","valueQuantity":{"value":1,"system":"http://unitsofmeasure.org","code":"10*3/uL"}}',
     );
-    expect(codes(result)).not.toContain("UCUM_UNIT_UNRECOGNIZED");
+    expect(codes(result)).not.toContain("FHIR_UCUM_UNIT_UNRECOGNIZED");
   });
 
   it("warns on a malformed dose unit in a MedicationRequest", () => {
@@ -195,7 +195,7 @@ describe("UCUM shape: warn on a UCUM-declared unit that is absent or malformed",
         ],
       }),
     );
-    const warn = result.issues.find((i) => i.code === "UCUM_UNIT_UNRECOGNIZED");
+    const warn = result.issues.find((i) => i.code === "FHIR_UCUM_UNIT_UNRECOGNIZED");
     expect(warn?.expression).toBe(
       "MedicationRequest.dosageInstruction[0].doseAndRate[0].doseQuantity.code",
     );
@@ -203,7 +203,7 @@ describe("UCUM shape: warn on a UCUM-declared unit that is absent or malformed",
 
   it("passes a well-formed MedicationRequest dose unit", () => {
     const result = checkFixture("medicationrequest-dose.json");
-    expect(codes(result)).not.toContain("UCUM_UNIT_UNRECOGNIZED");
+    expect(codes(result)).not.toContain("FHIR_UCUM_UNIT_UNRECOGNIZED");
   });
 });
 
@@ -227,9 +227,9 @@ describe("non-vital observations get UCUM shape but no vital-signs checks", () =
         valueString: "Non-reactive",
       }),
     );
-    expect(codes(result)).not.toContain("VITAL_SIGN_UNIT_NONCONFORMANT");
-    expect(codes(result)).not.toContain("VALUE_TYPE_UNEXPECTED");
-    expect(codes(result)).not.toContain("UCUM_UNIT_UNRECOGNIZED");
+    expect(codes(result)).not.toContain("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT");
+    expect(codes(result)).not.toContain("FHIR_VALUE_TYPE_UNEXPECTED");
+    expect(codes(result)).not.toContain("FHIR_UCUM_UNIT_UNRECOGNIZED");
   });
 });
 

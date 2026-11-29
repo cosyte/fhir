@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   parseNdjsonLine,
   parseResource,
   parseResourceXml,
@@ -28,7 +28,7 @@ describe("the parsed resource carries its warnings", () => {
     expect(resource.properties.map((p) => p.name)).toEqual(["resourceType", "active"]);
     expect(resource.warnings).toEqual([
       {
-        code: ISSUE_CODES.UNKNOWN_PROPERTY,
+        code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
         message:
           "Content the reader did not expect at this position was kept as written and not modeled as FHIR.",
         position: { expression: "Patient.active" },
@@ -67,15 +67,17 @@ describe("the parsed resource carries its warnings", () => {
     const a = parseResource('{"resourceType":"Patient","active":true,"_active":1}').warnings[0];
     const b = parseResource('{"resourceType":"Observation","status":"final","_status":"x"}')
       .warnings[0];
-    expect(a?.code).toBe(ISSUE_CODES.UNKNOWN_PROPERTY);
-    expect(b?.code).toBe(ISSUE_CODES.UNKNOWN_PROPERTY);
+    expect(a?.code).toBe(FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY);
+    expect(b?.code).toBe(FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY);
     expect(a?.message).toBe(b?.message);
   });
 
   it("puts the warnings on the resource an NDJSON line yields", () => {
     const record = parseNdjsonLine(UNKNOWN, 3);
-    expect(record.resource?.warnings.map((w) => w.code)).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
-    expect(record.issues?.map((i) => i.code)).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
+    expect(record.resource?.warnings.map((w) => w.code)).toEqual([
+      FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+    ]);
+    expect(record.issues?.map((i) => i.code)).toEqual([FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY]);
     const clean = parseNdjsonLine('{"resourceType":"Patient"}', 4);
     expect(clean.resource?.warnings).toEqual([]);
     expect(clean.issues).toBeUndefined();
@@ -87,7 +89,11 @@ describe("the deprecated result fields, kept for one minor release", () => {
     const { resource, issues } = parseResource(UNKNOWN);
     expect(resource.properties.map((p) => p.name)).toEqual(["resourceType", "active"]);
     expect(issues).toEqual([
-      { code: ISSUE_CODES.UNKNOWN_PROPERTY, severity: "warning", expression: "Patient.active" },
+      {
+        code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+        severity: "warning",
+        expression: "Patient.active",
+      },
     ]);
     expect(Object.isFrozen(issues)).toBe(true);
     expect(issues.every((issue) => Object.isFrozen(issue))).toBe(true);

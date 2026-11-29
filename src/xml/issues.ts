@@ -10,18 +10,18 @@
  * - **No DTD.** A `<!DOCTYPE …>` declaration is the only place an XML document can *define* an entity:
  *   a nested internal entity (the billion-laughs / exponential-expansion DoS) or an external one
  *   (`SYSTEM "file:///…"` / a URL, the XXE information-disclosure and SSRF vector). The reader
- *   refuses **any** DOCTYPE with {@link XML_FATAL_CODES.DTD_FORBIDDEN} before parsing a single
+ *   refuses **any** DOCTYPE with {@link FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN} before parsing a single
  *   element, so no entity is ever declared, and therefore none can be expanded or resolved.
  * - **No entities beyond the five predefined + numeric character references.** With DTDs refused, the
  *   only legal entity references are `&amp; &lt; &gt; &quot; &apos;` and `&#…;` / `&#x…;`. Any other
  *   `&name;` is, by construction, undefined, the reader refuses it with
- *   {@link XML_FATAL_CODES.UNDEFINED_ENTITY} rather than resolve, expand, or silently drop it. This
+ *   {@link FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY} rather than resolve, expand, or silently drop it. This
  *   is a second, independent guard: even a reference to an entity a (refused) DTD might have declared
  *   never resolves. Numeric character references do not nest, so no expansion bomb is possible.
  *
  * The reader never performs I/O and never resolves a URI, so there is no external fetch to disable,
  * the design simply gives it nothing to fetch. A pathologically deep element nesting is bounded by
- * {@link XML_FATAL_CODES.MAX_DEPTH_EXCEEDED} so adversarial input yields a typed error, never a stack
+ * {@link FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED} so adversarial input yields a typed error, never a stack
  * overflow.
  *
  * Every message is **value-free**: it carries a coded reason and an `offset`, never
@@ -30,30 +30,29 @@
  * @packageDocumentation
  */
 
+import { FHIR_FATAL_CODES, type FhirFatalCode } from "../codec/issues.js";
+
 /**
- * Stable string codes for the XML reader's unrecoverable fatals. The first two are the safety
- * refusals (see the module doc); the last two are ordinary well-formedness / DoS bounds.
+ * The XML reader's fatal code union under its old name.
+ *
+ * @deprecated Use {@link FhirFatalCode}; the XML reader's fatals are in {@link FHIR_FATAL_CODES}.
+ *   Removed in the next minor release.
+ */
+export type XmlFatalCode = (typeof XML_FATAL_CODES)[keyof typeof XML_FATAL_CODES];
+
+/**
+ * The XML reader's fatal codes under their old, unprefixed keys.
+ *
+ * @deprecated Use {@link FHIR_FATAL_CODES}. Each old key maps to the new, prefixed code, so a comparison
+ *   written against this object still matches, and a comparison against a bare old string does
+ *   not. Removed in the next minor release.
  */
 export const XML_FATAL_CODES = {
-  /** The input is not well-formed XML (bad tag, mismatched close, unterminated string, …). */
-  MALFORMED_XML: "MALFORMED_XML",
-  /**
-   * A `<!DOCTYPE …>` declaration was present. Refused unconditionally: a DTD is where entities are
-   * declared, so refusing it closes the XXE **and** billion-laughs vectors at once (module doc).
-   */
-  DTD_FORBIDDEN: "DTD_FORBIDDEN",
-  /**
-   * An entity reference other than the five predefined (`&amp; &lt; &gt; &quot; &apos;`) or a
-   * numeric character reference. Undefined by construction (DTDs are refused), so it is refused
-   * rather than resolved, never expanded, never fetched, never dropped.
-   */
-  UNDEFINED_ENTITY: "UNDEFINED_ENTITY",
-  /** Element nesting deeper than the reader's fixed bound, refused as a DoS guard, never a crash. */
-  MAX_DEPTH_EXCEEDED: "MAX_DEPTH_EXCEEDED",
+  MALFORMED_XML: FHIR_FATAL_CODES.FHIR_MALFORMED_XML,
+  DTD_FORBIDDEN: FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN,
+  UNDEFINED_ENTITY: FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY,
+  MAX_DEPTH_EXCEEDED: FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED,
 } as const;
-
-/** Discriminant union of every {@link XML_FATAL_CODES} value. */
-export type XmlFatalCode = (typeof XML_FATAL_CODES)[keyof typeof XML_FATAL_CODES];
 
 /**
  * Thrown by the XML reader on an unrecoverable failure, a well-formedness error, a **refused** DTD
@@ -63,18 +62,18 @@ export type XmlFatalCode = (typeof XML_FATAL_CODES)[keyof typeof XML_FATAL_CODES
  *
  * @example
  * ```ts
- * import { parseResourceXml, FhirXmlError, XML_FATAL_CODES } from "@cosyte/fhir";
+ * import { parseResourceXml, FhirXmlError, FHIR_FATAL_CODES } from "@cosyte/fhir";
  * try {
  *   parseResourceXml('<!DOCTYPE x [ <!ENTITY a "boom"> ]><Patient/>');
  * } catch (err) {
- *   if (err instanceof FhirXmlError && err.code === XML_FATAL_CODES.DTD_FORBIDDEN) {
+ *   if (err instanceof FhirXmlError && err.code === FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN) {
  *     // the DTD was refused before any entity could be declared or expanded
  *   }
  * }
  * ```
  */
 export class FhirXmlError extends Error {
-  public readonly code: XmlFatalCode;
+  public readonly code: FhirFatalCode;
   /**
    * Where in the input the failure was detected, as an index into the input string in UTF-16 code
    * units (JavaScript string indexing), not a byte offset: the two differ once a non-ASCII character
@@ -88,7 +87,7 @@ export class FhirXmlError extends Error {
    * @param offset - The string index (UTF-16 code units) where the failure was detected.
    * @internal
    */
-  public constructor(code: XmlFatalCode, message: string, offset: number) {
+  public constructor(code: FhirFatalCode, message: string, offset: number) {
     super(message);
     this.name = "FhirXmlError";
     this.code = code;

@@ -28,7 +28,7 @@ const resource = parseResource(
 const outcome = validateResource(resource, { profiles: [localObservation] });
 
 outcome.valid; // => false
-outcome.issues.map((issue) => issue.code); // => ["MUST_SUPPORT_ABSENT", "CARDINALITY_MIN"]
+outcome.issues.map((issue) => issue.code); // => ["FHIR_MUST_SUPPORT_ABSENT", "FHIR_CARDINALITY_MIN"]
 ```
 
 Two things to read off that result. Must-support is reported as informational, because must-support
@@ -38,7 +38,7 @@ finding is the error, and it is the one that moves the verdict.
 A profile's narrowed `choice[x]` types, reference `targetProfile`s, `maxLength`, and integer or
 decimal `minValue[x]` and `maxValue[x]` are checked the same way, each with its own error code. A
 constraint on a present element that we do not check, such as a type profile, a binding to a value
-set we hold no codes for, or a date range, is reported as `PROFILE_CONSTRAINT_UNCHECKED` at
+set we hold no codes for, or a date range, is reported as `FHIR_PROFILE_CONSTRAINT_UNCHECKED` at
 information, with its kind in `uncheckedConstraint`, so a clean verdict never stands over a
 constraint nobody looked at. [Current limits](./limits.md) lists each kind.
 
@@ -80,7 +80,7 @@ const resource = parseResource(
 
 const outcome = validateResource(resource, { profiles: [...STARTER_PROFILES] });
 
-outcome.issues.some((issue) => issue.code === "CARDINALITY_MIN"); // => true
+outcome.issues.some((issue) => issue.code === "FHIR_CARDINALITY_MIN"); // => true
 ```
 
 ## Reference
@@ -91,6 +91,6 @@ outcome.issues.some((issue) => issue.code === "CARDINALITY_MIN"); // => true
 - [`defineProfile`](./api/@cosyte/fhir.md#defineprofile) and
   [`loadStructureDefinition`](./api/@cosyte/fhir.md#loadstructuredefinition).
 - [`STARTER_PROFILES`](./api/@cosyte/fhir.md#starter_profiles) and
-  [`VALIDATION_CODES`](./api/@cosyte/fhir.md#validation_codes), which lists every code a finding can carry.
+  [`FHIR_VALIDATION_CODES`](./api/@cosyte/fhir.md#validation_codes), which lists every code a finding can carry.
 - [Current limits](./limits.md#verdicts-that-say-not-checked-rather-than-passing) explains the
   findings that mean a constraint or a slice was not checked.

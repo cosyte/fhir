@@ -20,7 +20,7 @@ import {
  * a `value` attribute, or nothing but `<extension>` children, reads as a primitive. An Extension that
  * carries only nested extensions (`ext-1` allows a value or nested extensions, never both) matched
  * the second test, so it read as a value-absent primitive. Its `url` attribute, which a primitive
- * does not have, was reported `UNKNOWN_PROPERTY` and left off the model, and both writers then wrote
+ * does not have, was reported `FHIR_UNKNOWN_PROPERTY` and left off the model, and both writers then wrote
  * the extension without it: the XML round trip lost the URL that says what the extension means. At a
  * resource's root the validator also reported a type mismatch. A US Core race or ethnicity extension
  * has exactly this shape.
@@ -98,7 +98,7 @@ describe("an extension holding only nested extensions, read from XML", () => {
     );
     const issues = validateResource(read).issues;
     expect(issues.map((i) => `${i.code} ${i.expression}`)).toEqual([
-      "INVARIANT_VIOLATED Patient.extension",
+      "FHIR_INVARIANT_VIOLATED Patient.extension",
     ]);
     expect(serializeResourceXml(read)).toBe(xml);
   });
@@ -110,7 +110,7 @@ describe("an extension holding only nested extensions, read from XML", () => {
     expect(onlyExtension(read, "modifierExtension").properties[0]?.name).toBe("url");
     const result = validateResource(read);
     expect(result.valid).toBe(false);
-    expect(result.issues.map((i) => i.code)).toEqual(["UNHANDLED_MODIFIER_EXTENSION"]);
+    expect(result.issues.map((i) => i.code)).toEqual(["FHIR_UNHANDLED_MODIFIER_EXTENSION"]);
     expect(readSafety(read).safeToSummarize).toBe(false);
   });
 

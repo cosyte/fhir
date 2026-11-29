@@ -31,7 +31,7 @@ const resource = parseResource(
 const outcome = validateResource(resource);
 
 outcome.valid; // => true
-outcome.issues.map((issue) => [issue.code, issue.severity]); // => [["CODE_SYSTEM_UNKNOWN", "information"]]
+outcome.issues.map((issue) => [issue.code, issue.severity]); // => [["FHIR_CODE_SYSTEM_UNKNOWN", "information"]]
 outcome.issues.map((issue) => issue.expression); // => ["MedicationRequest.medicationCodeableConcept.coding[0].system"]
 ```
 
@@ -64,7 +64,7 @@ validateResource(request("1000001"), { terminology: service }).valid; // => true
 const outcome = validateResource(request("1000002"), { terminology: service });
 
 outcome.valid; // => false
-outcome.issues.map((issue) => issue.code); // => ["CODE_NOT_IN_VALUESET"]
+outcome.issues.map((issue) => issue.code); // => ["FHIR_CODE_NOT_IN_VALUESET"]
 outcome.issues.map((issue) => issue.codeSystemVersion); // => [{ declared: true, version: "2026-08-04" }]
 
 validateResource(request("1000002")).issues; // => []

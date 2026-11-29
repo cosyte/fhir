@@ -20,7 +20,7 @@
  * are not modeled, slice *membership* is resolved from the slice element and any descendant
  * `fixed`/`pattern` constraints, a re-slice's included (see {@link ./slicing.js}), which covers the
  * US Core slice shapes, but a profile that re-slices an inherited slice is out of scope here, and
- * it is not reported `PROFILE_SLICE_UNCHECKED`.
+ * it is not reported `FHIR_PROFILE_SLICE_UNCHECKED`.
  *
  * @packageDocumentation
  */
@@ -65,7 +65,7 @@ function mergeElement(base: ElementDefinition, diff: ElementDefinition): Element
   // above the element's own upper bound. A profile derives by *constraining* (profiling.html): its
   // `min` may raise the inherited one and may not lower it, so a differential stating a smaller
   // bound is an invalid profile rather than a relaxation to honor. Overlaying it verbatim retires a
-  // `CARDINALITY_MIN` the base element earned, silently and with `valid` moving `false` to `true`,
+  // `FHIR_CARDINALITY_MIN` the base element earned, silently and with `valid` moving `false` to `true`,
   // which is the one direction this library refuses to move in. Taking the maximum is lenient on the
   // malformed profile (it is not refused, there being no channel here to report it on) and fail-safe
   // on the instance. It is also what keeps every widening of the `min` READ additive: a newly-read

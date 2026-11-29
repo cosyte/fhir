@@ -8,9 +8,9 @@
  * occurrence for a nested one) and evaluates each constraint's `expression` with the bounded FHIRPath
  * engine ({@link ../fhirpath/index.js}):
  *
- * - a **violated** constraint → `INVARIANT_VIOLATED`, its severity mirroring the constraint's own
+ * - a **violated** constraint → `FHIR_INVARIANT_VIOLATED`, its severity mirroring the constraint's own
  *   (`error` | `warning`), carrying the constraint `key`;
- * - an expression the engine **cannot evaluate** → `INVARIANT_UNCHECKED` (`information`), surfaced,
+ * - an expression the engine **cannot evaluate** → `FHIR_INVARIANT_UNCHECKED` (`information`), surfaced,
  *   **never silently passed** (fail-safe).
  *
  * **The seven named safety invariants (`ait-1`/`ait-2`, `con-3`/`con-4`/`con-5`, `obs-6`/`obs-7`) are
@@ -29,7 +29,7 @@
  * occurrence, for the same key and code, is reported once rather than twice. Where that layer
  * decided a base constraint at an occurrence and this layer could not evaluate the profile's
  * verbatim copy of it there (`dom-3`, whose expression lies outside the subset, over a resource
- * with no `contained` entry), the decision stands and no `INVARIANT_UNCHECKED` is added for it.
+ * with no `contained` entry), the decision stands and no `FHIR_INVARIANT_UNCHECKED` is added for it.
  *
  * @packageDocumentation
  */
@@ -91,7 +91,7 @@ function fociFor(scope: SliceScope, el: ElementDefinition): Focus[] {
  * @param resource - The resource model.
  * @param profile - The profile whose `constraint`s to evaluate.
  * @param options - Optional base resolver for snapshot generation.
- * @returns The value-free invariant {@link ValidationIssue}s (`INVARIANT_VIOLATED` / `INVARIANT_UNCHECKED`).
+ * @returns The value-free invariant {@link ValidationIssue}s (`FHIR_INVARIANT_VIOLATED` / `FHIR_INVARIANT_UNCHECKED`).
  *   Empty when the profile does not apply, carries no constraints, or the resource satisfies them all.
  * @example
  * ```ts
@@ -169,7 +169,7 @@ export function invariantFindings(
         if (unchecked) {
           findings.push({
             issue: validationIssue(
-              "INVARIANT_UNCHECKED",
+              "FHIR_INVARIANT_UNCHECKED",
               ISSUE_SEVERITIES.INFORMATION,
               focus.path,
               constraint.key,
@@ -179,7 +179,7 @@ export function invariantFindings(
           });
         } else if (!satisfied) {
           findings.push({
-            issue: validationIssue("INVARIANT_VIOLATED", severity, focus.path, constraint.key),
+            issue: validationIssue("FHIR_INVARIANT_VIOLATED", severity, focus.path, constraint.key),
             focus: focus.node,
             expression: constraint.expression,
           });

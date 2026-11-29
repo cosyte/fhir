@@ -47,7 +47,7 @@ console.log(
   written.includes('"value":120.0') ? "value 120.0 kept" : "value changed",
 );
 
-assert.deepEqual(readCodes, ["DECIMAL_PRECISION_AT_RISK"]);
+assert.deepEqual(readCodes, ["FHIR_DECIMAL_PRECISION_AT_RISK"]);
 assert.equal(reading?.type, "Quantity");
 assert.equal(reading.quantity?.value?.raw, "120.0");
 assert.equal(reading.quantity.code, "mm[Hg]");

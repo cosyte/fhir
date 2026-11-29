@@ -82,19 +82,27 @@ export {
   unexpectedXmlContent,
   unknownProperty,
   FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
+  FHIR_WARNING_CODES,
   ISSUE_CODES,
 } from "./codec/issues.js";
 export type {
   FatalCode,
+  FhirFatalCode,
   FhirIssue,
   FhirParseWarning,
   FhirPosition,
+  FhirWarningCode,
   IssueCode,
   IssueSeverity,
 } from "./codec/issues.js";
-export { FhirSerializeError, SERIALIZE_ERROR_CODES } from "./codec/serialize-guard.js";
-export type { SerializeErrorCode } from "./codec/serialize-guard.js";
+export {
+  FhirSerializeError,
+  FHIR_SERIALIZE_ERROR_CODES,
+  SERIALIZE_ERROR_CODES,
+} from "./codec/serialize-guard.js";
+export type { FhirSerializeErrorCode, SerializeErrorCode } from "./codec/serialize-guard.js";
 
 // Structural / cardinality / value-domain validation + value-free OperationOutcome.
 export { validateResource } from "./validate/validate.js";
@@ -109,6 +117,7 @@ export {
   ISSUE_TYPES,
   PROFILE_UNCHECKED_CONSTRAINTS,
   SLICE_UNCHECKED_REASONS,
+  FHIR_VALIDATION_CODES,
   VALIDATION_CODES,
 } from "./validate/issues.js";
 export type {
@@ -117,6 +126,7 @@ export type {
   IssueType,
   ProfileUncheckedConstraint,
   SliceUncheckedReason,
+  FhirValidationCode,
   ValidationCode,
   ValidationIssue,
   ValidationSeverity,
@@ -344,9 +354,9 @@ export { nodesEquivalent } from "./xml/equivalence.js";
 // IG). The Bundle model + entry-processing semantics (transaction = all-or-nothing vs batch =
 // independent, modeled, never executed), reference resolution (relative/absolute/logical/#fragment)
 // with a DoS-safe, bounded cycle guard, fullUrl↔id agreement, and a streaming NDJSON reader with
-// per-line error isolation and no whole-file load. Findings: REFERENCE_UNRESOLVED (warn, preserve),
-// CONTAINED_CYCLE (error), FULLURL_ID_MISMATCH (error), FULLURL_DUPLICATE (error),
-// CONTAINED_ID_DUPLICATE (error).
+// per-line error isolation and no whole-file load. Findings: FHIR_REFERENCE_UNRESOLVED (warn, preserve),
+// FHIR_CONTAINED_CYCLE (error), FHIR_FULLURL_ID_MISMATCH (error), FHIR_FULLURL_DUPLICATE (error),
+// FHIR_CONTAINED_ID_DUPLICATE (error).
 export { BUNDLE_TYPES, entryProcessing, isAtomicBundle, readBundle } from "./bundle/types.js";
 export type { BundleEntry, BundleReadout, BundleType, EntryProcessing } from "./bundle/types.js";
 export {
@@ -357,6 +367,17 @@ export {
   MAX_REFERENCE_DEPTH,
 } from "./bundle/references.js";
 export type { BundleIndex, ContainedIndex, ReferenceResolution } from "./bundle/references.js";
-export { parseNdjsonLine, streamNdjson, NDJSON_ERROR_CODES } from "./bundle/ndjson.js";
-export type { NdjsonError, NdjsonErrorCode, NdjsonOptions, NdjsonRecord } from "./bundle/ndjson.js";
+export {
+  parseNdjsonLine,
+  streamNdjson,
+  FHIR_NDJSON_ERROR_CODES,
+  NDJSON_ERROR_CODES,
+} from "./bundle/ndjson.js";
+export type {
+  FhirNdjsonErrorCode,
+  NdjsonError,
+  NdjsonErrorCode,
+  NdjsonOptions,
+  NdjsonRecord,
+} from "./bundle/ndjson.js";
 export { collectBundleIssues } from "./validate/bundle.js";

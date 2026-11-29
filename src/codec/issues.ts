@@ -22,25 +22,25 @@
 
 /**
  * Stable string codes for every warning the JSON reader may emit. Frozen via `as const` so the
- * `IssueCode` union is exact and a comparison is typo-checked. Renaming a code is a breaking change.
+ * `FhirWarningCode` union is exact and a comparison is typo-checked. Renaming a code is a breaking change.
  *
  * @example
  * ```ts
- * import { parseResource, ISSUE_CODES } from "@cosyte/fhir";
+ * import { parseResource, FHIR_WARNING_CODES } from "@cosyte/fhir";
  * const issues = parseResource(json).warnings;
- * if (issues.some((i) => i.code === ISSUE_CODES.DECIMAL_PRECISION_AT_RISK)) {
+ * if (issues.some((i) => i.code === FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK)) {
  *   // a value here would have been corrupted by a naive JSON.parse, we preserved it
  * }
  * ```
  */
-export const ISSUE_CODES = {
+export const FHIR_WARNING_CODES = {
   /**
    * A numeric primitive whose exact value would have been corrupted by routing it through a
    * JavaScript `number`, trailing-zero precision, more than ~15 significant digits, or magnitude
    * past the safe-integer range. Informational: the reader preserved it losslessly; this flags that
    * the protection mattered here.
    */
-  DECIMAL_PRECISION_AT_RISK: "DECIMAL_PRECISION_AT_RISK",
+  FHIR_DECIMAL_PRECISION_AT_RISK: "FHIR_DECIMAL_PRECISION_AT_RISK",
   /**
    * A property the reader did not expect at this position and preserved verbatim (Postel's Law,
    * lenient read). Warning severity: nothing was lost, but a consumer may want to know.
@@ -54,7 +54,7 @@ export const ISSUE_CODES = {
    * element. **A `null` padding a repeating primitive's `_`-array is the one exception §2.6.2.3
    * defines and never draws this.**
    */
-  UNKNOWN_PROPERTY: "UNKNOWN_PROPERTY",
+  FHIR_UNKNOWN_PROPERTY: "FHIR_UNKNOWN_PROPERTY",
   /**
    * The XML reader met content at this position that does not belong to the vocabulary it expected,
    * or that it cannot map to the model. Warning severity: the document is not rejected.
@@ -82,7 +82,7 @@ export const ISSUE_CODES = {
    * release that has had this code, and a consumer keying on `code` + `expression` should treat it
    * as a set.
    */
-  UNEXPECTED_XML_CONTENT: "UNEXPECTED_XML_CONTENT",
+  FHIR_UNEXPECTED_XML_CONTENT: "FHIR_UNEXPECTED_XML_CONTENT",
   /**
    * A JSON object repeated a property name. FHIR JSON requires unique property names (json.html §2.6.2:
    * "Property names SHALL be unique") and expresses repetition with an array, so a repeated name is
@@ -91,7 +91,7 @@ export const ISSUE_CODES = {
    * `properties`, keeps the rest in its `duplicates` (nothing is discarded), and raises this. Warning
    * severity: the data survived, but any single-value read of that element is now arbitrary.
    */
-  DUPLICATE_PROPERTY: "DUPLICATE_PROPERTY",
+  FHIR_DUPLICATE_PROPERTY: "FHIR_DUPLICATE_PROPERTY",
   /**
    * A JSON array appeared **inside another array**. FHIR JSON uses an array for one thing only, a
    * repeating element (json.html §2.6.2.2), so no element is ever a list of lists and this shape has
@@ -102,21 +102,21 @@ export const ISSUE_CODES = {
    * affirmed over it. Raised in addition to any other warning the position already drew, never
    * instead of one.
    */
-  NESTED_ARRAY: "NESTED_ARRAY",
+  FHIR_NESTED_ARRAY: "FHIR_NESTED_ARRAY",
   /**
    * A `_`-sibling appeared beside an element that is **not** a primitive. FHIR JSON defines the
    * `_`-prefixed property as the carrier for a *primitive* element's `id` and `extension`
    * (json.html §2.6.2.3); a complex element carries both inline, and a complex array's members carry
    * their own, so there is no position for a `_`-sibling on either and no defined meaning for one.
    *
-   * The reader does not model what was inside it, so (as with {@link ISSUE_CODES.NESTED_ARRAY})
+   * The reader does not model what was inside it, so (as with {@link FHIR_WARNING_CODES.FHIR_NESTED_ARRAY})
    * **content the sender wrote is not readable** at this location. That is why it is its own code
-   * rather than an {@link ISSUE_CODES.UNKNOWN_PROPERTY}, whose contract is that nothing was lost.
+   * rather than an {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY}, whose contract is that nothing was lost.
    *
    * The location names the **element**, not the `_`-prefixed member: FHIRPath addresses elements,
    * and `_name` is not an element. It is raised once per misplaced sibling.
    */
-  MISPLACED_PRIMITIVE_EXTENSION: "MISPLACED_PRIMITIVE_EXTENSION",
+  FHIR_MISPLACED_PRIMITIVE_EXTENSION: "FHIR_MISPLACED_PRIMITIVE_EXTENSION",
   /**
    * One modeled XML element's occurrences did **not all arrive under the same expanded name**: the
    * namespace and the tag together (Namespaces in XML 1.0 §6.1), not the tag alone. Either half can
@@ -136,7 +136,7 @@ export const ISSUE_CODES = {
    *   narrative into a repeat over an otherwise conformant document. A **foreign** element reached by
    *   a **default** `xmlns` re-declaration also keeps its tag verbatim as its model name, so it groups
    *   with its FHIR namesake the same way; there the group additionally carries
-   *   {@link ISSUE_CODES.UNEXPECTED_XML_CONTENT}, which is the code to read for it. Whether a group
+   *   {@link FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT}, which is the code to read for it. Whether a group
    *   carries that flag as well is decided by whether each occurrence is foreign **to its own
    *   parent**, so an element in the parent's namespace does not draw it: inside a FHIR-namespace
    *   `<text>`, a `<div xmlns="http://hl7.org/fhir"/>` beside the real XHTML narrative draws this
@@ -144,7 +144,7 @@ export const ISSUE_CODES = {
    *
    * It also fires where a prefixed FHIR element groups with an unprefixed one carrying a **foreign**
    * default declaration, because that one is spelled exactly like the FHIR element; there the group
-   * additionally carries {@link ISSUE_CODES.UNEXPECTED_XML_CONTENT} at the foreign occurrence, and
+   * additionally carries {@link FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT} at the foreign occurrence, and
    * this code is not the one to read for that. In every case this is raised because
    * the *count* is what changes. An element a consumer expects at most once now presents as a
    * repeat, and a single-value read of a repeated element yields nothing rather than a value, so a
@@ -154,7 +154,7 @@ export const ISSUE_CODES = {
    *
    * The location names the element, once per element, not once per occurrence.
    */
-  MIXED_XML_SPELLING: "MIXED_XML_SPELLING",
+  FHIR_MIXED_XML_SPELLING: "FHIR_MIXED_XML_SPELLING",
   /**
    * A JSON `null` sat at a position FHIR JSON does not define one.
    *
@@ -181,7 +181,7 @@ export const ISSUE_CODES = {
    * code, even though `Observation.subject` is a `Reference`. Only an **array item** and a
    * `_`-sibling's `extension` item reach the complex branch (see below).
    *
-   * **Unlike {@link ISSUE_CODES.NESTED_ARRAY}, this does not say content was unreadable.** A `null`
+   * **Unlike {@link FHIR_WARNING_CODES.FHIR_NESTED_ARRAY}, this does not say content was unreadable.** A `null`
    * carries nothing, so nothing was lost; the element really is value-absent. What it says is that
    * the document encoded that absence in a way FHIR JSON does not define, which matters because the
    * absence is otherwise indistinguishable from an element the sender legitimately omitted, and a
@@ -192,22 +192,47 @@ export const ISSUE_CODES = {
    *
    * **The neighboring position has its own code and is not this one.** A `null` the reader takes to
    * the complex branch preserves its text ({@link ../model/node.js} `nonObjectSource`) and raises
-   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} instead; that behavior is unchanged and no case moved onto
+   * {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} instead; that behavior is unchanged and no case moved onto
    * this code. **The predicate, rather than a list of the documents that satisfy it:** a `null`
    * reaches the complex branch when it is an item of an array the reader read as a *complex* array
    * (its first non-`null` item is not a scalar, so an object **or** an inner array puts it there), or
    * an item of a `_`-sibling's `extension` array. A `_`-sibling that is itself not an object
-   * (`"_status":null`) is a third position, and it draws {@link ISSUE_CODES.UNKNOWN_PROPERTY} too:
+   * (`"_status":null`) is a third position, and it draws {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} too:
    * FHIR JSON has an `Element` object in that channel, so a `null` there is the scalar-where-an-object
    * -belongs observation rather than this one. **No case has ever moved between the two codes**; that
    * channel drew nothing at all until it was closed, so a predicate written against either is
    * unchanged by it.
    */
-  UNDEFINED_JSON_NULL: "UNDEFINED_JSON_NULL",
+  FHIR_UNDEFINED_JSON_NULL: "FHIR_UNDEFINED_JSON_NULL",
 } as const;
 
-/** Discriminant union of every {@link ISSUE_CODES} value. */
-export type IssueCode = (typeof ISSUE_CODES)[keyof typeof ISSUE_CODES];
+/** Discriminant union of every {@link FHIR_WARNING_CODES} value. */
+export type FhirWarningCode = (typeof FHIR_WARNING_CODES)[keyof typeof FHIR_WARNING_CODES];
+
+/**
+ * The warning code union under its old name.
+ *
+ * @deprecated Use {@link FhirWarningCode}. Removed in the next minor release.
+ */
+export type IssueCode = FhirWarningCode;
+
+/**
+ * The warning codes under their old, unprefixed keys.
+ *
+ * @deprecated Use {@link FHIR_WARNING_CODES}. Each old key maps to the new, prefixed code, so a comparison
+ *   written against this object still matches, and a comparison against a bare old string does
+ *   not. Removed in the next minor release.
+ */
+export const ISSUE_CODES = {
+  DECIMAL_PRECISION_AT_RISK: FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
+  UNKNOWN_PROPERTY: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+  UNEXPECTED_XML_CONTENT: FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT,
+  DUPLICATE_PROPERTY: FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
+  NESTED_ARRAY: FHIR_WARNING_CODES.FHIR_NESTED_ARRAY,
+  MISPLACED_PRIMITIVE_EXTENSION: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+  MIXED_XML_SPELLING: FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING,
+  UNDEFINED_JSON_NULL: FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL,
+} as const;
 
 /**
  * FHIR issue severities the deprecated {@link FhirIssue} carried.
@@ -258,7 +283,7 @@ export interface FhirPosition {
  */
 export interface FhirParseWarning {
   /** The stable code of what was tolerated. The set is open: keep a default branch. */
-  readonly code: IssueCode;
+  readonly code: FhirWarningCode;
   /** The code's fixed description. It never holds a value from the document. */
   readonly message: string;
   /** Where in the document the warning points. */
@@ -269,23 +294,27 @@ export interface FhirParseWarning {
  * The fixed message of each warning code. A message comes from its code alone, so nothing a
  * document carries can reach it.
  */
-const WARNING_MESSAGES: Readonly<Record<IssueCode, string>> = {
-  DECIMAL_PRECISION_AT_RISK:
+// Stryker disable next-line ObjectLiteral: a module-level table, built once per process on first use, which the mutation runner does not repeat per mutant; test/parse-warnings.test.ts reads it
+const WARNING_MESSAGES = (): Readonly<Record<FhirWarningCode, string>> => ({
+  FHIR_DECIMAL_PRECISION_AT_RISK:
     "A number here would lose precision as a JavaScript number; it was kept exactly as written.",
-  UNKNOWN_PROPERTY:
+  FHIR_UNKNOWN_PROPERTY:
     "Content the reader did not expect at this position was kept as written and not modeled as FHIR.",
-  UNEXPECTED_XML_CONTENT:
+  FHIR_UNEXPECTED_XML_CONTENT:
     "XML content here is outside the vocabulary the reader expected, or is character data it did not keep.",
-  DUPLICATE_PROPERTY:
+  FHIR_DUPLICATE_PROPERTY:
     "A property name appears more than once on one object; the first value is read as the element's.",
-  NESTED_ARRAY:
+  FHIR_NESTED_ARRAY:
     "An array appears inside an array; its content was kept as text and is not readable as FHIR.",
-  MISPLACED_PRIMITIVE_EXTENSION:
+  FHIR_MISPLACED_PRIMITIVE_EXTENSION:
     "A primitive-extension sibling appears beside an element that is not a primitive; its content was not read.",
-  MIXED_XML_SPELLING:
+  FHIR_MIXED_XML_SPELLING:
     "The occurrences of this element did not all arrive under one expanded XML name.",
-  UNDEFINED_JSON_NULL: "A JSON null appears where FHIR JSON does not define one.",
-};
+  FHIR_UNDEFINED_JSON_NULL: "A JSON null appears where FHIR JSON does not define one.",
+});
+
+/** The message table, made on first use and kept. */
+let warningMessages: Readonly<Record<FhirWarningCode, string>> | undefined;
 
 /**
  * The frozen warning for one issue the reader recorded.
@@ -295,7 +324,7 @@ const WARNING_MESSAGES: Readonly<Record<IssueCode, string>> = {
 function toWarning(issue: FhirIssue): FhirParseWarning {
   return Object.freeze({
     code: issue.code,
-    message: WARNING_MESSAGES[issue.code],
+    message: (warningMessages ??= WARNING_MESSAGES())[issue.code],
     position: Object.freeze({ expression: issue.expression }),
   });
 }
@@ -330,13 +359,13 @@ export function toWarnings(issues: readonly FhirIssue[]): readonly FhirParseWarn
  *   severity. The `issues` this type describes are removed in the next minor release.
  */
 export interface FhirIssue {
-  readonly code: IssueCode;
+  readonly code: FhirWarningCode;
   readonly severity: IssueSeverity;
   readonly expression: string;
 }
 
 /**
- * Build a {@link ISSUE_CODES.DECIMAL_PRECISION_AT_RISK} issue at `expression`.
+ * Build a {@link FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK} issue at `expression`.
  *
  * @example
  * ```ts
@@ -347,11 +376,15 @@ export interface FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function decimalPrecisionAtRisk(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.DECIMAL_PRECISION_AT_RISK, severity: "information", expression };
+  return {
+    code: FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
+    severity: "information",
+    expression,
+  };
 }
 
 /**
- * Build a {@link ISSUE_CODES.UNKNOWN_PROPERTY} issue at `expression`.
+ * Build a {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} issue at `expression`.
  *
  * @example
  * ```ts
@@ -362,11 +395,11 @@ export function decimalPrecisionAtRisk(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function unknownProperty(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.UNKNOWN_PROPERTY, severity: "warning", expression };
+  return { code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY, severity: "warning", expression };
 }
 
 /**
- * Build a {@link ISSUE_CODES.UNEXPECTED_XML_CONTENT} issue at `expression` (XML reader only).
+ * Build a {@link FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT} issue at `expression` (XML reader only).
  *
  * @example
  * ```ts
@@ -377,11 +410,11 @@ export function unknownProperty(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function unexpectedXmlContent(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.UNEXPECTED_XML_CONTENT, severity: "warning", expression };
+  return { code: FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT, severity: "warning", expression };
 }
 
 /**
- * Build a {@link ISSUE_CODES.DUPLICATE_PROPERTY} issue at `expression`.
+ * Build a {@link FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY} issue at `expression`.
  *
  * The location names the element, not the individual member: FHIRPath addresses elements, and a
  * repeated JSON name is not addressable, so both the surviving and the shadowed member report here.
@@ -395,11 +428,11 @@ export function unexpectedXmlContent(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function duplicateProperty(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.DUPLICATE_PROPERTY, severity: "warning", expression };
+  return { code: FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY, severity: "warning", expression };
 }
 
 /**
- * Build a {@link ISSUE_CODES.NESTED_ARRAY} issue at `expression`.
+ * Build a {@link FHIR_WARNING_CODES.FHIR_NESTED_ARRAY} issue at `expression`.
  *
  * The location is the position the inner array occupied, so it indexes into the outer array
  * (`Patient.name[0]`, `Patient.name[0].given[1]`), which is as close as FHIRPath can get to a shape
@@ -414,11 +447,11 @@ export function duplicateProperty(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function nestedArray(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.NESTED_ARRAY, severity: "warning", expression };
+  return { code: FHIR_WARNING_CODES.FHIR_NESTED_ARRAY, severity: "warning", expression };
 }
 
 /**
- * Build a {@link ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION} issue at `expression`.
+ * Build a {@link FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION} issue at `expression`.
  *
  * The location is the element the `_`-sibling was written beside (`Patient.name`), because the
  * `_`-prefixed member itself is not addressable in FHIRPath.
@@ -432,11 +465,15 @@ export function nestedArray(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function misplacedPrimitiveExtension(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION, severity: "warning", expression };
+  return {
+    code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+    severity: "warning",
+    expression,
+  };
 }
 
 /**
- * Build a {@link ISSUE_CODES.MIXED_XML_SPELLING} issue at `expression` (XML reader only).
+ * Build a {@link FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING} issue at `expression` (XML reader only).
  *
  * The location names the element whose occurrences did not all arrive under one expanded name,
  * raised once for that element rather than once per occurrence.
@@ -450,11 +487,11 @@ export function misplacedPrimitiveExtension(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function mixedXmlSpelling(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.MIXED_XML_SPELLING, severity: "warning", expression };
+  return { code: FHIR_WARNING_CODES.FHIR_MIXED_XML_SPELLING, severity: "warning", expression };
 }
 
 /**
- * Build a {@link ISSUE_CODES.UNDEFINED_JSON_NULL} issue at `expression`.
+ * Build a {@link FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL} issue at `expression`.
  *
  * The location is the primitive slot the `null` occupied, so it indexes into a repeating element
  * (`Patient.name[0].given[1]`) where the `null` sat in an array, and names the element itself
@@ -469,40 +506,75 @@ export function mixedXmlSpelling(expression: string): FhirIssue {
  * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function undefinedJsonNull(expression: string): FhirIssue {
-  return { code: ISSUE_CODES.UNDEFINED_JSON_NULL, severity: "warning", expression };
+  return { code: FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL, severity: "warning", expression };
 }
 
 /**
- * Stable string codes for the reader's unrecoverable fatals. Everything less severe is a recoverable
- * {@link FhirIssue}.
+ * Stable string codes for the unrecoverable fatals of both readers, one registry for the JSON and
+ * the XML read. Everything less severe is a recoverable {@link FhirParseWarning}.
+ * `FHIR_MAX_DEPTH_EXCEEDED` is the one code both readers throw.
  */
-export const FATAL_CODES = {
+export const FHIR_FATAL_CODES = {
   /** The input is not well-formed JSON. */
-  MALFORMED_JSON: "MALFORMED_JSON",
+  FHIR_MALFORMED_JSON: "FHIR_MALFORMED_JSON",
   /**
    * A primitive value array and its `_`-sibling array have different lengths, so the null-padded
    * index alignment is broken and the reader cannot know which value each extension belongs to
    * (cf. HAPI #5738). Fails closed, see the module doc.
    */
-  PRIMITIVE_EXTENSION_MISALIGNED: "PRIMITIVE_EXTENSION_MISALIGNED",
+  FHIR_PRIMITIVE_EXTENSION_MISALIGNED: "FHIR_PRIMITIVE_EXTENSION_MISALIGNED",
   /**
    * JSON nested deeper than the reader's fixed bound. Well-formed but pathological input (a tower of
    * `[[[[…]]]]` / `{"a":{"a":…}}`) is refused as a **DoS guard**, turning what would otherwise be a
    * V8 stack overflow (`RangeError`, environment-dependent, untyped) into a typed, value-free fatal
-   * carrying an `offset`. Mirrors the XML reader's `MAX_DEPTH_EXCEEDED` (fuzzing: deep
+   * carrying an `offset`. Mirrors the XML reader's `FHIR_MAX_DEPTH_EXCEEDED` (fuzzing: deep
    * nesting must never crash/hang/OOM, always a typed error or a bounded rejection).
    */
-  MAX_DEPTH_EXCEEDED: "MAX_DEPTH_EXCEEDED",
+  FHIR_MAX_DEPTH_EXCEEDED: "FHIR_MAX_DEPTH_EXCEEDED",
   /**
    * The options handed to `parseResource` or `parseResourceXml` cannot be used: a limit that is not
    * a whole number of at least 1, or one above the reader's default, since a limit only tightens.
    * Thrown before any input is read.
    */
-  INVALID_OPTIONS: "INVALID_OPTIONS",
+  FHIR_INVALID_OPTIONS: "FHIR_INVALID_OPTIONS",
+  /** The input is not well-formed XML (bad tag, mismatched close, unterminated string, …). */
+  FHIR_MALFORMED_XML: "FHIR_MALFORMED_XML",
+  /**
+   * A `<!DOCTYPE …>` declaration was present. Refused unconditionally: a DTD is where entities are
+   * declared, so refusing it closes the XXE **and** billion-laughs vectors at once (module doc).
+   */
+  FHIR_DTD_FORBIDDEN: "FHIR_DTD_FORBIDDEN",
+  /**
+   * An entity reference other than the five predefined (`&amp; &lt; &gt; &quot; &apos;`) or a
+   * numeric character reference. Undefined by construction (DTDs are refused), so it is refused
+   * rather than resolved, never expanded, never fetched, never dropped.
+   */
+  FHIR_UNDEFINED_ENTITY: "FHIR_UNDEFINED_ENTITY",
 } as const;
 
-/** Discriminant union of every {@link FATAL_CODES} value. */
-export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
+/** Discriminant union of every {@link FHIR_FATAL_CODES} value. */
+export type FhirFatalCode = (typeof FHIR_FATAL_CODES)[keyof typeof FHIR_FATAL_CODES];
+
+/**
+ * The fatal code union under its old name.
+ *
+ * @deprecated Use {@link FhirFatalCode}. Removed in the next minor release.
+ */
+export type FatalCode = FhirFatalCode;
+
+/**
+ * The JSON reader's fatal codes under their old, unprefixed keys.
+ *
+ * @deprecated Use {@link FHIR_FATAL_CODES}. Each old key maps to the new, prefixed code, so a comparison
+ *   written against this object still matches, and a comparison against a bare old string does
+ *   not. Removed in the next minor release.
+ */
+export const FATAL_CODES = {
+  MALFORMED_JSON: FHIR_FATAL_CODES.FHIR_MALFORMED_JSON,
+  PRIMITIVE_EXTENSION_MISALIGNED: FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED,
+  MAX_DEPTH_EXCEEDED: FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED,
+  INVALID_OPTIONS: FHIR_FATAL_CODES.FHIR_INVALID_OPTIONS,
+} as const;
 
 /**
  * Thrown by the JSON reader on an unrecoverable structural failure. Carries the coded reason, a
@@ -511,11 +583,11 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  *
  * @example
  * ```ts
- * import { parseResource, FhirCodecError, FATAL_CODES } from "@cosyte/fhir";
+ * import { parseResource, FhirCodecError, FHIR_FATAL_CODES } from "@cosyte/fhir";
  * try {
  *   parseResource(feed);
  * } catch (err) {
- *   if (err instanceof FhirCodecError && err.code === FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED) {
+ *   if (err instanceof FhirCodecError && err.code === FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED) {
  *     // the `_`-sibling alignment was broken at err.expression
  *   }
  * }
@@ -523,10 +595,10 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  */
 export class FhirCodecError extends Error {
   /**
-   * The reason: a {@link FATAL_CODES} value, or, in strict mode, the {@link ISSUE_CODES} value of
+   * The reason: a {@link FHIR_FATAL_CODES} value, or, in strict mode, the {@link FHIR_WARNING_CODES} value of
    * the first warning the read reported.
    */
-  public readonly code: FatalCode | IssueCode;
+  public readonly code: FhirFatalCode | FhirWarningCode;
   /** FHIRPath location of the failure, when it has one (misalignment). */
   public readonly expression: string | undefined;
   /**
@@ -543,7 +615,7 @@ export class FhirCodecError extends Error {
    * @internal
    */
   public constructor(
-    code: FatalCode | IssueCode,
+    code: FhirFatalCode | FhirWarningCode,
     message: string,
     location: { expression?: string; offset?: number } = {},
   ) {

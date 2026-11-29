@@ -5,19 +5,19 @@
  * harm a patient when read wrong. It produces value-free {@link ValidationIssue}s for three things:
  *
  * 1. **UCUM shape.** A `Quantity` that declares the UCUM `system` but whose `code` is absent or
- *    malformed cannot be trusted for machine use → `UCUM_UNIT_UNRECOGNIZED` (`warning`). The value is
+ *    malformed cannot be trusted for machine use → `FHIR_UCUM_UNIT_UNRECOGNIZED` (`warning`). The value is
  *    preserved verbatim and **never converted**, the library bundles no UCUM content, so it asserts
  *    presence + shape, never membership. A quantity that declares no UCUM system is legal FHIR and is
  *    not flagged (no false error).
  * 2. **Vital-signs required units.** For an Observation (or component) that *is* a table-keyed vital
  *    sign, the FHIR vital-signs profile requires a specific UCUM `code`. A wrong code, or a non-UCUM
- *    `system`, is `VITAL_SIGN_UNIT_NONCONFORMANT` (`error`), compared on the UCUM **`code`**
+ *    `system`, is `FHIR_VITAL_SIGN_UNIT_NONCONFORMANT` (`error`), compared on the UCUM **`code`**
  *    (case- and bracket-sensitive), never the `unit` string. A vital sign whose value is present but
- *    is **not** a Quantity is `VALUE_TYPE_UNEXPECTED` (`warning`).
+ *    is **not** a Quantity is `FHIR_VALUE_TYPE_UNEXPECTED` (`warning`).
  * 3. **Dose units.** `MedicationRequest`/`MedicationStatement` dose quantities are UCUM-shape-checked
  *    the same way (a wrong dose unit is a prescribing hazard).
  * 4. **The `value[x]` ENCODING, not its value.** A choice variant wrapped in a JSON array is
- *    `ARRAY_WRAPPED_CHOICE` (`error`). The three checks above read the value and cannot see this:
+ *    `FHIR_ARRAY_WRAPPED_CHOICE` (`error`). The three checks above read the value and cannot see this:
  *    a wrapper reads identically to an element the sender left out, so a 5 mg dose inside one is
  *    indistinguishable from no dose at all. Scoped to `Observation.value[x]` and
  *    `Observation.component.value[x]`, `0..1` in R4, so it needs no per-resource cardinality table
@@ -63,7 +63,7 @@ import { ISSUE_SEVERITIES, validationIssue, type ValidationIssue } from "./issue
  *     '"code":{"coding":[{"system":"http://loinc.org","code":"8480-6"}]},' +
  *     '"valueQuantity":{"value":120,"system":"http://unitsofmeasure.org","code":"mmHg"}}',
  * );
- * collectQuantityIssues(resource, "Observation"); // → one VITAL_SIGN_UNIT_NONCONFORMANT ("mmHg" ≠ "mm[Hg]")
+ * collectQuantityIssues(resource, "Observation"); // → one FHIR_VITAL_SIGN_UNIT_NONCONFORMANT ("mmHg" ≠ "mm[Hg]")
  * ```
  */
 export function collectQuantityIssues(resource: FhirComplex, rt: string): ValidationIssue[] {
@@ -89,7 +89,7 @@ export function collectQuantityIssues(resource: FhirComplex, rt: string): Valida
   // walks to every Observation resource root the model holds, a `contained` or `Bundle.entry` one
   // included, because a dose laundered at depth is laundered all the same.
   for (const location of arrayWrappedValueChoices(resource, rootPath(rt))) {
-    issues.push(validationIssue("ARRAY_WRAPPED_CHOICE", ISSUE_SEVERITIES.ERROR, location));
+    issues.push(validationIssue("FHIR_ARRAY_WRAPPED_CHOICE", ISSUE_SEVERITIES.ERROR, location));
   }
 
   return issues;
@@ -156,7 +156,7 @@ function checkValueChoice(
 
   if (value.type !== "Quantity") {
     // A vital sign whose value is present but not a Quantity, surface, do not read as a number.
-    issues.push(validationIssue("VALUE_TYPE_UNEXPECTED", ISSUE_SEVERITIES.WARNING, valuePath));
+    issues.push(validationIssue("FHIR_VALUE_TYPE_UNEXPECTED", ISSUE_SEVERITIES.WARNING, valuePath));
     return;
   }
 
@@ -168,7 +168,7 @@ function checkValueChoice(
     required.includes(q.code);
   if (!conformant) {
     issues.push(
-      validationIssue("VITAL_SIGN_UNIT_NONCONFORMANT", ISSUE_SEVERITIES.ERROR, valuePath),
+      validationIssue("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT", ISSUE_SEVERITIES.ERROR, valuePath),
     );
   }
 }
@@ -193,7 +193,7 @@ function checkUcumShape(
   if (quantity === undefined || quantity.system !== UCUM_SYSTEM) return;
   if (quantity.code === undefined || validateUcumShape(quantity.code) === "invalid") {
     issues.push(
-      validationIssue("UCUM_UNIT_UNRECOGNIZED", ISSUE_SEVERITIES.WARNING, `${valuePath}.code`),
+      validationIssue("FHIR_UCUM_UNIT_UNRECOGNIZED", ISSUE_SEVERITIES.WARNING, `${valuePath}.code`),
     );
   }
 }

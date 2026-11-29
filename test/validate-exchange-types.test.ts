@@ -11,7 +11,7 @@
  * `entered-in-error` is reported as a retraction.
  *
  * WHY A TABLE IS GRADED BOTH WAYS. The registry treats a registered type as FULLY DESCRIBED: any
- * property a table does not name draws `UNKNOWN_ELEMENT`, and any element it does not carry is never
+ * property a table does not name draws `FHIR_UNKNOWN_ELEMENT`, and any element it does not carry is never
  * cardinality-checked. So a table missing one row R4 defines manufactures an error on a conformant
  * document, and a table that invents an optional where R4 says mandatory turns an invalid document
  * valid.
@@ -428,7 +428,7 @@ describe("a conformant minimal document of an exchange type", () => {
         expect(
           check(json).issues.map((issue) => issue.code),
           json,
-        ).not.toContain("RESOURCE_NOT_MODELED");
+        ).not.toContain("FHIR_RESOURCE_NOT_MODELED");
       }
     });
   }
@@ -436,11 +436,11 @@ describe("a conformant minimal document of an exchange type", () => {
 
 describe("element findings on an exchange type, with no schema supplied", () => {
   for (const row of TYPE_CASES) {
-    it(`${row.type}: a property R4 does not define is UNKNOWN_ELEMENT, warning then error`, () => {
+    it(`${row.type}: a property R4 does not define is FHIR_UNKNOWN_ELEMENT, warning then error`, () => {
       const json = document(row.type, `${row.required},"wibble":1`);
-      expect(at(check(json), `${row.type}.wibble`)).toEqual(["UNKNOWN_ELEMENT/warning"]);
+      expect(at(check(json), `${row.type}.wibble`)).toEqual(["FHIR_UNKNOWN_ELEMENT/warning"]);
       const strict = check(json, { mode: "strict" });
-      expect(at(strict, `${row.type}.wibble`)).toEqual(["UNKNOWN_ELEMENT/error"]);
+      expect(at(strict, `${row.type}.wibble`)).toEqual(["FHIR_UNKNOWN_ELEMENT/error"]);
       expect(strict.valid).toBe(false);
     });
 
@@ -458,7 +458,7 @@ describe("element findings on an exchange type, with no schema supplied", () => 
           );
           const codes = check(json, { mode: "strict" }).issues.map((issue) => issue.code);
           expect(codes, `${row.type}.${property} was reported unknown`).not.toContain(
-            "UNKNOWN_ELEMENT",
+            "FHIR_UNKNOWN_ELEMENT",
           );
           swept += 1;
         }
@@ -466,16 +466,16 @@ describe("element findings on an exchange type, with no schema supplied", () => 
       expect(swept, `${row.type}: the sweep reached too few elements`).toBeGreaterThan(15);
     });
 
-    it(`${row.type}: an omitted mandatory element is CARDINALITY_MIN`, () => {
+    it(`${row.type}: an omitted mandatory element is FHIR_CARDINALITY_MIN`, () => {
       const [properties, location] = row.missingMandatory;
       const result = check(document(row.type, properties));
-      expect(at(result, location), row.type).toEqual(["CARDINALITY_MIN/error"]);
+      expect(at(result, location), row.type).toEqual(["FHIR_CARDINALITY_MIN/error"]);
       expect(result.valid).toBe(false);
     });
 
     it(`${row.type}: a bare resourceType reports exactly the mandatory set`, () => {
       const reported = check(document(row.type, '"id":"synthetic-1"'))
-        .issues.filter((issue) => issue.code === "CARDINALITY_MIN")
+        .issues.filter((issue) => issue.code === "FHIR_CARDINALITY_MIN")
         .map((issue) => issue.expression)
         .sort();
       const expected = directElements(row.type)
@@ -485,12 +485,12 @@ describe("element findings on an exchange type, with no schema supplied", () => 
       expect(reported, row.type).toEqual(expected);
     });
 
-    it(`${row.type}: a repeated singleton is CARDINALITY_MAX, a repeating element is not`, () => {
+    it(`${row.type}: a repeated singleton is FHIR_CARDINALITY_MAX, a repeating element is not`, () => {
       const [name, value] = row.singleton;
       const twice = check(
         document(row.type, `${row.required},${JSON.stringify(name)}:[${value},${value}]`),
       );
-      expect(at(twice, `${row.type}.${name}`), row.type).toContain("CARDINALITY_MAX/error");
+      expect(at(twice, `${row.type}.${name}`), row.type).toContain("FHIR_CARDINALITY_MAX/error");
       const [listName, listValue] = row.repeating;
       const list = check(
         document(
@@ -498,38 +498,38 @@ describe("element findings on an exchange type, with no schema supplied", () => 
           `${row.required},${JSON.stringify(listName)}:[${listValue},${listValue}]`,
         ),
       );
-      expect(list.issues.map((issue) => issue.code)).not.toContain("CARDINALITY_MAX");
+      expect(list.issues.map((issue) => issue.code)).not.toContain("FHIR_CARDINALITY_MAX");
     });
 
-    it(`${row.type}: a bare primitive where a complex datatype belongs is TYPE_MISMATCH`, () => {
+    it(`${row.type}: a bare primitive where a complex datatype belongs is FHIR_TYPE_MISMATCH`, () => {
       const json = document(
         row.type,
         `${row.required},${JSON.stringify(row.complexElement)}:"synthetic"`,
       );
       expect(at(check(json), `${row.type}.${row.complexElement}`), row.type).toContain(
-        "TYPE_MISMATCH/error",
+        "FHIR_TYPE_MISMATCH/error",
       );
     });
 
     const [property, value] = row.badCode;
-    it(`${row.type}.${property}: an out-of-set code is CODE_INVALID, every listed code is not`, () => {
+    it(`${row.type}.${property}: an out-of-set code is FHIR_CODE_INVALID, every listed code is not`, () => {
       const location = `${row.type}.${property}`;
       const result = check(document(row.type, withProperty(row, property, value)));
-      expect(at(result, location), row.type).toEqual(["CODE_INVALID/error"]);
+      expect(at(result, location), row.type).toEqual(["FHIR_CODE_INVALID/error"]);
       expect(result.valid).toBe(false);
       for (const element of Object.keys(ownElements(row.type))) {
         const codes = ownElements(row.type)[element]?.binding?.codes ?? [];
         for (const code of codes) {
           const json = document(row.type, withProperty(row, element, JSON.stringify(code)));
           expect(at(check(json), `${row.type}.${element}`), `${element} ${code}`).not.toContain(
-            "CODE_INVALID/error",
+            "FHIR_CODE_INVALID/error",
           );
         }
       }
     });
   }
 
-  it("Procedure: two variants of performed[x] are CHOICE_AMBIGUOUS once, at the [x] path", () => {
+  it("Procedure: two variants of performed[x] are FHIR_CHOICE_AMBIGUOUS once, at the [x] path", () => {
     const result = check(
       document(
         "Procedure",
@@ -538,7 +538,7 @@ describe("element findings on an exchange type, with no schema supplied", () => 
     );
     expect(
       result.issues
-        .filter((issue) => issue.code === "CHOICE_AMBIGUOUS")
+        .filter((issue) => issue.code === "FHIR_CHOICE_AMBIGUOUS")
         .map((issue) => issue.expression),
     ).toEqual(["Procedure.performed[x]"]);
     expect(result.valid).toBe(false);
@@ -551,7 +551,7 @@ describe("element findings on an exchange type, with no schema supplied", () => 
       const supplied = check(json, { mode: "strict", schemas });
       expect(supplied.issues, type).toEqual([]);
       const builtIn = check(json, { mode: "strict" });
-      expect(at(builtIn, `${type}.onlyThis`), type).toEqual(["UNKNOWN_ELEMENT/error"]);
+      expect(at(builtIn, `${type}.onlyThis`), type).toEqual(["FHIR_UNKNOWN_ELEMENT/error"]);
     }
   });
 });
@@ -564,7 +564,7 @@ describe("the R4 base constraints run on the exchange types with no profile supp
       const result = check(document(row.type, `${row.required},"meta":{}`));
       expect(
         result.issues
-          .filter((issue) => issue.code === "INVARIANT_VIOLATED")
+          .filter((issue) => issue.code === "FHIR_INVARIANT_VIOLATED")
           .map((issue) => `${issue.expression} ${issue.constraint ?? ""}`),
       ).toEqual([`${row.type}.meta ele-1`]);
       expect(result.valid).toBe(false);
@@ -574,7 +574,7 @@ describe("the R4 base constraints run on the exchange types with no profile supp
       const result = check(
         document(row.type, `${row.required},"extension":[{"url":"http://example.org/synthetic"}]`),
       );
-      expect(at(result, `${row.type}.extension[0]`)).toContain("INVARIANT_VIOLATED/error");
+      expect(at(result, `${row.type}.extension[0]`)).toContain("FHIR_INVARIANT_VIOLATED/error");
       expect(
         result.issues.find((issue) => issue.expression === `${row.type}.extension[0]`)?.constraint,
       ).toBe("ext-1");
@@ -587,9 +587,9 @@ describe("the R4 base constraints run on the exchange types with no profile supp
       const keys = result.issues
         .filter((issue) => issue.expression === row.type)
         .map((issue) => `${issue.code}/${issue.constraint ?? ""}`);
-      expect(keys).toContain("INVARIANT_VIOLATED/dom-2");
+      expect(keys).toContain("FHIR_INVARIANT_VIOLATED/dom-2");
       // dom-3 needs reference resolution the subset does not have: unchecked, never assumed held.
-      expect(keys).toContain("INVARIANT_UNCHECKED/dom-3");
+      expect(keys).toContain("FHIR_INVARIANT_UNCHECKED/dom-3");
     });
   }
 });
@@ -600,11 +600,11 @@ describe("a status of entered-in-error on an exchange type is a retraction", () 
   for (const row of TYPE_CASES) {
     const retracted = document(row.type, withProperty(row, "status", '"entered-in-error"'));
 
-    it(`${row.type}: the validator reports RETRACTED_RESOURCE at status and stays valid`, () => {
+    it(`${row.type}: the validator reports FHIR_RETRACTED_RESOURCE at status and stays valid`, () => {
       const result = check(retracted);
       expect(
         result.issues.map((issue) => `${issue.code}/${issue.severity} ${issue.expression}`),
-      ).toEqual([`RETRACTED_RESOURCE/information ${row.type}.status`]);
+      ).toEqual([`FHIR_RETRACTED_RESOURCE/information ${row.type}.status`]);
       expect(result.valid).toBe(true);
     });
 

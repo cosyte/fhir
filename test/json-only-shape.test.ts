@@ -6,12 +6,12 @@ import { describe, expect, it } from "vitest";
 import {
   complex,
   FhirSerializeError,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   parseResource,
   parseResourceXml,
   primitive,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   validateResource,
@@ -38,7 +38,7 @@ import { SOURCE_IS_INSTRUMENTED } from "./_runtime.js";
  * that closes any of this: the empty issue list is. Three of the four rows now re-read
  * `valid: false`, each for a reason of its own and NONE of them the marked shape: the two
  * `Observation` rows draw the mandatory `Observation.code` a two-property document never carried,
- * and the `Patient` row draws a `TYPE_MISMATCH` over an emptied `<name/>`. Each row says which.
+ * and the `Patient` row draws a `FHIR_TYPE_MISMATCH` over an emptied `<name/>`. Each row says which.
  *
  * Both halves are asserted in every case here, because neither closes it alone: the refusal, **and**
  * the document base used to emit re-read to show what the refusal is instead of. The bytes base
@@ -90,7 +90,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     {
       what: "a `null` in a primitive's value channel that padded nothing",
       json: '{"resourceType":"Observation","status":"final","valueQuantity":{"value":null,"unit":"mg"}}',
-      code: ISSUE_CODES.UNDEFINED_JSON_NULL,
+      code: FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL,
       at: "Observation.valueQuantity.value",
       base: '<Observation xmlns="http://hl7.org/fhir"><status value="final"/><valueQuantity><value/><unit value="mg"/></valueQuantity></Observation>',
       // The magnitude is gone and the unit survives: a quantity that reads as a bare unit rather
@@ -103,7 +103,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     {
       what: "a scalar in a primitive's `_`-sibling",
       json: '{"resourceType":"Observation","status":"final","_status":"x"}',
-      code: ISSUE_CODES.UNKNOWN_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
       at: "Observation.status",
       base: '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>',
       reReadJson: '{"resourceType":"Observation","status":"final"}',
@@ -113,7 +113,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     {
       what: "a scalar where FHIR JSON has an object",
       json: '{"resourceType":"AllergyIntolerance","clinicalStatus":{"coding":[{"code":"active"},"junk"]}}',
-      code: ISSUE_CODES.UNKNOWN_PROPERTY,
+      code: FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
       at: "AllergyIntolerance.clinicalStatus.coding[1]",
       base: '<AllergyIntolerance xmlns="http://hl7.org/fhir"><clinicalStatus><coding><code value="active"/></coding><coding/></clinicalStatus></AllergyIntolerance>',
       reReadJson:
@@ -127,13 +127,13 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     {
       what: "an array inside an array",
       json: '{"resourceType":"Patient","name":[[{"family":"Roe"}]]}',
-      code: ISSUE_CODES.NESTED_ARRAY,
+      code: FHIR_WARNING_CODES.FHIR_NESTED_ARRAY,
       at: "Patient.name[0]",
       base: '<Patient xmlns="http://hl7.org/fhir"><name/></Patient>',
       reReadJson: '{"resourceType":"Patient"}',
       // Not because it is empty and not because it repeats: `<coding/>` in the row above is both
       // and re-reads `valid: true`. `<name/>` re-reads as a value-absent primitive where the schema
-      // types a complex datatype, so the validator draws TYPE_MISMATCH. `issues` is still empty and
+      // types a complex datatype, so the validator draws FHIR_TYPE_MISMATCH. `issues` is still empty and
       // `safeToSummarize` still flips, so the finding is still gone either way.
       reReadValid: false,
     },
@@ -144,7 +144,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     expect(codes).toContain(code);
     expect(refused).toBeInstanceOf(FhirSerializeError);
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: [at],
     });
   });
@@ -181,7 +181,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       '{"resourceType":"Observation","status":"final","performer":[{"reference":"Practitioner/1"},"Practitioner\\/2"]}';
     const { resource, refused } = fromJson(input);
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Observation.performer[1]"],
     });
     const out = serializeResource(resource);
@@ -190,7 +190,9 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       '{"resourceType":"Observation","status":"final","performer":[{"reference":"Practitioner/1"},"Practitioner/2"]}',
     );
     // Value-exact is the half that matters: the finding comes back and the string denotes the same.
-    expect(parseResource(out).warnings.map((i) => i.code)).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
+    expect(parseResource(out).warnings.map((i) => i.code)).toEqual([
+      FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY,
+    ]);
   });
 
   it("says only what the refusal does not reach, never that the JSON writer keeps the shape", () => {
@@ -205,7 +207,9 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     // The route it must not promise against, asserted rather than described: that writer refuses
     // the repeated name outright now, where it used to emit the surviving member alone.
     expect(() => serializeResource(resource)).toThrow(
-      expect.objectContaining({ code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY }),
+      expect.objectContaining({
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
+      }),
     );
   });
 
@@ -223,7 +227,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"_value":"junk","unit":"mg"}}]}]}',
     );
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["MedicationRequest.dosageInstruction[0].doseAndRate[0].doseQuantity.value"],
     });
   });
@@ -235,7 +239,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       '{"resourceType":"Patient","name":[{"family":"Roe"}],"name":[[{"family":"Roe"}]]}',
     );
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Patient.name[0]"],
     });
   });
@@ -248,7 +252,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       '{"resourceType":"Patient","text":{"status":"generated","div":"<div xmlns=\\"http://www.w3.org/1999/xhtml\\">ok</div>","_div":null}}',
     );
     expect(refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Patient.text.div"],
     });
   });
@@ -354,7 +358,7 @@ describe("nothing that works is withdrawn, asserted in both polarities", () => {
         unreadable.push(name);
         continue;
       }
-      (refusal(resource)?.code === SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE
+      (refusal(resource)?.code === FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE
         ? refused
         : emitted
       ).push(name);
@@ -392,7 +396,7 @@ describe("every disjunct of the predicate is pinned on its own", () => {
       { name: "issued", value: node },
     ]);
     expect(refusal(resource)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Observation.issued"],
     });
   });
@@ -407,7 +411,7 @@ describe("every disjunct of the predicate is pinned on its own", () => {
       { name: "subject", value: node },
     ]);
     expect(refusal(resource)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       locations: ["Observation.subject"],
     });
   });
@@ -429,7 +433,7 @@ describe("no case moves onto the new code", () => {
       '{"resourceType":"Observation","zz value=\\"1\\"/><status":1,"issued":null}',
     );
     expect(refusal(resource)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
     });
   });
 
@@ -438,7 +442,7 @@ describe("no case moves onto the new code", () => {
       '{"resourceType":"Patient","text":{"div":"<div/><code/>"},"issued":null}',
     );
     expect(refusal(resource)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP,
     });
   });
 
@@ -447,7 +451,7 @@ describe("no case moves onto the new code", () => {
       '<Observation xmlns="http://hl7.org/fhir"><status>entered-in-error</status></Observation>',
     );
     expect(refusal(resource)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
     });
   });
 
@@ -462,7 +466,7 @@ describe("no case moves onto the new code", () => {
       { name: "issued", value: { ...primitive(undefined), undefinedNull: true } },
     ]);
     expect(refusal(resource)).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
     });
   });
 });
@@ -470,13 +474,15 @@ describe("no case moves onto the new code", () => {
 describe("what is deliberately NOT closed here, pinned so it cannot be read as covered", () => {
   it("an array-wrapped `0..1` element is CLOSED, on a different code and a different mechanism", () => {
     // Was a declared gap here: no node is marked, so nothing this suite's refusal walks reaches it.
-    // It was closed on its own code (`UNSERIALIZABLE_ARRAY_WRAPPER`), from the safety layer's
+    // It was closed on its own code (`FHIR_UNSERIALIZABLE_ARRAY_WRAPPER`), from the safety layer's
     // cardinality window rather than from a marker, and raised AFTER this one. Kept in this suite
     // because the two must not be confused: the boundary between the codes is what is asserted.
     const { resource, refused } = fromJson(
       '{"resourceType":"Observation","status":["entered-in-error"]}',
     );
-    expect(refused).toMatchObject({ code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER });
+    expect(refused).toMatchObject({
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
+    });
     expect(readSafety(resource).safeToSummarize).toBe(false);
 
     // …and a model carrying BOTH keeps the older code, which is what "raised last" means.
@@ -484,7 +490,7 @@ describe("what is deliberately NOT closed here, pinned so it cannot be read as c
       '{"resourceType":"Observation","status":["entered-in-error"],"name":[[{"family":"Roe"}]]}',
     );
     expect(both.refused).toMatchObject({
-      code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+      code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
     });
   });
 
@@ -495,7 +501,7 @@ describe("what is deliberately NOT closed here, pinned so it cannot be read as c
     const { resource, refused } = fromJson(
       '{"resourceType":"Observation","status":"final","status":"entered-in-error"}',
     );
-    expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY);
+    expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY);
     expect(() => serializeResource(resource)).toThrow(FhirSerializeError);
     expect(readSafety(resource).safeToSummarize).toBe(false);
   });
