@@ -12,19 +12,19 @@ import {
   ALLERGY_SUBSTANCE_VALUESET,
   BINDING_STRENGTHS,
   CODE_SYSTEM_VERSION_RECORD_CODES,
-  CODE_SYSTEM_VERSION_RECORD_SYSTEM,
-  CPT_SYSTEM,
-  CVX_SYSTEM,
-  ICD9CM_SYSTEM,
-  ICD10CM_SYSTEM,
+  CODE_SYSTEM_VERSION_RECORD_URI,
+  CPT_URI,
+  CVX_URI,
+  ICD9CM_URI,
+  ICD10CM_URI,
   KNOWN_SYSTEMS,
-  LOINC_SYSTEM,
+  LOINC_URI,
   MEDICATION_VALUESET,
-  NDC_SYSTEM,
-  RXNORM_SYSTEM,
-  SNOMED_SCT,
+  NDC_URI,
+  RXNORM_URI,
+  SNOMED_CT_URI,
   TERMINOLOGY_BINDINGS,
-  UCUM_SYSTEM,
+  UCUM_URI,
   type CodeValidationRequest,
   type CodeValidationResult,
   type FhirComplex,
@@ -42,15 +42,15 @@ import {
 describe("known-systems registry (identities only, verified URIs)", () => {
   it("recognizes every verified system URI", () => {
     for (const uri of [
-      LOINC_SYSTEM,
-      SNOMED_SCT,
-      RXNORM_SYSTEM,
-      ICD10CM_SYSTEM,
-      ICD9CM_SYSTEM,
-      CPT_SYSTEM,
-      UCUM_SYSTEM,
-      NDC_SYSTEM,
-      CVX_SYSTEM,
+      LOINC_URI,
+      SNOMED_CT_URI,
+      RXNORM_URI,
+      ICD10CM_URI,
+      ICD9CM_URI,
+      CPT_URI,
+      UCUM_URI,
+      NDC_URI,
+      CVX_URI,
     ]) {
       expect(isKnownSystem(uri)).toBe(true);
       expect(KNOWN_SYSTEMS.has(uri)).toBe(true);
@@ -58,10 +58,10 @@ describe("known-systems registry (identities only, verified URIs)", () => {
   });
 
   it("pins the exact system URIs (a change is a public-contract change)", () => {
-    expect(RXNORM_SYSTEM).toBe("http://www.nlm.nih.gov/research/umls/rxnorm");
-    expect(ICD10CM_SYSTEM).toBe("http://hl7.org/fhir/sid/icd-10-cm");
-    expect(CVX_SYSTEM).toBe("http://hl7.org/fhir/sid/cvx");
-    expect(NDC_SYSTEM).toBe("http://hl7.org/fhir/sid/ndc");
+    expect(RXNORM_URI).toBe("http://www.nlm.nih.gov/research/umls/rxnorm");
+    expect(ICD10CM_URI).toBe("http://hl7.org/fhir/sid/icd-10-cm");
+    expect(CVX_URI).toBe("http://hl7.org/fhir/sid/cvx");
+    expect(NDC_URI).toBe("http://hl7.org/fhir/sid/ndc");
   });
 
   it("does NOT guess the unverified URIs (ICD-10-PCS, HCPCS)", () => {
@@ -82,7 +82,7 @@ describe("terminology bindings (identities + strength, extensible built-ins)", (
     expect(binding?.strength).toBe("extensible");
     expect(binding?.valueSet).toBe(ALLERGY_SUBSTANCE_VALUESET);
     // The multi-system requirement: RxNorm (drug) + SNOMED (food/env + negations).
-    expect(binding?.systems).toEqual([RXNORM_SYSTEM, SNOMED_SCT]);
+    expect(binding?.systems).toEqual([RXNORM_URI, SNOMED_CT_URI]);
   });
 
   it("binds both medication resource variants extensibly to the RxNorm value set", () => {
@@ -94,7 +94,7 @@ describe("terminology bindings (identities + strength, extensible built-ins)", (
       const binding = registry(path);
       expect(binding?.strength).toBe("extensible");
       expect(binding?.valueSet).toBe(MEDICATION_VALUESET);
-      expect(binding?.systems).toEqual([RXNORM_SYSTEM]);
+      expect(binding?.systems).toEqual([RXNORM_URI]);
     }
   });
 
@@ -109,7 +109,7 @@ describe("terminology bindings (identities + strength, extensible built-ins)", (
         path: "AllergyIntolerance.code",
         valueSet: "http://x/override",
         strength: "required",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ]);
     expect(registry("Observation.method")?.strength).toBe("example");
@@ -140,12 +140,12 @@ describe("terminology-service interface (pluggable, none bundled)", () => {
     expect(
       service.validateCode({
         valueSet: MEDICATION_VALUESET,
-        system: RXNORM_SYSTEM,
+        system: RXNORM_URI,
         code: "1049502",
       }),
     ).toEqual({ membership: "in" });
     expect(
-      service.validateCode({ valueSet: "http://other", system: RXNORM_SYSTEM, code: "x" }),
+      service.validateCode({ valueSet: "http://other", system: RXNORM_URI, code: "x" }),
     ).toEqual({ membership: "unknown" });
     // The request carries only identities, never a resource or a patient value.
     expect(Object.keys(seen[0] ?? {}).sort()).toEqual(["code", "system", "valueSet"]);
@@ -173,7 +173,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
   function rxNormRequest(codingExtras = ""): FhirComplex {
     const resource = parseResource(
       `{"resourceType":"MedicationRequest","medicationCodeableConcept":{"coding":[` +
-        `{"system":"${RXNORM_SYSTEM}","code":"${NOT_A_MEMBER}"${codingExtras}}]}}`,
+        `{"system":"${RXNORM_URI}","code":"${NOT_A_MEMBER}"${codingExtras}}]}}`,
     );
     return resource;
   }
@@ -268,7 +268,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
           details: {
             coding: [
               {
-                system: CODE_SYSTEM_VERSION_RECORD_SYSTEM,
+                system: CODE_SYSTEM_VERSION_RECORD_URI,
                 code: CODE_SYSTEM_VERSION_RECORD_CODES.DECLARED,
               },
             ],
@@ -304,7 +304,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
           details: {
             coding: [
               {
-                system: CODE_SYSTEM_VERSION_RECORD_SYSTEM,
+                system: CODE_SYSTEM_VERSION_RECORD_URI,
                 code: CODE_SYSTEM_VERSION_RECORD_CODES.UNDECLARED,
               },
             ],
@@ -390,7 +390,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
       return resource;
     };
     const cases = [
-      [ICD10CM_SYSTEM, "FHIR_CODE_SYSTEM_UNEXPECTED"],
+      [ICD10CM_URI, "FHIR_CODE_SYSTEM_UNEXPECTED"],
       ["http://example.org/local-codes", "FHIR_CODE_SYSTEM_UNKNOWN"],
     ] as const;
     for (const [system, code] of cases) {

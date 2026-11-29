@@ -1,12 +1,12 @@
 /**
- * The codes of the two profile errors, `InvalidProfileError` and `FhirProfileError`.
+ * The codes of the two profile errors, `FhirInvalidProfileError` and `FhirProfileError`.
  *
  * @packageDocumentation
  */
 
 /** Stable codes for the errors the profile layer throws. */
 export const FHIR_PROFILE_ERROR_CODES = {
-  /** `defineProfile` was handed a spec it cannot author a StructureDefinition from. */
+  /** `defineFhirProfile` was handed a spec it cannot author a StructureDefinition from. */
   FHIR_PROFILE_SPEC_INVALID: "FHIR_PROFILE_SPEC_INVALID",
   /** A snapshot was asked for over a `baseDefinition` the resolver cannot supply. */
   FHIR_PROFILE_BASE_UNRESOLVED: "FHIR_PROFILE_BASE_UNRESOLVED",

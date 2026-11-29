@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-/** Stable codes for {@link UnsupportedFhirPathError}. */
+/** Stable codes for {@link FhirPathError}. */
 export const FHIR_FHIRPATH_ERROR_CODES = {
   /**
    * The expression is outside what the bounded FHIRPath subset can lex, parse or evaluate. It is
@@ -31,16 +31,16 @@ export type FhirPathErrorCode =
  *
  * @example
  * ```ts
- * import { evaluateInvariant, UnsupportedFhirPathError } from "@cosyte/fhir";
+ * import { evaluateInvariant, FhirPathError } from "@cosyte/fhir";
  * try {
  *   // `descendants()` is outside the bounded subset:
- *   throw new UnsupportedFhirPathError("unsupported function descendants()");
+ *   throw new FhirPathError("unsupported function descendants()");
  * } catch (e) {
- *   if (e instanceof UnsupportedFhirPathError) console.error(e.message);
+ *   if (e instanceof FhirPathError) console.error(e.message);
  * }
  * ```
  */
-export class UnsupportedFhirPathError extends Error {
+export class FhirPathError extends Error {
   /** Always `FHIR_FHIRPATH_UNSUPPORTED`. */
   public readonly code: FhirPathErrorCode = FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED;
 
@@ -49,6 +49,19 @@ export class UnsupportedFhirPathError extends Error {
    */
   public constructor(message: string) {
     super(message);
-    this.name = "UnsupportedFhirPathError";
+    this.name = "FhirPathError";
   }
 }
+
+/**
+ * The same class under its old name: `instanceof UnsupportedFhirPathError` still matches.
+ *
+ * @deprecated Use {@link FhirPathError}. Removed in the next minor release.
+ */
+export const UnsupportedFhirPathError = FhirPathError;
+/**
+ * The same class type under its old name.
+ *
+ * @deprecated Use {@link FhirPathError}. Removed in the next minor release.
+ */
+export type UnsupportedFhirPathError = FhirPathError;

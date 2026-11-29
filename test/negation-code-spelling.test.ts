@@ -13,7 +13,7 @@ import {
   readSafety,
   REFUTED,
   serializeResource,
-  SNOMED_SCT,
+  SNOMED_CT_URI,
 } from "../src/index.js";
 import { expectSafeButForType } from "./_not-assessed.js";
 import { isNearMissCode, NEGATION_CODE_READS } from "../src/safety/codes.js";
@@ -463,7 +463,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
       // deliberately off the walk, so a near-miss disclosure at every resource root would report the
       // miss more loudly than the hit. Case cannot vary this code at all: it is digits.
       const coding = (code: string): string =>
-        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_SCT}","code":"${code}"}]}}`;
+        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_CT_URI}","code":"${code}"}]}}`;
 
       const padded = safetyOf(coding(` ${NO_KNOWN_ALLERGY}`));
       expect(padded.noKnownAllergy).toBe(false);
@@ -564,7 +564,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
     // start filling it here while leaving the verdict alone.
     it("puts nothing on the channel for a near-miss `no-known-allergy`", () => {
       const padded = safetyOf(
-        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_SCT}","code":" ${NO_KNOWN_ALLERGY}"}]}}`,
+        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_CT_URI}","code":" ${NO_KNOWN_ALLERGY}"}]}}`,
       );
       expect(padded.nearMissNegationCodes).toEqual([]);
     });

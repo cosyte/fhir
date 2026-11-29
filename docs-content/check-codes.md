@@ -12,9 +12,9 @@ contents, so with no service supplied it verifies that a coding names a system i
 that a binding's strength is respected, and it never invents a membership answer:
 
 ```ts runnable
-import { isKnownSystem, LOINC_SYSTEM } from "@cosyte/fhir";
+import { isKnownSystem, LOINC_URI } from "@cosyte/fhir";
 
-isKnownSystem(LOINC_SYSTEM); // => true
+isKnownSystem(LOINC_URI); // => true
 isKnownSystem("http://example.org/not-a-code-system"); // => false
 ```
 
@@ -45,20 +45,20 @@ is. Without a service, the same document draws no membership finding
 at all: silence about membership is not a claim that the code is in the value set.
 
 ```ts runnable
-import { parseResource, RXNORM_SYSTEM, validateResource } from "@cosyte/fhir";
+import { parseResource, RXNORM_URI, validateResource } from "@cosyte/fhir";
 import type { FhirTerminologyService } from "@cosyte/fhir";
 
 // A stand-in for a real terminology server: it knows one invented code and nothing else.
 const service: FhirTerminologyService = {
   validateCodeInValueSet({ system, code }) {
-    if (system !== RXNORM_SYSTEM) return { undetermined: true };
+    if (system !== RXNORM_URI) return { undetermined: true };
     return { undetermined: false, result: code === "1000001", systemVersion: "2026-08-04" };
   },
 };
 
 const request = (code: string) =>
   parseResource(
-    `{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"${code}"}]}}`,
+    `{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_URI}","code":"${code}"}]}}`,
   );
 
 validateResource(request("1000001"), { terminology: service }).valid; // => true
@@ -80,7 +80,7 @@ recorded as undeclared.
 ## Reference
 
 - [`isKnownSystem`](./api/@cosyte/fhir.md#isknownsystem), [`KNOWN_SYSTEMS`](./api/@cosyte/fhir.md#known_systems)
-  and the system constants such as [`LOINC_SYSTEM`](./api/@cosyte/fhir.md#loinc_system).
+  and the system constants such as [`LOINC_URI`](./api/@cosyte/fhir.md#loinc_uri).
 - [`FhirTerminologyService`](./api/@cosyte/fhir.md#fhirterminologyservice), the interface a service of
   your own implements, passed as `terminology` in [`ValidateOptions`](./api/@cosyte/fhir.md#validateoptions),
   and the [`FhirValueSetMembership`](./api/@cosyte/fhir.md#fhirvaluesetmembership) it returns.

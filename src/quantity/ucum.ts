@@ -18,14 +18,35 @@ import { getProperty, isPrimitive, type FhirComplex, type FhirNode } from "../mo
 import { primitiveString } from "../safety/codes.js";
 
 /** The UCUM `system` URI (`terminologies-systems.html`), the one system whose codes are UCUM. */
-export const UCUM_SYSTEM = "http://unitsofmeasure.org";
+export const UCUM_URI = "http://unitsofmeasure.org";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link UCUM_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const UCUM_SYSTEM = UCUM_URI;
 
 /** The LOINC `system` URI, the coding system the vital-signs profile keys its required units on. */
-export const LOINC_SYSTEM = "http://loinc.org";
+export const LOINC_URI = "http://loinc.org";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link LOINC_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const LOINC_SYSTEM = LOINC_URI;
 
 /** The `Observation.category` code system that carries the `vital-signs` slice value. */
-export const OBSERVATION_CATEGORY_SYSTEM =
+export const OBSERVATION_CATEGORY_URI =
   "http://terminology.hl7.org/CodeSystem/observation-category";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link OBSERVATION_CATEGORY_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const OBSERVATION_CATEGORY_SYSTEM = OBSERVATION_CATEGORY_URI;
 
 /** The `Observation.category` code that marks an observation as a vital sign (its profile trigger). */
 export const VITAL_SIGNS_CATEGORY = "vital-signs";
@@ -103,7 +124,7 @@ export interface Quantity {
   readonly unit: string | undefined;
   /** `Quantity.system`, the unit code system URI (UCUM for a coded quantity). */
   readonly system: string | undefined;
-  /** `Quantity.code`, the machine-actionable coded unit (UCUM when `system` is {@link UCUM_SYSTEM}). */
+  /** `Quantity.code`, the machine-actionable coded unit (UCUM when `system` is {@link UCUM_URI}). */
   readonly code: string | undefined;
 }
 

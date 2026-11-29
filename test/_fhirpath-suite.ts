@@ -24,7 +24,7 @@
  *   its reason. The cost is stated wherever the number is: `wrong` means "wrong outside a declared
  *   mode difference", and the declared cases are named in `documentation/fhirpath-coverage.md`
  *   with their expressions and answers.
- * - **`unsupported`** - the engine itself raised {@link UnsupportedFhirPathError}. **Only** that.
+ * - **`unsupported`** - the engine itself raised {@link FhirPathError}. **Only** that.
  *   A harness that cannot read a case, cannot compare a result, or catches some other error must
  *   never land here: "unsupported" is a statement about the engine's refusal, and inflating it with
  *   the harness's own gaps is exactly how an asserted subset size stays unmeasured.
@@ -55,7 +55,7 @@ import {
   parseResource,
   parseResourceXml,
   readRawXml,
-  UnsupportedFhirPathError,
+  FhirPathError,
   type FhirComplex,
   type XmlElement,
   type XmlNode,
@@ -872,7 +872,7 @@ type EngineOutcome =
  * `evaluateInvariant` deliberately collapses the two (its fail-safe catch-all is what makes an
  * unevaluable invariant `FHIR_INVARIANT_UNCHECKED`), so this harness calls the parser and evaluator
  * directly: a case may only be counted unsupported when the engine raised
- * {@link UnsupportedFhirPathError} itself.
+ * {@link FhirPathError} itself.
  */
 function runExpression(expression: string, document: FhirComplex | null): EngineOutcome {
   try {
@@ -881,7 +881,7 @@ function runExpression(expression: string, document: FhirComplex | null): Engine
     const result = evaluate(ast, focus, { resource: document ?? NO_DOCUMENT, context: focus });
     return { kind: "value", result };
   } catch (err) {
-    if (err instanceof UnsupportedFhirPathError) return { kind: "refused", message: err.message };
+    if (err instanceof FhirPathError) return { kind: "refused", message: err.message };
     return { kind: "threw", message: err instanceof Error ? err.name : "non-Error throw" };
   }
 }

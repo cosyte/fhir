@@ -32,7 +32,7 @@ JSON↔XML model equivalence, and **Bundles + references + Bulk NDJSON streaming
 **transaction = all-or-nothing vs batch = independent** semantics: modeled, never executed; reference
 resolution for relative / absolute / logical / `#fragment` with a **DoS-safe cycle guard**; and a
 `streamNdjson` reader with **per-line error isolation** and **no whole-file load**), and a
-**programmatic profile-authoring API** (`defineProfile()` builds a `StructureDefinition` in code: the
+**programmatic profile-authoring API** (`defineFhirProfile()` builds a `StructureDefinition` in code: the
 same model `loadStructureDefinition` reads from JSON, one path with no privileged internal shape, plus
 a spec-grounded **starter kit** of example profiles that dogfood it), and **conformance hardening**:
 JSON + XML + NDJSON **fuzz targets** proving adversarial input never
@@ -798,7 +798,7 @@ issues.map((i) => `${i.code}/${i.severity}`); // → ["FHIR_MUST_SUPPORT_ABSENT/
 - **Invariants**: the profile's `constraint[]` (FHIRPath) are evaluated by a **bounded, vendored
   FHIRPath engine** (`tokenize` / `parseFhirPath` / `evaluateInvariant`; no runtime
   dependency). A violated constraint is `FHIR_INVARIANT_VIOLATED` (severity mirroring its `error` |
-  `warning`); an expression outside the subset raises `UnsupportedFhirPathError` and is reported
+  `warning`); an expression outside the subset raises `FhirPathError` and is reported
   `FHIR_INVARIANT_UNCHECKED` (`information`): **surfaced, never assumed to pass**. The seven named safety
   invariants stay owned by the always-on safety layer; the engine covers every other constraint.
   The R4 base constraints are evaluated whether or not a profile is supplied (above), and a profile
@@ -826,18 +826,18 @@ evaluateInvariant("descendants().count() > 0", resource, resource);
 // → { unchecked: true, satisfied: false }  (descendants() is outside the subset, never a false pass)
 ```
 
-**Authoring a profile in code: `defineProfile()`.** You don't have to hand-write
-`StructureDefinition` JSON. `defineProfile(spec)` builds one from an ergonomic spec and returns the
+**Authoring a profile in code: `defineFhirProfile()`.** You don't have to hand-write
+`StructureDefinition` JSON. `defineFhirProfile(spec)` builds one from an ergonomic spec and returns the
 **same model** `loadStructureDefinition` produces, so it flows straight into
 `validateResource({ profiles })`. There is **one authoring path, no privileged internal shape**: the
-built-in starter profiles are `defineProfile()` calls, exactly what you write. As a conservative
-writer it throws a value-free `InvalidProfileError` on an author mistake (a missing `url` / `type` /
+built-in starter profiles are `defineFhirProfile()` calls, exactly what you write. As a conservative
+writer it throws a value-free `FhirInvalidProfileError` on an author mistake (a missing `url` / `type` /
 element `path`, a bad cardinality, a `max` below `min`).
 
 ```ts
-import { defineProfile, parseResource, primitive, validateResource } from "@cosyte/fhir";
+import { defineFhirProfile, parseResource, primitive, validateResource } from "@cosyte/fhir";
 
-const finalOnly = defineProfile({
+const finalOnly = defineFhirProfile({
   url: "https://example.org/StructureDefinition/final-observation",
   type: "Observation",
   differential: [

@@ -101,10 +101,10 @@ import {
   type FhirProperty,
 } from "../model/index.js";
 import {
-  ALLERGY_CLINICAL_SYSTEM,
-  ALLERGY_VERIFICATION_SYSTEM,
-  CONDITION_CLINICAL_SYSTEM,
-  CONDITION_VERIFICATION_SYSTEM,
+  ALLERGY_CLINICAL_URI,
+  ALLERGY_VERIFICATION_URI,
+  CONDITION_CLINICAL_URI,
+  CONDITION_VERIFICATION_URI,
   ENTERED_IN_ERROR,
   hasUnreadableBoolean,
   isNearMissCode,
@@ -124,7 +124,7 @@ import {
   safetyHasCoding,
   SAFETY_RESOURCE_TYPES,
   SAFETY_SCALAR_ELEMENTS,
-  SNOMED_SCT,
+  SNOMED_CT_URI,
   statusSpells,
   typesOf,
 } from "./codes.js";
@@ -188,15 +188,15 @@ function readDoNotPerform(resource: FhirComplex): boolean | undefined {
 
 /** The `clinicalStatus` code system to prefer when surfacing a code, by resource type. */
 function clinicalSystemFor(rt: string | undefined): string | undefined {
-  if (rt === "AllergyIntolerance") return ALLERGY_CLINICAL_SYSTEM;
-  if (rt === "Condition") return CONDITION_CLINICAL_SYSTEM;
+  if (rt === "AllergyIntolerance") return ALLERGY_CLINICAL_URI;
+  if (rt === "Condition") return CONDITION_CLINICAL_URI;
   return undefined;
 }
 
 /** The `verificationStatus` code system to prefer when surfacing a code, by resource type. */
 function verificationSystemFor(rt: string | undefined): string | undefined {
-  if (rt === "AllergyIntolerance") return ALLERGY_VERIFICATION_SYSTEM;
-  if (rt === "Condition") return CONDITION_VERIFICATION_SYSTEM;
+  if (rt === "AllergyIntolerance") return ALLERGY_VERIFICATION_URI;
+  if (rt === "Condition") return CONDITION_VERIFICATION_URI;
   return undefined;
 }
 
@@ -2578,7 +2578,7 @@ export function readSafety(resource: FhirComplex): SafetyReadout {
   const noKnownAllergy =
     isType("AllergyIntolerance") &&
     membersNamed(resource, "code").some((node) =>
-      safetyHasCoding(node, SNOMED_SCT, NO_KNOWN_ALLERGY),
+      safetyHasCoding(node, SNOMED_CT_URI, NO_KNOWN_ALLERGY),
     );
 
   // Classified in a fixed order rather than in the order the walk met them, so that the list a

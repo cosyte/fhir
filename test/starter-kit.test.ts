@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  defineProfile,
+  defineFhirProfile,
   parseResource,
   starterProfile,
   validateResource,
@@ -78,15 +78,15 @@ const MULTI_CATEGORY = JSON.stringify({
 });
 
 describe("profile starter kit", () => {
-  it("is authored through the public defineProfile path (dogfood check)", () => {
-    // Re-running defineProfile against a starter's own reconstructed spec yields the same object,
-    // i.e. a starter is nothing more than a defineProfile call, no privileged internal builder.
+  it("is authored through the public defineFhirProfile path (dogfood check)", () => {
+    // Re-running defineFhirProfile against a starter's own reconstructed spec yields the same object,
+    // i.e. a starter is nothing more than a defineFhirProfile call, no privileged internal builder.
     for (const p of STARTER_PROFILES) {
       expect(p.url.startsWith(STARTER_PROFILE_BASE_URL)).toBe(true);
       expect(typeof p.type).toBe("string");
       // An ElementDefinition is directly assignable as a ProfileElementSpec (its `max` is already a
       // number), so re-authoring a starter from its own normalized differential must be idempotent.
-      const rebuilt = defineProfile({
+      const rebuilt = defineFhirProfile({
         url: p.url,
         type: p.type,
         ...(p.name === undefined ? {} : { name: p.name }),
@@ -198,12 +198,12 @@ function veterinaryIssues(extension: unknown): [string, string, string][] {
 }
 
 describe("veterinary Patient starter", () => {
-  it("is authored through defineProfile and looked up by url, but is not in the kit", () => {
+  it("is authored through defineFhirProfile and looked up by url, but is not in the kit", () => {
     expect(VETERINARY_PATIENT_STARTER.url).toBe(
       `${STARTER_PROFILE_BASE_URL}/starter-veterinary-patient`,
     );
     expect(VETERINARY_PATIENT_STARTER.type).toBe("Patient");
-    const rebuilt = defineProfile({
+    const rebuilt = defineFhirProfile({
       url: VETERINARY_PATIENT_STARTER.url,
       type: VETERINARY_PATIENT_STARTER.type,
       name: "StarterVeterinaryPatient",

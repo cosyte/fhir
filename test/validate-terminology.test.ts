@@ -19,10 +19,10 @@ import {
   parseResource,
   serializeResource,
   validateResource,
-  ICD10CM_SYSTEM,
+  ICD10CM_URI,
   MEDICATION_VALUESET,
-  RXNORM_SYSTEM,
-  SNOMED_SCT,
+  RXNORM_URI,
+  SNOMED_CT_URI,
   type TerminologyBinding,
   type FhirTerminologyService,
   type FhirValidationCode,
@@ -80,7 +80,7 @@ describe("content-free system checks (no terminology service needed)", () => {
   it("warns (not errors) on a KNOWN but unexpected system for an extensible binding", () => {
     const result = check(
       '{"resourceType":"AllergyIntolerance","patient":{"reference":"Patient/synthetic-1"},"clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical","code":"active"}]},' +
-        `"code":{"coding":[{"system":"${ICD10CM_SYSTEM}","code":"T78.40XA"}]}}`,
+        `"code":{"coding":[{"system":"${ICD10CM_URI}","code":"T78.40XA"}]}}`,
     );
     const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNEXPECTED");
     expect(finding?.severity).toBe("warning");
@@ -119,12 +119,12 @@ describe("content-free system checks (no terminology service needed)", () => {
         path: "Observation.category",
         valueSet: "http://x/vs",
         strength: "extensible",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ];
     const result = check(
       '{"resourceType":"Observation","status":"final",' +
-        `"category":[{"coding":[{"system":"${ICD10CM_SYSTEM}","code":"Z00"}]}]}`,
+        `"category":[{"coding":[{"system":"${ICD10CM_URI}","code":"Z00"}]}]}`,
       { bindings },
     );
     const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNEXPECTED");
@@ -154,12 +154,12 @@ describe("content-free system checks (no terminology service needed)", () => {
         path: "Condition.code",
         valueSet: "http://example.org/vs/snomed-problems",
         strength: "required",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ];
     const result = check(
       '{"resourceType":"Condition","subject":{"reference":"Patient/synthetic-1"},"clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active"}]},' +
-        `"code":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"7980"}]}}`,
+        `"code":{"coding":[{"system":"${RXNORM_URI}","code":"7980"}]}}`,
       { bindings },
     );
     const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNEXPECTED");
@@ -237,7 +237,7 @@ describe("binding-strength severity ladder (required→error, extensible→error
 
   function ladder(strength: TerminologyBinding["strength"]) {
     const bindings: TerminologyBinding[] = [
-      { path: "Observation.method", valueSet: "http://x/vs", strength, systems: [SNOMED_SCT] },
+      { path: "Observation.method", valueSet: "http://x/vs", strength, systems: [SNOMED_CT_URI] },
     ];
     return check(
       '{"resourceType":"Observation","status":"final",' +
@@ -279,12 +279,12 @@ describe("binding-strength severity ladder (required→error, extensible→error
         path: "Observation.method",
         valueSet: "http://x/vs",
         strength: "example",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ];
     const r = check(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
-        `"method":{"coding":[{"system":"${ICD10CM_SYSTEM}","code":"Z00"}]}}`,
+        `"method":{"coding":[{"system":"${ICD10CM_URI}","code":"Z00"}]}}`,
       { bindings },
     );
     expect(codes(r)).not.toContain("FHIR_CODE_SYSTEM_UNEXPECTED");

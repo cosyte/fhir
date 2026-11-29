@@ -41,7 +41,7 @@ valid can read invalid. The changelog sets out each change.
 What it covers, against FHIR R4 (`4.0.1`): reading and writing JSON and XML into one immutable
 model; validation in layers (structure, cardinality, value domains, R4's own constraints on the
 eleven modeled resource types, Quantity and UCUM, binding strength, and profiles you supply or author
-with `defineProfile`, including their FHIRPath invariants); the `readSafety` and
+with `defineFhirProfile`, including their FHIRPath invariants); the `readSafety` and
 `assertSafeToSummarize` safety readout; and Bundles, references and streaming Bulk Data NDJSON.
 
 Not covered yet: typed per-resource models (the built-in structural schemas cover the base elements
@@ -128,7 +128,7 @@ fast-check generators of synthetic resources for property-testing your own code;
   its exact text (`FhirDecimal`, `FhirInteger64`) and never passes through a JavaScript number.
 - **Validate.** `validateResource` returns `valid`, the issues, and `toOperationOutcome()` to render
   them as an `OperationOutcome`. Pass the `profiles` you load with `loadStructureDefinition` or
-  author with `defineProfile`, and a `terminology` service of your own for code validity.
+  author with `defineFhirProfile`, and a `terminology` service of your own for code validity.
 - **Read status and negation.** `readSafety` surfaces status, modifiers, and negations.
   `assertSafeToSummarize` throws `FhirSafetyError`, carrying locations only, when a resource holds
   something it cannot summarize honestly, such as a `modifierExtension` it does not understand.

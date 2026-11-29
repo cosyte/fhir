@@ -546,8 +546,15 @@ export const VALIDATION_CODES = {
  * registry ({@link ../terminology/systems.js}) stays a frozen set of verified external URIs and
  * gains nothing here. Renaming this is a breaking change.
  */
-export const CODE_SYSTEM_VERSION_RECORD_SYSTEM =
+export const CODE_SYSTEM_VERSION_RECORD_URI =
   "https://cosyte.com/fhir/CodeSystem/code-system-version-record";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CODE_SYSTEM_VERSION_RECORD_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CODE_SYSTEM_VERSION_RECORD_SYSTEM = CODE_SYSTEM_VERSION_RECORD_URI;
 
 /**
  * The two-concept vocabulary that says **whether** a membership answer declared the code-system

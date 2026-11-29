@@ -17,7 +17,7 @@
  * - **R3, kind.** A model primitive is never a complex FHIR type or a resource, and a complex node is
  *   never a FHIR primitive or a System primitive type. That answers a non-match on its own.
  *
- * Everything else raises {@link ./errors.js UnsupportedFhirPathError}, which the validator reports as
+ * Everything else raises {@link ./errors.js FhirPathError}, which the validator reports as
  * `FHIR_INVARIANT_UNCHECKED`: a complex element not reached through a known choice element and not the
  * resource root, a property named like a choice variant the tables do not declare on that parent, a
  * property whose type-name suffix contradicts the node's own shape (a primitive under
@@ -34,7 +34,7 @@ import {
   resolveElement,
   type SchemaRegistry,
 } from "../validate/schema.js";
-import { UnsupportedFhirPathError } from "./errors.js";
+import { FhirPathError } from "./errors.js";
 import type { Expr } from "./parser.js";
 
 /**
@@ -303,13 +303,13 @@ function isOfType(actual: string, tested: string): boolean {
   const actualKind = fhirKind(actual);
   const testedKind = fhirKind(tested);
   if (actualKind === undefined || testedKind === undefined || testedKind === "abstract") {
-    throw new UnsupportedFhirPathError("type test between types this engine cannot relate");
+    throw new FhirPathError("type test between types this engine cannot relate");
   }
   if (actualKind === "primitive" || testedKind === "primitive") {
     // Two different FHIR primitives. R4 specializes some of them (`code` from `string`), and the
     // shared corpus answers such a pair differently through `is` and through `ofType`, so no pair
     // of distinct primitives is answered here.
-    throw new UnsupportedFhirPathError("type test between two different FHIR primitive types");
+    throw new FhirPathError("type test between two different FHIR primitive types");
   }
   return SPECIALIZES.get(actual) === tested;
 }
@@ -321,7 +321,7 @@ function isOfType(actual: string, tested: string): boolean {
  * @param type - The resolved type being tested for.
  * @param resource - The resource the engine was handed (`%resource`): where R1 and R2 look.
  * @returns Whether `node` is of `type` (exactly, or a specialization of it).
- * @throws {UnsupportedFhirPathError} when the instance does not establish the answer.
+ * @throws {FhirPathError} when the instance does not establish the answer.
  * @example
  * ```ts
  * // `valueQuantity` on an Observation root: R1 establishes Quantity.
@@ -330,18 +330,16 @@ function isOfType(actual: string, tested: string): boolean {
  */
 export function nodeIsOfType(node: FhirNode, type: ResolvedType, resource: FhirNode): boolean {
   /* v8 ignore next -- unreachable: the evaluator flattens every list before a type test */
-  if (isList(node)) throw new UnsupportedFhirPathError("type test on a repeating element");
+  if (isList(node)) throw new FhirPathError("type test on a repeating element");
   const positions = positionsIn(resource).get(node) ?? [];
   if (positions.some((p) => suffixContradicts(p.property, node))) {
-    throw new UnsupportedFhirPathError(
-      "type test on an element whose property name contradicts its shape",
-    );
+    throw new FhirPathError("type test on an element whose property name contradicts its shape");
   }
   if (type.model === "System") {
     // R3: a complex node is never a System primitive. Every other System-type test on a model node
     // is the caller's to answer or refuse.
     if (isComplex(node)) return false;
-    throw new UnsupportedFhirPathError(`type test '${type.name}' on a model primitive`);
+    throw new FhirPathError(`type test '${type.name}' on a model primitive`);
   }
   const kind = fhirKind(type.name);
   // R3, both directions.
@@ -349,9 +347,7 @@ export function nodeIsOfType(node: FhirNode, type: ResolvedType, resource: FhirN
   if (isComplex(node) && kind === "primitive") return false;
   const actual = establishedType(node, resource);
   if (actual === undefined) {
-    throw new UnsupportedFhirPathError(
-      "type test on an element whose type the instance does not establish",
-    );
+    throw new FhirPathError("type test on an element whose type the instance does not establish");
   }
   return isOfType(actual, type.name);
 }

@@ -19,7 +19,7 @@ import {
   loadStructureDefinition,
   parseFhirPath,
   parseResource,
-  UnsupportedFhirPathError,
+  FhirPathError,
   validateResource,
   type FhirComplex,
   type FhirNode,
@@ -48,7 +48,7 @@ function answer(expression: string, resource: FhirComplex, focus: FhirNode = res
 
 /** Whether the engine refuses `expression`, reported unchecked and never satisfied. */
 function refused(expression: string, resource: FhirComplex, focus: FhirNode = resource): boolean {
-  expect(() => run(expression, focus, resource)).toThrow(UnsupportedFhirPathError);
+  expect(() => run(expression, focus, resource)).toThrow(FhirPathError);
   const complexFocus = isComplex(focus) ? focus : resource;
   return (
     JSON.stringify(evaluateInvariant(expression, complexFocus, resource)) ===
@@ -320,7 +320,7 @@ describe("AC-17: a refused type test or matches(), and the US Core report, carry
       try {
         run(expression, carrier, carrier);
       } catch (error) {
-        expect(error).toBeInstanceOf(UnsupportedFhirPathError);
+        expect(error).toBeInstanceOf(FhirPathError);
         message = (error as Error).message;
       }
       expect(message, expression).not.toBe("");

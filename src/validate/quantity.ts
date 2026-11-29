@@ -34,11 +34,11 @@
 import { getProperty, isList, rootPath, type FhirComplex } from "../model/index.js";
 import { locateDoseQuantities } from "../quantity/dose.js";
 import {
-  LOINC_SYSTEM,
-  OBSERVATION_CATEGORY_SYSTEM,
+  LOINC_URI,
+  OBSERVATION_CATEGORY_URI,
   readQuantity,
   requiredVitalSignUnits,
-  UCUM_SYSTEM,
+  UCUM_URI,
   validateUcumShape,
   VITAL_SIGNS_CATEGORY,
   VITAL_SIGNS_PROFILE,
@@ -98,11 +98,7 @@ export function collectQuantityIssues(resource: FhirComplex, rt: string): Valida
 /** Whether an Observation declares the vital-signs category or the vital-signs profile. */
 function isVitalSign(observation: FhirComplex): boolean {
   if (
-    hasCoding(
-      getProperty(observation, "category"),
-      OBSERVATION_CATEGORY_SYSTEM,
-      VITAL_SIGNS_CATEGORY,
-    )
+    hasCoding(getProperty(observation, "category"), OBSERVATION_CATEGORY_URI, VITAL_SIGNS_CATEGORY)
   ) {
     return true;
   }
@@ -162,10 +158,7 @@ function checkValueChoice(
 
   const q = value.quantity;
   const conformant =
-    q !== undefined &&
-    q.system === UCUM_SYSTEM &&
-    q.code !== undefined &&
-    required.includes(q.code);
+    q !== undefined && q.system === UCUM_URI && q.code !== undefined && required.includes(q.code);
   if (!conformant) {
     issues.push(
       validationIssue("FHIR_VITAL_SIGN_UNIT_NONCONFORMANT", ISSUE_SEVERITIES.ERROR, valuePath),
@@ -176,7 +169,7 @@ function checkValueChoice(
 /** The vital-signs required UCUM units for an element's own LOINC `code`, or `undefined`. */
 function requiredUnitsFor(element: FhirComplex): readonly string[] | undefined {
   for (const coding of codingsOf(getProperty(element, "code"))) {
-    if (coding.system === LOINC_SYSTEM && coding.code !== undefined) {
+    if (coding.system === LOINC_URI && coding.code !== undefined) {
       const units = requiredVitalSignUnits(coding.code);
       if (units !== undefined) return units;
     }
@@ -190,7 +183,7 @@ function checkUcumShape(
   valuePath: string,
   issues: ValidationIssue[],
 ): void {
-  if (quantity === undefined || quantity.system !== UCUM_SYSTEM) return;
+  if (quantity === undefined || quantity.system !== UCUM_URI) return;
   if (quantity.code === undefined || validateUcumShape(quantity.code) === "invalid") {
     issues.push(
       validationIssue("FHIR_UCUM_UNIT_UNRECOGNIZED", ISSUE_SEVERITIES.WARNING, `${valuePath}.code`),

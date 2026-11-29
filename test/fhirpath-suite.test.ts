@@ -55,7 +55,7 @@ import {
   type InputLoad,
   type SuiteCase,
 } from "./_fhirpath-suite.js";
-import { parseFhirPath, parseResource, UnsupportedFhirPathError } from "../src/index.js";
+import { parseFhirPath, parseResource, FhirPathError } from "../src/index.js";
 import { evaluate, focusCollection } from "../src/fhirpath/evaluate.js";
 
 /** One run, shared by every assertion below (the corpus is 935 cases; run it once). */
@@ -197,7 +197,7 @@ describe("the shared R4 FHIRPath suite: what the bounded engine covers", () => {
           context: focus,
         });
       } catch (err) {
-        refused = err instanceof UnsupportedFhirPathError;
+        refused = err instanceof FhirPathError;
       }
       if (!refused) notRefused.push(`${result.testCase.group}/${result.testCase.name}`);
     }

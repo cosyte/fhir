@@ -94,7 +94,14 @@ export const SAFETY_CODEABLE_ELEMENTS: ReadonlySet<string> = new Set([
 ]);
 
 /** The SNOMED CT `system` URI (`terminologies-systems.html`). */
-export const SNOMED_SCT = "http://snomed.info/sct";
+export const SNOMED_CT_URI = "http://snomed.info/sct";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link SNOMED_CT_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const SNOMED_SCT = SNOMED_CT_URI;
 
 /**
  * SNOMED CT `716186003` "No known allergy", a **positive** record that the patient has no known
@@ -127,18 +134,53 @@ export const NOT_TAKEN = "not-taken";
 export const NOT_DONE = "not-done";
 
 /** AllergyIntolerance `clinicalStatus` code system (`allergyintolerance.html`). */
-export const ALLERGY_CLINICAL_SYSTEM =
+export const ALLERGY_CLINICAL_URI =
   "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link ALLERGY_CLINICAL_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const ALLERGY_CLINICAL_SYSTEM = ALLERGY_CLINICAL_URI;
 /** AllergyIntolerance `verificationStatus` code system, the system ait-1/ait-2 pin. */
-export const ALLERGY_VERIFICATION_SYSTEM =
+export const ALLERGY_VERIFICATION_URI =
   "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link ALLERGY_VERIFICATION_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const ALLERGY_VERIFICATION_SYSTEM = ALLERGY_VERIFICATION_URI;
 /** Condition `clinicalStatus` code system (`condition.html`), the system con-4 pins. */
-export const CONDITION_CLINICAL_SYSTEM = "http://terminology.hl7.org/CodeSystem/condition-clinical";
+export const CONDITION_CLINICAL_URI = "http://terminology.hl7.org/CodeSystem/condition-clinical";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CONDITION_CLINICAL_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CONDITION_CLINICAL_SYSTEM = CONDITION_CLINICAL_URI;
 /** Condition `verificationStatus` code system, the system con-3/con-5 pin. */
-export const CONDITION_VERIFICATION_SYSTEM =
+export const CONDITION_VERIFICATION_URI =
   "http://terminology.hl7.org/CodeSystem/condition-ver-status";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CONDITION_VERIFICATION_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CONDITION_VERIFICATION_SYSTEM = CONDITION_VERIFICATION_URI;
 /** Condition `category` code system carrying `problem-list-item` (the con-3 trigger). */
-export const CONDITION_CATEGORY_SYSTEM = "http://terminology.hl7.org/CodeSystem/condition-category";
+export const CONDITION_CATEGORY_URI = "http://terminology.hl7.org/CodeSystem/condition-category";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CONDITION_CATEGORY_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CONDITION_CATEGORY_SYSTEM = CONDITION_CATEGORY_URI;
 
 /** `refuted`, an AllergyIntolerance/Condition asserted to be *not* present after investigation. */
 export const REFUTED = "refuted";
@@ -725,11 +767,11 @@ function onlyMember(node: FhirComplex, name: string): FhirNode | undefined | typ
  * @returns `true` when a coding with that exact system and code is present.
  * @example
  * ```ts
- * import { getProperty, hasCoding, parseResource, SNOMED_SCT } from "@cosyte/fhir";
+ * import { getProperty, hasCoding, parseResource, SNOMED_CT_URI } from "@cosyte/fhir";
  * const resource = parseResource(
  *   '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}}',
  * );
- * hasCoding(getProperty(resource, "code"), SNOMED_SCT, "716186003"); // true
+ * hasCoding(getProperty(resource, "code"), SNOMED_CT_URI, "716186003"); // true
  * ```
  */
 export function hasCoding(node: FhirNode | undefined, system: string, code: string): boolean {
@@ -794,7 +836,7 @@ function pickCode(codings: readonly Coded[], preferredSystem?: string): string |
  * @returns `true` when a coding with that exact system and code is present.
  * @example
  * ```ts
- * safetyHasCoding(getProperty(allergy, "code"), SNOMED_SCT, NO_KNOWN_ALLERGY);
+ * safetyHasCoding(getProperty(allergy, "code"), SNOMED_CT_URI, NO_KNOWN_ALLERGY);
  * ```
  */
 export function safetyHasCoding(node: FhirNode | undefined, system: string, code: string): boolean {
@@ -824,7 +866,7 @@ export function safetyHasCodeAnySystem(node: FhirNode | undefined, code: string)
  * @returns The chosen code, or `undefined` when there is none.
  * @example
  * ```ts
- * safetyCodeOf(getProperty(condition, "clinicalStatus"), CONDITION_CLINICAL_SYSTEM);
+ * safetyCodeOf(getProperty(condition, "clinicalStatus"), CONDITION_CLINICAL_URI);
  * ```
  */
 export function safetyCodeOf(

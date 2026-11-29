@@ -27,7 +27,7 @@
  * @packageDocumentation
  */
 
-import { RXNORM_SYSTEM, SNOMED_SCT } from "./systems.js";
+import { RXNORM_URI, SNOMED_CT_URI } from "./systems.js";
 
 /** The four FHIR binding strengths (terminologies.html), strongest to weakest. */
 export type BindingStrength = "required" | "extensible" | "preferred" | "example";
@@ -87,19 +87,19 @@ export const TERMINOLOGY_BINDINGS: readonly TerminologyBinding[] = [
     path: "AllergyIntolerance.code",
     valueSet: ALLERGY_SUBSTANCE_VALUESET,
     strength: "extensible",
-    systems: [RXNORM_SYSTEM, SNOMED_SCT],
+    systems: [RXNORM_URI, SNOMED_CT_URI],
   },
   {
     path: "MedicationRequest.medicationCodeableConcept",
     valueSet: MEDICATION_VALUESET,
     strength: "extensible",
-    systems: [RXNORM_SYSTEM],
+    systems: [RXNORM_URI],
   },
   {
     path: "MedicationStatement.medicationCodeableConcept",
     valueSet: MEDICATION_VALUESET,
     strength: "extensible",
-    systems: [RXNORM_SYSTEM],
+    systems: [RXNORM_URI],
   },
 ];
 

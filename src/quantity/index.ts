@@ -18,11 +18,11 @@
  */
 
 export {
-  LOINC_SYSTEM,
-  OBSERVATION_CATEGORY_SYSTEM,
+  LOINC_URI,
+  OBSERVATION_CATEGORY_URI,
   readQuantity,
   requiredVitalSignUnits,
-  UCUM_SYSTEM,
+  UCUM_URI,
   validateUcumShape,
   VITAL_SIGN_UNITS,
   VITAL_SIGNS_CATEGORY,

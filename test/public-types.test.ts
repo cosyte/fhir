@@ -38,8 +38,8 @@ import type {
   ObservationValue,
   ObservationValueType,
   ParsedReference,
-  ParseLimits,
-  ParseOptions,
+  FhirParseLimits,
+  FhirParseOptions,
   PrimitiveValue,
   ReadResult,
   ReferenceKind,
@@ -142,10 +142,10 @@ describe("public types: validation & the typed fatal", () => {
     expectTypeOf<"FHIR_INVALID_OPTIONS">().toExtend<FhirFatalCode>();
   });
 
-  it("parseResource and parseResourceXml take optional ParseOptions", () => {
-    expectTypeOf(parseResource).parameter(1).toEqualTypeOf<ParseOptions | undefined>();
-    expectTypeOf(parseResourceXml).parameter(1).toEqualTypeOf<ParseOptions | undefined>();
-    expectTypeOf<ParseOptions["strict"]>().toEqualTypeOf<boolean | undefined>();
-    expectTypeOf<ParseLimits["maxDepth"]>().toEqualTypeOf<number | undefined>();
+  it("parseResource and parseResourceXml take optional FhirParseOptions", () => {
+    expectTypeOf(parseResource).parameter(1).toEqualTypeOf<FhirParseOptions | undefined>();
+    expectTypeOf(parseResourceXml).parameter(1).toEqualTypeOf<FhirParseOptions | undefined>();
+    expectTypeOf<FhirParseOptions["strict"]>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<FhirParseLimits["maxDepth"]>().toEqualTypeOf<number | undefined>();
   });
 });

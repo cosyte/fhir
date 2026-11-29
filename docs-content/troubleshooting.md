@@ -141,9 +141,9 @@ The library evaluates FHIRPath through a bounded, in-repository subset rather th
 An expression outside that subset is reported as unchecked instead of being assumed to pass:
 
 ```ts runnable
-import { defineProfile, parseResource, validateResource } from "@cosyte/fhir";
+import { defineFhirProfile, parseResource, validateResource } from "@cosyte/fhir";
 
-const profile = defineProfile({
+const profile = defineFhirProfile({
   url: "http://example.org/StructureDefinition/local-observation",
   name: "LocalObservation",
   type: "Observation",

@@ -102,7 +102,7 @@ import {
   type FhirProperty,
 } from "../model/node.js";
 import { readRawXmlWithin, type XmlElement, type XmlNode } from "./raw-xml.js";
-import { enforceStrict, resolveMaxDepth, type ParseOptions } from "../codec/options.js";
+import { enforceStrict, resolveMaxDepth, type FhirParseOptions } from "../codec/options.js";
 
 /** The FHIR XML namespace; the default namespace of every FHIR resource element. */
 export const FHIR_XML_NAMESPACE = "http://hl7.org/fhir";
@@ -876,7 +876,7 @@ function buildElement(
  * DTD/entity (XXE / billion-laughs safe).
  *
  * @param input - XML text, or an {@link XmlElement} tree from `readRawXml`.
- * @param options - Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
+ * @param options - Strict mode and tighter limits, as for `parseResource`; see `FhirParseOptions`. A limit
  *   applies to text input, since a tree is already read.
  * @throws {FhirCodecError} `FHIR_INVALID_OPTIONS` when a limit is not a whole number from 1 to the
  *   reader's default, and, in strict mode, the first warning's code.
@@ -892,7 +892,7 @@ function buildElement(
  */
 export function parseResourceXml(
   input: string | XmlElement,
-  options: ParseOptions = {},
+  options: FhirParseOptions = {},
 ): FhirResource {
   const maxDepth = resolveMaxDepth(options);
   const root = typeof input === "string" ? readRawXmlWithin(input, maxDepth) : input;

@@ -20,29 +20,71 @@
  * @packageDocumentation
  */
 
-import { LOINC_SYSTEM, UCUM_SYSTEM } from "../quantity/ucum.js";
-import { SNOMED_SCT } from "../safety/codes.js";
+import { LOINC_URI, UCUM_URI } from "../quantity/ucum.js";
+import { SNOMED_CT_URI } from "../safety/codes.js";
 
-export { LOINC_SYSTEM, UCUM_SYSTEM } from "../quantity/ucum.js";
-export { SNOMED_SCT } from "../safety/codes.js";
+export { LOINC_URI, UCUM_URI } from "../quantity/ucum.js";
+export { SNOMED_CT_URI } from "../safety/codes.js";
 
 /** RxNorm `system` URI, NLM, medications. */
-export const RXNORM_SYSTEM = "http://www.nlm.nih.gov/research/umls/rxnorm";
+export const RXNORM_URI = "http://www.nlm.nih.gov/research/umls/rxnorm";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link RXNORM_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const RXNORM_SYSTEM = RXNORM_URI;
 
 /** ICD-10-CM `system` URI, NCHS/CMS, encounter diagnosis / billing. */
-export const ICD10CM_SYSTEM = "http://hl7.org/fhir/sid/icd-10-cm";
+export const ICD10CM_URI = "http://hl7.org/fhir/sid/icd-10-cm";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link ICD10CM_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const ICD10CM_SYSTEM = ICD10CM_URI;
 
 /** ICD-9-CM `system` URI, legacy, crosswalk only. */
-export const ICD9CM_SYSTEM = "http://hl7.org/fhir/sid/icd-9-cm";
+export const ICD9CM_URI = "http://hl7.org/fhir/sid/icd-9-cm";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link ICD9CM_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const ICD9CM_SYSTEM = ICD9CM_URI;
 
 /** CPT `system` URI, AMA, procedures/billing. **License-restricted**: identity only, no content. */
-export const CPT_SYSTEM = "http://www.ama-assn.org/go/cpt";
+export const CPT_URI = "http://www.ama-assn.org/go/cpt";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CPT_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CPT_SYSTEM = CPT_URI;
 
 /** NDC `system` URI, FDA, drug product/package. */
-export const NDC_SYSTEM = "http://hl7.org/fhir/sid/ndc";
+export const NDC_URI = "http://hl7.org/fhir/sid/ndc";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link NDC_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const NDC_SYSTEM = NDC_URI;
 
 /** CVX `system` URI, CDC NCIRD, vaccines. */
-export const CVX_SYSTEM = "http://hl7.org/fhir/sid/cvx";
+export const CVX_URI = "http://hl7.org/fhir/sid/cvx";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CVX_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CVX_SYSTEM = CVX_URI;
 
 /**
  * The frozen known-systems registry: each recognized code-`system` URI mapped to its short steward
@@ -54,15 +96,15 @@ export const CVX_SYSTEM = "http://hl7.org/fhir/sid/cvx";
  * (ICD-10-PCS / HCPCS remain open).
  */
 export const KNOWN_SYSTEMS: ReadonlyMap<string, string> = new Map<string, string>([
-  [LOINC_SYSTEM, "LOINC"],
-  [SNOMED_SCT, "SNOMED CT"],
-  [RXNORM_SYSTEM, "RxNorm"],
-  [ICD10CM_SYSTEM, "ICD-10-CM"],
-  [ICD9CM_SYSTEM, "ICD-9-CM"],
-  [CPT_SYSTEM, "CPT"],
-  [UCUM_SYSTEM, "UCUM"],
-  [NDC_SYSTEM, "NDC"],
-  [CVX_SYSTEM, "CVX"],
+  [LOINC_URI, "LOINC"],
+  [SNOMED_CT_URI, "SNOMED CT"],
+  [RXNORM_URI, "RxNorm"],
+  [ICD10CM_URI, "ICD-10-CM"],
+  [ICD9CM_URI, "ICD-9-CM"],
+  [CPT_URI, "CPT"],
+  [UCUM_URI, "UCUM"],
+  [NDC_URI, "NDC"],
+  [CVX_URI, "CVX"],
 ]);
 
 /**

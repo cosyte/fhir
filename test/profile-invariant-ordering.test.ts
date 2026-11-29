@@ -178,7 +178,7 @@ describe("an ordering comparison over a model value that is not temporal", () =>
   // THE REGRESSION GUARD for the withdrawal this remedy must not make. The engine cannot tell a
   // `string` from a `decimal` read out of XML (the corpus caught `Observation.value.value < 'test'`
   // answering `true`), so it does not guess: the ordering is undetermined and the expression is
-  // `{}`. Refusing instead raised `UnsupportedFhirPathError`, and `unchecked` reaches this layer as
+  // `{}`. Refusing instead raised `FhirPathError`, and `unchecked` reaches this layer as
   // `FHIR_INVARIANT_UNCHECKED` at *information* with `valid: true`, which REMOVES and RE-SEVERITIES a
   // finding the shipped package emits today. `{}` coerces exactly as the lexical `false` did, so the
   // finding survives at its own code, its own severity and its own location.

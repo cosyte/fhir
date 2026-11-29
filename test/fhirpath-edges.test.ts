@@ -18,7 +18,7 @@ import {
   parseFhirPath,
   parseResource,
   primitive,
-  UnsupportedFhirPathError,
+  FhirPathError,
   type FhirComplex,
   type FhirNode,
 } from "../src/index.js";
@@ -314,8 +314,8 @@ describe("refusals the engine owes a malformed or out-of-subset expression", () 
 
   it("refuses a type name with a non-identifier part, and a number literal too large to hold", () => {
     expect(on("active is FHIR.1", extended)).toEqual(UNCHECKED);
-    expect(() => parseFhirPath("active is FHIR.'boolean'")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath(`1${"0".repeat(400)} > 1`)).toThrow(UnsupportedFhirPathError);
+    expect(() => parseFhirPath("active is FHIR.'boolean'")).toThrow(FhirPathError);
+    expect(() => parseFhirPath(`1${"0".repeat(400)} > 1`)).toThrow(FhirPathError);
     expect(on(`1${"0".repeat(400)} > 1`, extended)).toEqual(UNCHECKED);
   });
 

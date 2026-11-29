@@ -10,7 +10,7 @@ import {
   parseResourceXml,
   readRawJson,
   readRawXml,
-  type ParseOptions,
+  type FhirParseOptions,
 } from "../src/index.js";
 import { readJsonTapeWithin, releaseJsonTape } from "../src/codec/raw-json.js";
 
@@ -158,7 +158,7 @@ describe("parse options: limits only tighten", () => {
 
   it("accepts every whole number from 1 to the default", () => {
     for (const maxDepth of [1, 2, DEFAULT_MAX_DEPTH - 1, DEFAULT_MAX_DEPTH]) {
-      const options: ParseOptions = { limits: { maxDepth } };
+      const options: FhirParseOptions = { limits: { maxDepth } };
       expect(parseResource('{"resourceType":"Patient"}', options).warnings).toEqual([]);
       expect(parseResourceXml('<Patient xmlns="http://hl7.org/fhir"/>', options).warnings).toEqual(
         [],
@@ -169,7 +169,7 @@ describe("parse options: limits only tighten", () => {
   it("refuses a limit that would raise the bound or is not a whole number of at least 1", () => {
     const bad: unknown[] = [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 257, 1e6, "3", null];
     for (const maxDepth of bad) {
-      const options = { limits: { maxDepth } } as unknown as ParseOptions;
+      const options = { limits: { maxDepth } } as unknown as FhirParseOptions;
       for (const call of [
         () => parseResource('{"resourceType":"Patient"}', options),
         () => parseResourceXml('<Patient xmlns="http://hl7.org/fhir"/>', options),

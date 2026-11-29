@@ -18,7 +18,7 @@ import {
   isList,
   parseFhirPath,
   parseResource,
-  UnsupportedFhirPathError,
+  FhirPathError,
   type FpColl,
 } from "../src/index.js";
 import { evaluate } from "../src/fhirpath/evaluate.js";
@@ -154,7 +154,7 @@ describe("AC-9: matches() refuses what it cannot decide, and is empty over an em
       NOT_SATISFIED,
     );
     expect(() => evaluate(parseFhirPath("value.matches('^[0-9]{5}$')"), at, ctx)).not.toThrow(
-      UnsupportedFhirPathError,
+      FhirPathError,
     );
   });
 });

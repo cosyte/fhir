@@ -17,7 +17,7 @@ import {
   modifierElements,
   parseResource,
   primitive,
-  RXNORM_SYSTEM,
+  RXNORM_URI,
   shadowedProperties,
   unhandledModifierExtensions,
   validateResource,
@@ -31,7 +31,7 @@ import { shareSafetyWalks } from "../src/safety/status.js";
 const ORDER =
   '{"resourceType":"MedicationRequest","status":"active","intent":"order",' +
   '"subject":{"reference":"Patient/synthetic-1"},' +
-  `"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"7980"}]},` +
+  `"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_URI}","code":"7980"}]},` +
   '"modifierExtension":[{"url":"http://example.org/m","valueBoolean":true}]}';
 
 /** A retracted Observation, written with a repeated name and an array wrapper. */

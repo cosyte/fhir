@@ -51,7 +51,7 @@
  * @packageDocumentation
  */
 
-import { UnsupportedFhirPathError } from "../fhirpath/errors.js";
+import { FhirPathError } from "../fhirpath/errors.js";
 import { convertToBoolean, evaluate, type FpColl } from "../fhirpath/evaluate.js";
 import { parseFhirPath, type Expr } from "../fhirpath/parser.js";
 import {
@@ -204,7 +204,7 @@ function compile(expression: string): Parsed {
   try {
     return { ast: parseFhirPath(expression), failed: false };
   } catch (error) {
-    return { ast: undefined, failed: !(error instanceof UnsupportedFhirPathError) };
+    return { ast: undefined, failed: !(error instanceof FhirPathError) };
   }
 }
 

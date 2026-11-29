@@ -5,7 +5,7 @@ import {
   collectProfileIssues,
   collectProfileVersionIssues,
   complex,
-  defineProfile,
+  defineFhirProfile,
   FhirProfileError,
   generateSnapshot,
   list,
@@ -659,7 +659,7 @@ describe("slice scope: element ids that do not line up with their paths", () => 
 
 describe("resolveSlices: slice elements written in other shapes", () => {
   it("takes a slice whose id is its bare path, and the slice's own fixed value", () => {
-    const sd = defineProfile({
+    const sd = defineFhirProfile({
       url: "http://example.org/StructureDefinition/fixed-slice",
       type: "Observation",
       snapshot: [

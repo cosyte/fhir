@@ -61,7 +61,12 @@ export type { ParsedReference, ReferenceKind } from "./model/reference.js";
 export { parseResource } from "./codec/read.js";
 export type { FhirResource, ReadResult } from "./codec/read.js";
 export { DEFAULT_MAX_DEPTH } from "./codec/options.js";
-export type { ParseLimits, ParseOptions } from "./codec/options.js";
+export type {
+  FhirParseLimits,
+  ParseLimits,
+  FhirParseOptions,
+  ParseOptions,
+} from "./codec/options.js";
 export { serializeResource } from "./codec/write.js";
 export { readRawJson } from "./codec/raw-json.js";
 export type {
@@ -114,6 +119,7 @@ export {
   diagnosticFor,
   validationIssue,
   CODE_SYSTEM_VERSION_RECORD_CODES,
+  CODE_SYSTEM_VERSION_RECORD_URI,
   CODE_SYSTEM_VERSION_RECORD_SYSTEM,
   ISSUE_SEVERITIES,
   ISSUE_TYPES,
@@ -189,10 +195,15 @@ export {
   hasCodeAnySystem,
   hasCoding,
   isRetracted,
+  ALLERGY_CLINICAL_URI,
   ALLERGY_CLINICAL_SYSTEM,
+  ALLERGY_VERIFICATION_URI,
   ALLERGY_VERIFICATION_SYSTEM,
+  CONDITION_CATEGORY_URI,
   CONDITION_CATEGORY_SYSTEM,
+  CONDITION_CLINICAL_URI,
   CONDITION_CLINICAL_SYSTEM,
+  CONDITION_VERIFICATION_URI,
   CONDITION_VERIFICATION_SYSTEM,
   ENTERED_IN_ERROR,
   KNOWN_MODIFIER_EXTENSION_URLS,
@@ -201,6 +212,7 @@ export {
   NOT_TAKEN,
   REFUTED,
   SAFETY_RESOURCE_TYPES,
+  SNOMED_CT_URI,
   SNOMED_SCT,
 } from "./safety/codes.js";
 export type { Coded } from "./safety/codes.js";
@@ -208,10 +220,13 @@ export type { Coded } from "./safety/codes.js";
 // Quantity / UCUM fidelity: value[x] discrimination, UCUM code shape, vital-signs units,
 // dose quantities. Never converts a unit.
 export {
+  LOINC_URI,
   LOINC_SYSTEM,
+  OBSERVATION_CATEGORY_URI,
   OBSERVATION_CATEGORY_SYSTEM,
   readQuantity,
   requiredVitalSignUnits,
+  UCUM_URI,
   UCUM_SYSTEM,
   validateUcumShape,
   VITAL_SIGN_UNITS,
@@ -239,11 +254,17 @@ export { collectQuantityIssues } from "./validate/quantity.js";
 export {
   isKnownSystem,
   KNOWN_SYSTEMS,
+  CPT_URI,
   CPT_SYSTEM,
+  CVX_URI,
   CVX_SYSTEM,
+  ICD9CM_URI,
   ICD9CM_SYSTEM,
+  ICD10CM_URI,
   ICD10CM_SYSTEM,
+  NDC_URI,
   NDC_SYSTEM,
+  RXNORM_URI,
   RXNORM_SYSTEM,
 } from "./terminology/systems.js";
 export {
@@ -309,12 +330,17 @@ export type { ProfileOptions } from "./profiles/validate-profile.js";
 export { collectInvariantIssues } from "./profiles/invariants.js";
 export type { InvariantOptions } from "./profiles/invariants.js";
 
-// The profile growth loop: `defineProfile()` authors a `StructureDefinition` in
+// The profile growth loop: `defineFhirProfile()` authors a `StructureDefinition` in
 // code (the same model `loadStructureDefinition` produces from JSON, one path, no privileged internal
 // shape), and a publishable, spec-grounded profile starter kit dogfoods it. Named real-vendor quirk
 // profiles and a corpus of vendor quirks are not shipped until real samples ground them (no invented
 // vendor behavior).
-export { defineProfile, InvalidProfileError } from "./profiles/define-profile.js";
+export {
+  defineFhirProfile,
+  defineProfile,
+  FhirInvalidProfileError,
+  InvalidProfileError,
+} from "./profiles/define-profile.js";
 export type {
   ProfileConstraintSpec,
   ProfileElementSpec,
@@ -343,6 +369,7 @@ export {
   FHIR_FHIRPATH_ERROR_CODES,
   parseFhirPath,
   tokenize,
+  FhirPathError,
   UnsupportedFhirPathError,
 } from "./fhirpath/index.js";
 export type {

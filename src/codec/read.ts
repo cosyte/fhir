@@ -139,7 +139,7 @@ import {
   type RawMember,
   type RawObject,
 } from "./raw-json.js";
-import { enforceStrict, resolveMaxDepth, type ParseOptions } from "./options.js";
+import { enforceStrict, resolveMaxDepth, type FhirParseOptions } from "./options.js";
 
 /**
  * What a read returns: the resource's model, with the warnings the read recorded on it.
@@ -972,7 +972,7 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
  * JSON round trip of the resource) or let the parsed result go.
  *
  * @param input - JSON text, or a {@link RawJson} tree from {@link readRawJson}.
- * @param options - Strict mode and tighter limits; see {@link ParseOptions}. A limit applies to text
+ * @param options - Strict mode and tighter limits; see {@link FhirParseOptions}. A limit applies to text
  *   input, since a tree is already read.
  * @throws FhirCodecError (`FHIR_INVALID_OPTIONS`) when a limit is not a whole number from 1 to the
  *   reader's default.
@@ -987,7 +987,10 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
  * resource.warnings[0]?.code; // "FHIR_DECIMAL_PRECISION_AT_RISK": 0.010 is kept exactly as written
  * ```
  */
-export function parseResource(input: string | RawJson, options: ParseOptions = {}): FhirResource {
+export function parseResource(
+  input: string | RawJson,
+  options: FhirParseOptions = {},
+): FhirResource {
   const maxDepth = resolveMaxDepth(options);
   // Text is checked whole first, so a malformed document throws before anything is built; the model
   // is then built from its tape, and any raw tree made for part of it is made only as far as it is

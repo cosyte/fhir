@@ -1,7 +1,7 @@
 # FHIRPath coverage against the shared R4 conformance suite
 
 This package ships a **bounded** FHIRPath engine. An expression it cannot lex, parse or evaluate
-raises `UnsupportedFhirPathError`, and the validator reports `FHIR_INVARIANT_UNCHECKED` rather than a
+raises `FhirPathError`, and the validator reports `FHIR_INVARIANT_UNCHECKED` rather than a
 pass, so a constraint the engine cannot evaluate is surfaced and never silently satisfied.
 
 What this file records is how big that bound actually is, measured against a suite neither side
@@ -68,7 +68,7 @@ suite asserts all three numbers, so neither the byte count nor the live count ca
 | bucket                       | cases   | what it means                                                                                                           |
 | ---------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
 | evaluated                    | 210     | the engine produced an answer and it matches the corpus                                                                 |
-| unsupported                  | 690     | the engine itself raised `UnsupportedFhirPathError`                                                                     |
+| unsupported                  | 690     | the engine itself raised `FhirPathError`                                                                                |
 | wrongly answered             | 0       | the engine produced an answer that disagrees, or one the harness cannot compare, **outside a declared mode difference** |
 | marked invalid by the corpus | 35      | the corpus expects a syntax / semantic / execution error, so the case gets no credit either way                         |
 | **total**                    | **935** | every live `<test>` element, each in exactly one bucket                                                                 |
@@ -209,7 +209,7 @@ which is the direction the fail-safe contract forbids.
 - **Correcting the answer**, i.e. selecting nothing for the non-conformant spelling, matches both
   corpus expectations, and is worse still: it turns `Observation.valueQuantity.empty()` and
   `...exists().not()` into a **silent pass** for a caller who wrote the spelling FHIR documents
-  everywhere, which is the one outcome `UnsupportedFhirPathError` exists to prevent.
+  everywhere, which is the one outcome `FhirPathError` exists to prevent.
 
 **The exception is narrow, and every clause of it is re-checked on every run.** It is not a property
 of the name: `classifyCase` counts the case in the invalid bucket only while the corpus still carries
@@ -291,7 +291,7 @@ reaches, which is why they are declared as a mode difference rather than fixed.
    written with no designator is read at the evaluation context's offset, which FHIRPath leaves to
    the engine and which this engine declares to be UTC: the frame the previous lexical comparison
    used implicitly on every value. Every other pair is **undetermined too, and yields `{}`** rather
-   than raising `UnsupportedFhirPathError`, which is the whole of the difference between an ordering
+   than raising `FhirPathError`, which is the whole of the difference between an ordering
    this engine cannot decide and an expression it cannot evaluate: `{}` coerces through
    `convertToBoolean` exactly as a lexical `false` did, so a constraint the lexical comparison
    answered `false` for stays reported at its own code, severity and location, while a refusal would
@@ -365,7 +365,7 @@ nothing in FHIRPath, so `Encounter.name.exists()` over a Patient really is `fals
 than by deciding them (it navigated `Encounter` as an ordinary member), and that is why the refusal
 ships anyway: answering `false` where the generic model has not established the type is a
 determination the model has not made, the wrong-answer-with-no-diagnostic shape
-`UnsupportedFhirPathError` exists to prevent. `unchecked` is visible in the `OperationOutcome`; a
+`FhirPathError` exists to prevent. `unchecked` is visible in the `OperationOutcome`; a
 silent `false` is not. **Rows 3 and 4 are the same refusal's other face:** where the accidental
 navigation happened to _satisfy_ a constraint the package reported nothing at all, and it now reports
 an information-level notice, `valid` unchanged. **Row 5 removes a false positive**, which is the
@@ -397,7 +397,7 @@ because remedy 4 changes the comparison inside it, so it is **not** offered as a
 **"Remedy 2's re-associations were parse errors rather than answers" was true of half the spellings
 and this record applied it to all of them.** With `is` to the LEFT of `|` or of an inequality (row 10,
 and `gender is String > 'test'`) the shipped parser stopped at a trailing token and raised
-`UnsupportedFhirPathError`, so there really was no answer to move: those two are the sentence's
+`FhirPathError`, so there really was no answer to move: those two are the sentence's
 grounds. With `is` to the RIGHT (rows 6 to 9) the expression parses on **both** trees and answers
 differently on each. Those are answers, not parse errors, and rows 6 to 9 are what the sentence was
 denying.
@@ -673,7 +673,7 @@ widening and once against this change, the two outputs diffed; `test/profile-inv
 pins every "this change" cell (`TYPE_TEST_MOVEMENTS`). **Every row moves from `UNCHECKED` to a
 determination, in both directions, and none moves the other way**: no `FHIR_INVARIANT_VIOLATED`, error or
 warning the engine reported before is withdrawn, re-severitied or relocated, because every path this
-widening answers is one that raised `UnsupportedFhirPathError` before it.
+widening answers is one that raised `FhirPathError` before it.
 
 | #   | rule            | constraint expression                        | over                                  | before      | this change |
 | --- | --------------- | -------------------------------------------- | ------------------------------------- | ----------- | ----------- |

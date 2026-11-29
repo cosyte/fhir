@@ -316,6 +316,120 @@ The exact lexical form, what the serializer emits (as a JSON string, per FHIR).
 
 ***
 
+### FhirInvalidProfileError
+
+Thrown by [defineFhirProfile](#definefhirprofile) when a spec is malformed, the conservative-writer guard. The
+message is value-free: it names profile metadata (a `url`, an element `path`, a cardinality number),
+never instance data. A profile is not PHI, but the same value-free discipline is kept throughout.
+
+#### Example
+
+```ts
+import { defineFhirProfile, FhirInvalidProfileError } from "@cosyte/fhir";
+try {
+  defineFhirProfile({ url: "", type: "Patient" });
+} catch (e) {
+  if (e instanceof FhirInvalidProfileError) console.error(e.message); // "profile url is required"
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new FhirInvalidProfileError**(`message`): [`FhirInvalidProfileError`](#fhirinvalidprofileerror)
+
+###### Parameters
+
+###### message
+
+`string`
+
+A value-free description of the authoring error.
+
+###### Returns
+
+[`FhirInvalidProfileError`](#fhirinvalidprofileerror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: `"FHIR_PROFILE_SPEC_INVALID"` = `FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID`
+
+Always `FHIR_PROFILE_SPEC_INVALID`: the spec cannot be authored into a StructureDefinition.
+
+***
+
+### FhirPathError
+
+Thrown when the bounded FHIRPath subset cannot **lex, parse, or evaluate** an expression, an
+unrecognised character, an unsupported function or operator, a construct the evaluator does not
+implement, or a runtime type it cannot reconcile. It is the seam the fail-safe hangs on:
+an invariant whose expression raises this is reported **`FHIR_INVARIANT_UNCHECKED` (information)**, the
+library never claims such a constraint *passed*, only that it could not evaluate it. Widening the
+subset means catching one of these cases in the parser/evaluator, never suppressing it at the call
+site.
+
+The message is **value-free**, it names the offending FHIRPath construct or position, never an
+instance value, so it is safe to surface (PHI discipline).
+
+#### Example
+
+```ts
+import { evaluateInvariant, FhirPathError } from "@cosyte/fhir";
+try {
+  // `descendants()` is outside the bounded subset:
+  throw new FhirPathError("unsupported function descendants()");
+} catch (e) {
+  if (e instanceof FhirPathError) console.error(e.message);
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new FhirPathError**(`message`): [`FhirPathError`](#fhirpatherror)
+
+###### Parameters
+
+###### message
+
+`string`
+
+A value-free description of the construct the subset does not support.
+
+###### Returns
+
+[`FhirPathError`](#fhirpatherror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: `"FHIR_FHIRPATH_UNSUPPORTED"` = `FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED`
+
+Always `FHIR_FHIRPATH_UNSUPPORTED`.
+
+***
+
 ### FhirProfileError
 
 Thrown when a snapshot cannot be generated: an unresolvable `baseDefinition`, or a `baseDefinition`
@@ -656,120 +770,6 @@ The string index (UTF-16 code units) where the failure was detected.
 Where in the input the failure was detected, as an index into the input string in UTF-16 code
 units (JavaScript string indexing), not a byte offset: the two differ once a non-ASCII character
 precedes the failure.
-
-***
-
-### InvalidProfileError
-
-Thrown by [defineProfile](#defineprofile) when a spec is malformed, the conservative-writer guard. The
-message is value-free: it names profile metadata (a `url`, an element `path`, a cardinality number),
-never instance data. A profile is not PHI, but the same value-free discipline is kept throughout.
-
-#### Example
-
-```ts
-import { defineProfile, InvalidProfileError } from "@cosyte/fhir";
-try {
-  defineProfile({ url: "", type: "Patient" });
-} catch (e) {
-  if (e instanceof InvalidProfileError) console.error(e.message); // "profile url is required"
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new InvalidProfileError**(`message`): [`InvalidProfileError`](#invalidprofileerror)
-
-###### Parameters
-
-###### message
-
-`string`
-
-A value-free description of the authoring error.
-
-###### Returns
-
-[`InvalidProfileError`](#invalidprofileerror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### code
-
-> `readonly` **code**: `"FHIR_PROFILE_SPEC_INVALID"` = `FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID`
-
-Always `FHIR_PROFILE_SPEC_INVALID`: the spec cannot be authored into a StructureDefinition.
-
-***
-
-### UnsupportedFhirPathError
-
-Thrown when the bounded FHIRPath subset cannot **lex, parse, or evaluate** an expression, an
-unrecognised character, an unsupported function or operator, a construct the evaluator does not
-implement, or a runtime type it cannot reconcile. It is the seam the fail-safe hangs on:
-an invariant whose expression raises this is reported **`FHIR_INVARIANT_UNCHECKED` (information)**, the
-library never claims such a constraint *passed*, only that it could not evaluate it. Widening the
-subset means catching one of these cases in the parser/evaluator, never suppressing it at the call
-site.
-
-The message is **value-free**, it names the offending FHIRPath construct or position, never an
-instance value, so it is safe to surface (PHI discipline).
-
-#### Example
-
-```ts
-import { evaluateInvariant, UnsupportedFhirPathError } from "@cosyte/fhir";
-try {
-  // `descendants()` is outside the bounded subset:
-  throw new UnsupportedFhirPathError("unsupported function descendants()");
-} catch (e) {
-  if (e instanceof UnsupportedFhirPathError) console.error(e.message);
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new UnsupportedFhirPathError**(`message`): [`UnsupportedFhirPathError`](#unsupportedfhirpatherror)
-
-###### Parameters
-
-###### message
-
-`string`
-
-A value-free description of the construct the subset does not support.
-
-###### Returns
-
-[`UnsupportedFhirPathError`](#unsupportedfhirpatherror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### code
-
-> `readonly` **code**: `"FHIR_FHIRPATH_UNSUPPORTED"` = `FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED`
-
-Always `FHIR_FHIRPATH_UNSUPPORTED`.
 
 ## Interfaces
 
@@ -1522,6 +1522,65 @@ value array and its `_`-sibling array is captured structurally.
 ##### kind
 
 > `readonly` **kind**: `"list"`
+
+***
+
+### FhirParseLimits
+
+The bounds a read may tighten. Each is at most, and by default, the reader's own bound: a limit
+only tightens, because an option that raised one would turn a hardened reader into an exploitable
+one on somebody else's deployment.
+
+#### Example
+
+```ts
+import { parseResource } from "@cosyte/fhir";
+const resource = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
+```
+
+#### Properties
+
+##### maxDepth?
+
+> `readonly` `optional` **maxDepth?**: `number`
+
+The deepest nesting the reader descends before refusing with `FHIR_MAX_DEPTH_EXCEEDED`: a whole
+number from 1 to [DEFAULT\_MAX\_DEPTH](#default_max_depth), which is also the default.
+
+***
+
+### FhirParseOptions
+
+Options for `parseResource` and `parseResourceXml`. Both are optional, and a read with none is
+the lenient read with the reader's own bounds.
+
+#### Example
+
+```ts
+import { FhirCodecError, parseResource } from "@cosyte/fhir";
+try {
+  parseResource('{"resourceType":"Patient","_active":"x"}', { strict: true });
+} catch (err) {
+  if (err instanceof FhirCodecError) console.log(err.code); // FHIR_UNKNOWN_PROPERTY
+}
+```
+
+#### Properties
+
+##### limits?
+
+> `readonly` `optional` **limits?**: [`FhirParseLimits`](#fhirparselimits)
+
+Bounds tighter than the reader's own; see [FhirParseLimits](#fhirparselimits).
+
+##### strict?
+
+> `readonly` `optional` **strict?**: `boolean`
+
+Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
+and location, instead of returning the warning. `FHIR_DECIMAL_PRECISION_AT_RISK` is the one
+exception: it says a spec-clean number was kept exactly, so it is still returned. Off by
+default.
 
 ***
 
@@ -2432,65 +2491,6 @@ The version id from a `/_history/{vid}` suffix, when present.
 
 ***
 
-### ParseLimits
-
-The bounds a read may tighten. Each is at most, and by default, the reader's own bound: a limit
-only tightens, because an option that raised one would turn a hardened reader into an exploitable
-one on somebody else's deployment.
-
-#### Example
-
-```ts
-import { parseResource } from "@cosyte/fhir";
-const resource = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
-```
-
-#### Properties
-
-##### maxDepth?
-
-> `readonly` `optional` **maxDepth?**: `number`
-
-The deepest nesting the reader descends before refusing with `FHIR_MAX_DEPTH_EXCEEDED`: a whole
-number from 1 to [DEFAULT\_MAX\_DEPTH](#default_max_depth), which is also the default.
-
-***
-
-### ParseOptions
-
-Options for `parseResource` and `parseResourceXml`. Both are optional, and a read with none is
-the lenient read with the reader's own bounds.
-
-#### Example
-
-```ts
-import { FhirCodecError, parseResource } from "@cosyte/fhir";
-try {
-  parseResource('{"resourceType":"Patient","_active":"x"}', { strict: true });
-} catch (err) {
-  if (err instanceof FhirCodecError) console.log(err.code); // FHIR_UNKNOWN_PROPERTY
-}
-```
-
-#### Properties
-
-##### limits?
-
-> `readonly` `optional` **limits?**: [`ParseLimits`](#parselimits)
-
-Bounds tighter than the reader's own; see [ParseLimits](#parselimits).
-
-##### strict?
-
-> `readonly` `optional` **strict?**: `boolean`
-
-Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
-and location, instead of returning the warning. `FHIR_DECIMAL_PRECISION_AT_RISK` is the one
-exception: it says a spec-clean number was kept exactly, so it is still returned. Off by
-default.
-
-***
-
 ### PatientAnimal
 
 What [readPatientAnimal](#readpatientanimal) read from a Patient's `patient-animal` extension. Each part is the
@@ -2773,7 +2773,7 @@ way; FHIR JSON says a decimal is a number, so that document is non-conformant ei
 
 > `readonly` **code**: `string` \| `undefined`
 
-`Quantity.code`, the machine-actionable coded unit (UCUM when `system` is [UCUM\_SYSTEM](#ucum_system)).
+`Quantity.code`, the machine-actionable coded unit (UCUM when `system` is [UCUM\_URI](#ucum_uri)).
 
 ##### comparator
 
@@ -4643,6 +4643,18 @@ One item in a FHIRPath collection: a model node, or an engine-computed primitive
 
 ***
 
+### ~~InvalidProfileError~~
+
+> **InvalidProfileError** = [`FhirInvalidProfileError`](#fhirinvalidprofileerror)
+
+The same class type under its old name.
+
+#### Deprecated
+
+Use [FhirInvalidProfileError](#fhirinvalidprofileerror). Removed in the next minor release.
+
+***
+
 ### ~~IssueCode~~
 
 > **IssueCode** = [`FhirWarningCode`](#fhirwarningcode)
@@ -4750,6 +4762,30 @@ Which JSON channel a preserved array came from: the element's own value, or its 
 > **ObservationValueType** = *typeof* [`OBSERVATION_VALUE_TYPES`](#observation_value_types)\[`number`\]
 
 One of the eleven [OBSERVATION\_VALUE\_TYPES](#observation_value_types) `value[x]` variant suffixes.
+
+***
+
+### ~~ParseLimits~~
+
+> **ParseLimits** = [`FhirParseLimits`](#fhirparselimits)
+
+The parse limits under their old name.
+
+#### Deprecated
+
+Use [FhirParseLimits](#fhirparselimits). Removed in the next minor release.
+
+***
+
+### ~~ParseOptions~~
+
+> **ParseOptions** = [`FhirParseOptions`](#fhirparseoptions)
+
+The parse options under their old name.
+
+#### Deprecated
+
+Use [FhirParseOptions](#fhirparseoptions). Removed in the next minor release.
 
 ***
 
@@ -4891,6 +4927,18 @@ The verdict of a UCUM shape check: a well-formed UCUM expression, or a malformed
 
 ***
 
+### ~~UnsupportedFhirPathError~~
+
+> **UnsupportedFhirPathError** = [`FhirPathError`](#fhirpatherror)
+
+The same class type under its old name.
+
+#### Deprecated
+
+Use [FhirPathError](#fhirpatherror). Removed in the next minor release.
+
+***
+
 ### ~~ValidationCode~~
 
 > **ValidationCode** = [`FhirValidationCode`](#fhirvalidationcode)
@@ -4964,9 +5012,21 @@ ABSENCE_CODES.includes("masked"); // true
 
 ***
 
-### ALLERGY\_CLINICAL\_SYSTEM
+### ~~ALLERGY\_CLINICAL\_SYSTEM~~
 
-> `const` **ALLERGY\_CLINICAL\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical"` = `"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical"`
+> `const` **ALLERGY\_CLINICAL\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical"` = `ALLERGY_CLINICAL_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [ALLERGY\_CLINICAL\_URI](#allergy_clinical_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### ALLERGY\_CLINICAL\_URI
+
+> `const` **ALLERGY\_CLINICAL\_URI**: `"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical"` = `"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical"`
 
 AllergyIntolerance `clinicalStatus` code system (`allergyintolerance.html`).
 
@@ -4983,9 +5043,21 @@ the validator must accept *both* systems on this one element. *(US Core AllergyI
 
 ***
 
-### ALLERGY\_VERIFICATION\_SYSTEM
+### ~~ALLERGY\_VERIFICATION\_SYSTEM~~
 
-> `const` **ALLERGY\_VERIFICATION\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification"` = `"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification"`
+> `const` **ALLERGY\_VERIFICATION\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification"` = `ALLERGY_VERIFICATION_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [ALLERGY\_VERIFICATION\_URI](#allergy_verification_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### ALLERGY\_VERIFICATION\_URI
+
+> `const` **ALLERGY\_VERIFICATION\_URI**: `"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification"` = `"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification"`
 
 AllergyIntolerance `verificationStatus` code system, the system ait-1/ait-2 pin.
 
@@ -5095,9 +5167,21 @@ emitted precisely so the silence cannot be read as currency.
 
 ***
 
-### CODE\_SYSTEM\_VERSION\_RECORD\_SYSTEM
+### ~~CODE\_SYSTEM\_VERSION\_RECORD\_SYSTEM~~
 
-> `const` **CODE\_SYSTEM\_VERSION\_RECORD\_SYSTEM**: `"https://cosyte.com/fhir/CodeSystem/code-system-version-record"` = `"https://cosyte.com/fhir/CodeSystem/code-system-version-record"`
+> `const` **CODE\_SYSTEM\_VERSION\_RECORD\_SYSTEM**: `"https://cosyte.com/fhir/CodeSystem/code-system-version-record"` = `CODE_SYSTEM_VERSION_RECORD_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [CODE\_SYSTEM\_VERSION\_RECORD\_URI](#code_system_version_record_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### CODE\_SYSTEM\_VERSION\_RECORD\_URI
+
+> `const` **CODE\_SYSTEM\_VERSION\_RECORD\_URI**: `"https://cosyte.com/fhir/CodeSystem/code-system-version-record"` = `"https://cosyte.com/fhir/CodeSystem/code-system-version-record"`
 
 The canonical identity of the library's own code system for the **code-system release record**
 carried by a membership finding. It names the two-concept vocabulary in
@@ -5110,41 +5194,101 @@ gains nothing here. Renaming this is a breaking change.
 
 ***
 
-### CONDITION\_CATEGORY\_SYSTEM
+### ~~CONDITION\_CATEGORY\_SYSTEM~~
 
-> `const` **CONDITION\_CATEGORY\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/condition-category"` = `"http://terminology.hl7.org/CodeSystem/condition-category"`
+> `const` **CONDITION\_CATEGORY\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/condition-category"` = `CONDITION_CATEGORY_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [CONDITION\_CATEGORY\_URI](#condition_category_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### CONDITION\_CATEGORY\_URI
+
+> `const` **CONDITION\_CATEGORY\_URI**: `"http://terminology.hl7.org/CodeSystem/condition-category"` = `"http://terminology.hl7.org/CodeSystem/condition-category"`
 
 Condition `category` code system carrying `problem-list-item` (the con-3 trigger).
 
 ***
 
-### CONDITION\_CLINICAL\_SYSTEM
+### ~~CONDITION\_CLINICAL\_SYSTEM~~
 
-> `const` **CONDITION\_CLINICAL\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/condition-clinical"` = `"http://terminology.hl7.org/CodeSystem/condition-clinical"`
+> `const` **CONDITION\_CLINICAL\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/condition-clinical"` = `CONDITION_CLINICAL_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [CONDITION\_CLINICAL\_URI](#condition_clinical_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### CONDITION\_CLINICAL\_URI
+
+> `const` **CONDITION\_CLINICAL\_URI**: `"http://terminology.hl7.org/CodeSystem/condition-clinical"` = `"http://terminology.hl7.org/CodeSystem/condition-clinical"`
 
 Condition `clinicalStatus` code system (`condition.html`), the system con-4 pins.
 
 ***
 
-### CONDITION\_VERIFICATION\_SYSTEM
+### ~~CONDITION\_VERIFICATION\_SYSTEM~~
 
-> `const` **CONDITION\_VERIFICATION\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/condition-ver-status"` = `"http://terminology.hl7.org/CodeSystem/condition-ver-status"`
+> `const` **CONDITION\_VERIFICATION\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/condition-ver-status"` = `CONDITION_VERIFICATION_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [CONDITION\_VERIFICATION\_URI](#condition_verification_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### CONDITION\_VERIFICATION\_URI
+
+> `const` **CONDITION\_VERIFICATION\_URI**: `"http://terminology.hl7.org/CodeSystem/condition-ver-status"` = `"http://terminology.hl7.org/CodeSystem/condition-ver-status"`
 
 Condition `verificationStatus` code system, the system con-3/con-5 pin.
 
 ***
 
-### CPT\_SYSTEM
+### ~~CPT\_SYSTEM~~
 
-> `const` **CPT\_SYSTEM**: `"http://www.ama-assn.org/go/cpt"` = `"http://www.ama-assn.org/go/cpt"`
+> `const` **CPT\_SYSTEM**: `"http://www.ama-assn.org/go/cpt"` = `CPT_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [CPT\_URI](#cpt_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### CPT\_URI
+
+> `const` **CPT\_URI**: `"http://www.ama-assn.org/go/cpt"` = `"http://www.ama-assn.org/go/cpt"`
 
 CPT `system` URI, AMA, procedures/billing. **License-restricted**: identity only, no content.
 
 ***
 
-### CVX\_SYSTEM
+### ~~CVX\_SYSTEM~~
 
-> `const` **CVX\_SYSTEM**: `"http://hl7.org/fhir/sid/cvx"` = `"http://hl7.org/fhir/sid/cvx"`
+> `const` **CVX\_SYSTEM**: `"http://hl7.org/fhir/sid/cvx"` = `CVX_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [CVX\_URI](#cvx_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### CVX\_URI
+
+> `const` **CVX\_URI**: `"http://hl7.org/fhir/sid/cvx"` = `"http://hl7.org/fhir/sid/cvx"`
 
 CVX `system` URI, CDC NCIRD, vaccines.
 
@@ -5180,6 +5324,64 @@ FHIR resource, even a Bundle of documents with contained resources, nests far sh
 ```ts
 import { DEFAULT_MAX_DEPTH } from "@cosyte/fhir";
 console.log(DEFAULT_MAX_DEPTH); // 256
+```
+
+***
+
+### ~~defineProfile~~
+
+> `const` **defineProfile**: (`spec`) => [`StructureDefinition`](#structuredefinition) = `defineFhirProfile`
+
+The same function under its old name.
+
+Author a [StructureDefinition](#structuredefinition) programmatically from an ergonomic [ProfileSpec](#profilespec).
+
+The result is the *same* model the profile engine consumes, pass it straight to
+`validateResource(resource, { profiles: [defineFhirProfile(spec)] })`. It is identical to what
+`loadStructureDefinition` produces from the equivalent FHIR `StructureDefinition` JSON: one model,
+two authoring routes.
+
+#### Parameters
+
+##### spec
+
+[`ProfileSpec`](#profilespec)
+
+The ergonomic profile spec.
+
+#### Returns
+
+[`StructureDefinition`](#structuredefinition)
+
+The modeled [StructureDefinition](#structuredefinition).
+
+#### Throws
+
+when the spec is malformed (missing `url`/`type`/element `path`, a bad
+  cardinality, or a `max` below `min`).
+
+#### Example
+
+```ts
+import { defineFhirProfile, primitive, validateResource, parseResource } from "@cosyte/fhir";
+const finalOnly = defineFhirProfile({
+  url: "http://example.org/StructureDefinition/final-observation",
+  type: "Observation",
+  differential: [{ path: "Observation.status", fixed: { type: "Code", value: primitive("final") } }],
+});
+const resource = parseResource('{"resourceType":"Observation","status":"preliminary"}');
+validateResource(resource, { profiles: [finalOnly] }); // → one FHIR_PROFILE_FIXED_MISMATCH
+```
+
+#### Deprecated
+
+Use [defineFhirProfile](#definefhirprofile). Removed in the next minor release.
+
+#### Example
+
+```ts
+import { defineFhirProfile } from "@cosyte/fhir";
+defineFhirProfile({ url: "http://example.org/StructureDefinition/syn", type: "Patient" });
 ```
 
 ***
@@ -5301,7 +5503,7 @@ rather than resolved, never expanded, never fetched, never dropped.
 
 > `const` **FHIR\_FHIRPATH\_ERROR\_CODES**: `object`
 
-Stable codes for [UnsupportedFhirPathError](#unsupportedfhirpatherror).
+Stable codes for [FhirPathError](#fhirpatherror).
 
 #### Type Declaration
 
@@ -5366,7 +5568,7 @@ A snapshot was asked for over a `baseDefinition` the resolver cannot supply.
 
 > `readonly` **FHIR\_PROFILE\_SPEC\_INVALID**: `"FHIR_PROFILE_SPEC_INVALID"` = `"FHIR_PROFILE_SPEC_INVALID"`
 
-`defineProfile` was handed a spec it cannot author a StructureDefinition from.
+`defineFhirProfile` was handed a spec it cannot author a StructureDefinition from.
 
 ***
 
@@ -6449,19 +6651,55 @@ The FHIR XML namespace; the default namespace of every FHIR resource element.
 
 ***
 
-### ICD10CM\_SYSTEM
+### ~~ICD10CM\_SYSTEM~~
 
-> `const` **ICD10CM\_SYSTEM**: `"http://hl7.org/fhir/sid/icd-10-cm"` = `"http://hl7.org/fhir/sid/icd-10-cm"`
+> `const` **ICD10CM\_SYSTEM**: `"http://hl7.org/fhir/sid/icd-10-cm"` = `ICD10CM_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [ICD10CM\_URI](#icd10cm_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### ICD10CM\_URI
+
+> `const` **ICD10CM\_URI**: `"http://hl7.org/fhir/sid/icd-10-cm"` = `"http://hl7.org/fhir/sid/icd-10-cm"`
 
 ICD-10-CM `system` URI, NCHS/CMS, encounter diagnosis / billing.
 
 ***
 
-### ICD9CM\_SYSTEM
+### ~~ICD9CM\_SYSTEM~~
 
-> `const` **ICD9CM\_SYSTEM**: `"http://hl7.org/fhir/sid/icd-9-cm"` = `"http://hl7.org/fhir/sid/icd-9-cm"`
+> `const` **ICD9CM\_SYSTEM**: `"http://hl7.org/fhir/sid/icd-9-cm"` = `ICD9CM_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [ICD9CM\_URI](#icd9cm_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### ICD9CM\_URI
+
+> `const` **ICD9CM\_URI**: `"http://hl7.org/fhir/sid/icd-9-cm"` = `"http://hl7.org/fhir/sid/icd-9-cm"`
 
 ICD-9-CM `system` URI, legacy, crosswalk only.
+
+***
+
+### ~~InvalidProfileError~~
+
+> `const` **InvalidProfileError**: *typeof* [`FhirInvalidProfileError`](#fhirinvalidprofileerror) = `FhirInvalidProfileError`
+
+The same class under its old name: `instanceof InvalidProfileError` still matches.
+
+#### Deprecated
+
+Use [FhirInvalidProfileError](#fhirinvalidprofileerror). Removed in the next minor release.
 
 ***
 
@@ -6640,9 +6878,21 @@ about its codes, and degrades to a non-erroring informational note rather than a
 
 ***
 
-### LOINC\_SYSTEM
+### ~~LOINC\_SYSTEM~~
 
-> `const` **LOINC\_SYSTEM**: `"http://loinc.org"` = `"http://loinc.org"`
+> `const` **LOINC\_SYSTEM**: `"http://loinc.org"` = `LOINC_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [LOINC\_URI](#loinc_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### LOINC\_URI
+
+> `const` **LOINC\_URI**: `"http://loinc.org"` = `"http://loinc.org"`
 
 The LOINC `system` URI, the coding system the vital-signs profile keys its required units on.
 
@@ -6705,9 +6955,21 @@ MODIFIER_ELEMENT_ROOT_TYPES.has("Foo");               // false, such a location 
 
 ***
 
-### NDC\_SYSTEM
+### ~~NDC\_SYSTEM~~
 
-> `const` **NDC\_SYSTEM**: `"http://hl7.org/fhir/sid/ndc"` = `"http://hl7.org/fhir/sid/ndc"`
+> `const` **NDC\_SYSTEM**: `"http://hl7.org/fhir/sid/ndc"` = `NDC_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [NDC\_URI](#ndc_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### NDC\_URI
+
+> `const` **NDC\_URI**: `"http://hl7.org/fhir/sid/ndc"` = `"http://hl7.org/fhir/sid/ndc"`
 
 NDC `system` URI, FDA, drug product/package.
 
@@ -6777,9 +7039,21 @@ off `status` on any resource type, for the reasons on statusSpells.
 
 ***
 
-### OBSERVATION\_CATEGORY\_SYSTEM
+### ~~OBSERVATION\_CATEGORY\_SYSTEM~~
 
-> `const` **OBSERVATION\_CATEGORY\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/observation-category"` = `"http://terminology.hl7.org/CodeSystem/observation-category"`
+> `const` **OBSERVATION\_CATEGORY\_SYSTEM**: `"http://terminology.hl7.org/CodeSystem/observation-category"` = `OBSERVATION_CATEGORY_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [OBSERVATION\_CATEGORY\_URI](#observation_category_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### OBSERVATION\_CATEGORY\_URI
+
+> `const` **OBSERVATION\_CATEGORY\_URI**: `"http://terminology.hl7.org/CodeSystem/observation-category"` = `"http://terminology.hl7.org/CodeSystem/observation-category"`
 
 The `Observation.category` code system that carries the `vital-signs` slice value.
 
@@ -6901,9 +7175,21 @@ as [ValidationIssue.uncheckedConstraint](#uncheckedconstraint).
 
 ***
 
-### RXNORM\_SYSTEM
+### ~~RXNORM\_SYSTEM~~
 
-> `const` **RXNORM\_SYSTEM**: `"http://www.nlm.nih.gov/research/umls/rxnorm"` = `"http://www.nlm.nih.gov/research/umls/rxnorm"`
+> `const` **RXNORM\_SYSTEM**: `"http://www.nlm.nih.gov/research/umls/rxnorm"` = `RXNORM_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [RXNORM\_URI](#rxnorm_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### RXNORM\_URI
+
+> `const` **RXNORM\_URI**: `"http://www.nlm.nih.gov/research/umls/rxnorm"` = `"http://www.nlm.nih.gov/research/umls/rxnorm"`
 
 RxNorm `system` URI, NLM, medications.
 
@@ -7064,11 +7350,23 @@ content, so it rides on the finding as [ValidationIssue.sliceReason](#slicereaso
 
 ***
 
-### SNOMED\_SCT
+### SNOMED\_CT\_URI
 
-> `const` **SNOMED\_SCT**: `"http://snomed.info/sct"` = `"http://snomed.info/sct"`
+> `const` **SNOMED\_CT\_URI**: `"http://snomed.info/sct"` = `"http://snomed.info/sct"`
 
 The SNOMED CT `system` URI (`terminologies-systems.html`).
+
+***
+
+### ~~SNOMED\_SCT~~
+
+> `const` **SNOMED\_SCT**: `"http://snomed.info/sct"` = `SNOMED_CT_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [SNOMED\_CT\_URI](#snomed_ct_uri), named for what it holds. Removed in the next minor release.
 
 ***
 
@@ -7109,9 +7407,21 @@ is a `warning` (a possible legitimate extension), never a false `error`.
 
 ***
 
-### UCUM\_SYSTEM
+### ~~UCUM\_SYSTEM~~
 
-> `const` **UCUM\_SYSTEM**: `"http://unitsofmeasure.org"` = `"http://unitsofmeasure.org"`
+> `const` **UCUM\_SYSTEM**: `"http://unitsofmeasure.org"` = `UCUM_URI`
+
+The same constant under its old name.
+
+#### Deprecated
+
+Use [UCUM\_URI](#ucum_uri), named for what it holds. Removed in the next minor release.
+
+***
+
+### UCUM\_URI
+
+> `const` **UCUM\_URI**: `"http://unitsofmeasure.org"` = `"http://unitsofmeasure.org"`
 
 The UCUM `system` URI (`terminologies-systems.html`), the one system whose codes are UCUM.
 
@@ -7122,6 +7432,18 @@ The UCUM `system` URI (`terminologies-systems.html`), the one system whose codes
 > `const` **UNBOUNDED**: `number` = `Number.POSITIVE_INFINITY`
 
 `1..1` / `0..*` etc. `max` uses [UNBOUNDED](#unbounded) for `*`.
+
+***
+
+### ~~UnsupportedFhirPathError~~
+
+> `const` **UnsupportedFhirPathError**: *typeof* [`FhirPathError`](#fhirpatherror) = `FhirPathError`
+
+The same class under its old name: `instanceof UnsupportedFhirPathError` still matches.
+
+#### Deprecated
+
+Use [FhirPathError](#fhirpatherror). Removed in the next minor release.
 
 ***
 
@@ -8400,14 +8722,14 @@ Read `warnings` on the parsed resource instead. Removed in the next minor releas
 
 ***
 
-### defineProfile()
+### defineFhirProfile()
 
-> **defineProfile**(`spec`): [`StructureDefinition`](#structuredefinition)
+> **defineFhirProfile**(`spec`): [`StructureDefinition`](#structuredefinition)
 
 Author a [StructureDefinition](#structuredefinition) programmatically from an ergonomic [ProfileSpec](#profilespec).
 
 The result is the *same* model the profile engine consumes, pass it straight to
-`validateResource(resource, { profiles: [defineProfile(spec)] })`. It is identical to what
+`validateResource(resource, { profiles: [defineFhirProfile(spec)] })`. It is identical to what
 `loadStructureDefinition` produces from the equivalent FHIR `StructureDefinition` JSON: one model,
 two authoring routes.
 
@@ -8433,8 +8755,8 @@ when the spec is malformed (missing `url`/`type`/element `path`, a bad
 #### Example
 
 ```ts
-import { defineProfile, primitive, validateResource, parseResource } from "@cosyte/fhir";
-const finalOnly = defineProfile({
+import { defineFhirProfile, primitive, validateResource, parseResource } from "@cosyte/fhir";
+const finalOnly = defineFhirProfile({
   url: "http://example.org/StructureDefinition/final-observation",
   type: "Observation",
   differential: [{ path: "Observation.status", fixed: { type: "Code", value: primitive("final") } }],
@@ -8599,7 +8921,7 @@ entryProcessing("searchset");   // "none"       , not a processing request
 Evaluate one FHIRPath invariant `expression` against a focus node.
 
 The result is judged by [convertToBoolean](#converttoboolean) (empty → not satisfied), matching the reference
-validator's coercion. **Fail-safe:** any [UnsupportedFhirPathError](#unsupportedfhirpatherror), or any other evaluation
+validator's coercion. **Fail-safe:** any [FhirPathError](#fhirpatherror), or any other evaluation
 error, yields `{ unchecked: true, satisfied: false }`; the engine never reports a constraint
 *satisfied* on a failure, so an unevaluable expression is surfaced as unchecked, never a false pass.
 
@@ -8831,11 +9153,11 @@ The code to match.
 #### Example
 
 ```ts
-import { getProperty, hasCoding, parseResource, SNOMED_SCT } from "@cosyte/fhir";
+import { getProperty, hasCoding, parseResource, SNOMED_CT_URI } from "@cosyte/fhir";
 const resource = parseResource(
   '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}}',
 );
-hasCoding(getProperty(resource, "code"), SNOMED_SCT, "716186003"); // true
+hasCoding(getProperty(resource, "code"), SNOMED_CT_URI, "716186003"); // true
 ```
 
 ***
@@ -10123,9 +10445,9 @@ JSON text, or a [RawJson](#rawjson) tree from [readRawJson](#readrawjson).
 
 ##### options?
 
-[`ParseOptions`](#parseoptions) = `{}`
+[`FhirParseOptions`](#fhirparseoptions) = `{}`
 
-Strict mode and tighter limits; see [ParseOptions](#parseoptions). A limit applies to text
+Strict mode and tighter limits; see [FhirParseOptions](#fhirparseoptions). A limit applies to text
   input, since a tree is already read.
 
 #### Returns
@@ -10182,9 +10504,9 @@ XML text, or an [XmlElement](#xmlelement) tree from `readRawXml`.
 
 ##### options?
 
-[`ParseOptions`](#parseoptions) = `{}`
+[`FhirParseOptions`](#fhirparseoptions) = `{}`
 
-Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A limit
+Strict mode and tighter limits, as for `parseResource`; see `FhirParseOptions`. A limit
   applies to text input, since a tree is already read.
 
 #### Returns

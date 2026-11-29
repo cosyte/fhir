@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   collectInvariantIssues,
-  defineProfile,
+  defineFhirProfile,
   diagnosticFor,
   nodesEquivalent,
   parseResource,
@@ -299,8 +299,8 @@ describe("AC-7: a type-matching profile whose snapshot carries R4's dom-3 as wri
   const DOM3 =
     "contained.where((('#'+id in (%resource.descendants().reference | %resource.descendants().as(canonical) | %resource.descendants().as(uri) | %resource.descendants().as(url))) or descendants().where(reference = '#').exists() or descendants().where(as(canonical) = '#').exists() or descendants().where(as(canonical) = '#').exists()).not()).trace('unmatched', id).empty()";
 
-  function carryingDom3(type: string, expression: string): ReturnType<typeof defineProfile> {
-    return defineProfile({
+  function carryingDom3(type: string, expression: string): ReturnType<typeof defineFhirProfile> {
+    return defineFhirProfile({
       url: `http://example.org/StructureDefinition/${type}-carries-dom-3`,
       type,
       snapshot: [{ path: type, constraint: [{ key: "dom-3", severity: "error", expression }] }],
@@ -464,7 +464,7 @@ describe("AC-4: a key the safety layer evaluates is reported exactly once", () =
       expect(carrying(validate(doc), key)).toHaveLength(1);
     });
     it(`AC-4: ${key} is reported once with a ${type} profile whose snapshot carries it`, () => {
-      const profile = defineProfile({
+      const profile = defineFhirProfile({
         url: `http://example.org/StructureDefinition/carries-${key}`,
         type,
         snapshot: [{ path: type, constraint: [{ key, severity: "error", expression }] }],
@@ -832,11 +832,11 @@ describe("AC-9: a conformant document of each type validates clean, from JSON an
 });
 
 /** A snapshot carrying the four base constraints AC-10 names, at the paths R4 carries them. */
-function baseConstraintProfile(): ReturnType<typeof defineProfile> {
+function baseConstraintProfile(): ReturnType<typeof defineFhirProfile> {
   const c = (key: string, expression: string): ProfileConstraintSpec[] => [
     { key, severity: "error", expression },
   ];
-  return defineProfile({
+  return defineFhirProfile({
     url: "http://example.org/StructureDefinition/patient-base-constraints",
     type: "Patient",
     snapshot: [
@@ -903,7 +903,7 @@ describe("AC-10: a profile carrying a base constraint does not double its findin
   });
 
   it("AC-10: a profile constraint the base layer does not make is still reported", () => {
-    const profile = defineProfile({
+    const profile = defineFhirProfile({
       url: "http://example.org/StructureDefinition/patient-local",
       type: "Patient",
       snapshot: [

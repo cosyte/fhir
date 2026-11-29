@@ -1,6 +1,6 @@
 /**
  * The publishable **profile starter kit**, spec-grounded example profiles, each
- * authored through the public {@link defineProfile} API.
+ * authored through the public {@link defineFhirProfile} API.
  *
  * These are *templates*, not authoritative conformance statements. Each is a small, self-contained
  * `StructureDefinition` a consumer can pass straight to `validateResource({ profiles })`, read as a
@@ -11,7 +11,7 @@
  * encoded when a real, de-identified vendor artifact grounds it.)
  *
  * **They dogfood the public path.** Nothing here reaches for a privileged internal builder: a starter
- * profile is `defineProfile(spec)`, exactly what a user writes. That is the point of the growth
+ * profile is `defineFhirProfile(spec)`, exactly what a user writes. That is the point of the growth
  * loop, the built-in profiles and a user's profiles are the same kind of object, built the same way.
  *
  * **Self-contained by design.** Each starter carries only a `differential` and no `baseDefinition`, so
@@ -25,8 +25,8 @@
 
 import { PATIENT_ANIMAL_EXTENSION_URL } from "../helpers/patient-animal.js";
 import { complex, list, primitive } from "../model/node.js";
-import { OBSERVATION_CATEGORY_SYSTEM, VITAL_SIGNS_CATEGORY } from "../quantity/ucum.js";
-import { defineProfile, type ProfileElementSpec } from "./define-profile.js";
+import { OBSERVATION_CATEGORY_URI, VITAL_SIGNS_CATEGORY } from "../quantity/ucum.js";
+import { defineFhirProfile, type ProfileElementSpec } from "./define-profile.js";
 import type { StructureDefinition } from "./structure-definition.js";
 
 /** The canonical URL prefix the starter-kit profiles are published under. */
@@ -43,7 +43,7 @@ export const STARTER_PROFILE_BASE_URL = "https://cosyte.com/fhir/StructureDefini
  * discriminator. Fixed UCUM units per vital sign are surfaced by the quantity layer
  * (`VITAL_SIGN_UNITS`), not re-encoded here.
  */
-export const VITAL_SIGN_OBSERVATION_STARTER: StructureDefinition = defineProfile({
+export const VITAL_SIGN_OBSERVATION_STARTER: StructureDefinition = defineFhirProfile({
   url: `${STARTER_PROFILE_BASE_URL}/starter-vital-sign-observation`,
   name: "StarterVitalSignObservation",
   type: "Observation",
@@ -72,7 +72,7 @@ export const VITAL_SIGN_OBSERVATION_STARTER: StructureDefinition = defineProfile
             name: "coding",
             value: list([
               complex([
-                { name: "system", value: primitive(OBSERVATION_CATEGORY_SYSTEM) },
+                { name: "system", value: primitive(OBSERVATION_CATEGORY_URI) },
                 { name: "code", value: primitive(VITAL_SIGNS_CATEGORY) },
               ]),
             ]),
@@ -91,7 +91,7 @@ export const VITAL_SIGN_OBSERVATION_STARTER: StructureDefinition = defineProfile
  * **not** bind `identifier.type`: US Core does neither, and inventing an MRN slice is exactly the
  * wrong-patient-merge hazard.
  */
-export const PATIENT_IDENTIFIER_STARTER: StructureDefinition = defineProfile({
+export const PATIENT_IDENTIFIER_STARTER: StructureDefinition = defineFhirProfile({
   url: `${STARTER_PROFILE_BASE_URL}/starter-patient-identifier`,
   name: "StarterPatientIdentifier",
   type: "Patient",
@@ -147,7 +147,7 @@ function animalPart(name: string, min: number, valueSet: string): readonly Profi
  * this one would report every human Patient as missing the extension. Pass it on its own, for the
  * Patients you know are animals, or look it up with {@link starterProfile}.
  */
-export const VETERINARY_PATIENT_STARTER: StructureDefinition = defineProfile({
+export const VETERINARY_PATIENT_STARTER: StructureDefinition = defineFhirProfile({
   url: `${STARTER_PROFILE_BASE_URL}/starter-veterinary-patient`,
   name: "StarterVeterinaryPatient",
   type: "Patient",

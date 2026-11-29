@@ -6,7 +6,7 @@ import {
   parseFhirPath,
   parseResource,
   tokenize,
-  UnsupportedFhirPathError,
+  FhirPathError,
   type FhirComplex,
   type FpColl,
 } from "../src/index.js";
@@ -56,9 +56,9 @@ describe("tokenize", () => {
   });
 
   it("throws on an unrecognised character or bad escape", () => {
-    expect(() => tokenize("a @ b")).toThrow(UnsupportedFhirPathError);
-    expect(() => tokenize("'\\x'")).toThrow(UnsupportedFhirPathError);
-    expect(() => tokenize("'unterminated")).toThrow(UnsupportedFhirPathError);
+    expect(() => tokenize("a @ b")).toThrow(FhirPathError);
+    expect(() => tokenize("'\\x'")).toThrow(FhirPathError);
+    expect(() => tokenize("'unterminated")).toThrow(FhirPathError);
   });
 });
 
@@ -80,9 +80,9 @@ describe("parseFhirPath: precedence", () => {
   });
 
   it("throws on a dangling operator or trailing token", () => {
-    expect(() => parseFhirPath("and x")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath("a b")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath("a.")).toThrow(UnsupportedFhirPathError);
+    expect(() => parseFhirPath("and x")).toThrow(FhirPathError);
+    expect(() => parseFhirPath("a b")).toThrow(FhirPathError);
+    expect(() => parseFhirPath("a.")).toThrow(FhirPathError);
   });
 });
 
@@ -403,10 +403,10 @@ describe("tokenize / parseFhirPath: remaining lexer & parser branches", () => {
   });
 
   it("rejects malformed delimited identifiers, env/special vars", () => {
-    expect(() => tokenize("`unterminated")).toThrow(UnsupportedFhirPathError);
-    expect(() => tokenize("`a\\b`")).toThrow(UnsupportedFhirPathError);
-    expect(() => tokenize("% ")).toThrow(UnsupportedFhirPathError);
-    expect(() => tokenize("$ ")).toThrow(UnsupportedFhirPathError);
+    expect(() => tokenize("`unterminated")).toThrow(FhirPathError);
+    expect(() => tokenize("`a\\b`")).toThrow(FhirPathError);
+    expect(() => tokenize("% ")).toThrow(FhirPathError);
+    expect(() => tokenize("$ ")).toThrow(FhirPathError);
   });
 
   it("parses qualified type specifiers and parenthesised groups", () => {
@@ -415,22 +415,22 @@ describe("tokenize / parseFhirPath: remaining lexer & parser branches", () => {
   });
 
   it("rejects an unclosed group, empty-literal, and malformed type name", () => {
-    expect(() => parseFhirPath("(a")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath("{")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath("a is 3")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath("")).toThrow(UnsupportedFhirPathError);
+    expect(() => parseFhirPath("(a")).toThrow(FhirPathError);
+    expect(() => parseFhirPath("{")).toThrow(FhirPathError);
+    expect(() => parseFhirPath("a is 3")).toThrow(FhirPathError);
+    expect(() => parseFhirPath("")).toThrow(FhirPathError);
   });
 
   it("parses (but defers) arithmetic and multi-argument calls; rejects stray symbols", () => {
     expect(parseFhirPath("a * b").kind).toBe("binary");
     expect(parseFhirPath("a div b").kind).toBe("binary");
     expect(parseFhirPath("x.combine(a, b)").kind).toBe("call");
-    expect(() => parseFhirPath("a.'x'")).toThrow(UnsupportedFhirPathError);
-    expect(() => parseFhirPath(",")).toThrow(UnsupportedFhirPathError);
+    expect(() => parseFhirPath("a.'x'")).toThrow(FhirPathError);
+    expect(() => parseFhirPath(",")).toThrow(FhirPathError);
   });
 
   it("rejects a bad unicode escape", () => {
-    expect(() => tokenize("'\\uZZZZ'")).toThrow(UnsupportedFhirPathError);
+    expect(() => tokenize("'\\uZZZZ'")).toThrow(FhirPathError);
   });
 });
 
@@ -554,14 +554,14 @@ describe("evaluate: a type-qualified path head resolves against a matching resou
   });
 
   it("refuses a qualifier the focus does not match, rather than answering", () => {
-    expect(() => run("Encounter.name.given")).toThrow(UnsupportedFhirPathError);
+    expect(() => run("Encounter.name.given")).toThrow(FhirPathError);
     expect(() => run("Encounter.name.given")).toThrow(/type-qualified path head 'Encounter'/);
   });
 
   it("refuses a type-qualified head over a focus that is not a resource root", () => {
     // Inside a filter the focus is a HumanName element, and the generic model carries no datatype
     // name, so there is nothing to check `Patient` against. Per item, and lazily.
-    expect(() => run("name.where(Patient.given.exists())")).toThrow(UnsupportedFhirPathError);
+    expect(() => run("name.where(Patient.given.exists())")).toThrow(FhirPathError);
     // An empty focus has nothing to check either, which is what lets a case whose input document is
     // unreadable still be scored on a document-independent refusal.
     const resource = parse(patient);

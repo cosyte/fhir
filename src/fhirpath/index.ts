@@ -5,7 +5,7 @@
  * This is a **vendored, capped subset** of FHIRPath, not a general engine and not a runtime
  * dependency: it evaluates the `constraint.expression`s and discriminator-shaped paths the R4 /
  * US Core invariant set uses, and **refuses everything else** by raising
- * {@link ./errors.js UnsupportedFhirPathError}. The refusal is the feature, the validator turns it
+ * {@link ./errors.js FhirPathError}. The refusal is the feature, the validator turns it
  * into `FHIR_INVARIANT_UNCHECKED` (fail-safe: an expression the subset cannot evaluate is
  * reported unchecked, never silently passed).
  *
@@ -16,7 +16,7 @@ import { convertToBoolean, evaluate, focusCollection } from "./evaluate.js";
 import { parseFhirPath } from "./parser.js";
 import type { FhirComplex, FhirNode } from "../model/node.js";
 
-export { FHIR_FHIRPATH_ERROR_CODES, UnsupportedFhirPathError } from "./errors.js";
+export { FHIR_FHIRPATH_ERROR_CODES, FhirPathError, UnsupportedFhirPathError } from "./errors.js";
 export type { FhirPathErrorCode } from "./errors.js";
 export { tokenize } from "./lexer.js";
 export type { Token, TokenType } from "./lexer.js";
@@ -40,7 +40,7 @@ export interface InvariantResult {
  * Evaluate one FHIRPath invariant `expression` against a focus node.
  *
  * The result is judged by {@link convertToBoolean} (empty → not satisfied), matching the reference
- * validator's coercion. **Fail-safe:** any {@link UnsupportedFhirPathError}, or any other evaluation
+ * validator's coercion. **Fail-safe:** any {@link FhirPathError}, or any other evaluation
  * error, yields `{ unchecked: true, satisfied: false }`; the engine never reports a constraint
  * *satisfied* on a failure, so an unevaluable expression is surfaced as unchecked, never a false pass.
  *

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertSafeToSummarize,
   decimal,
-  defineProfile,
+  defineFhirProfile,
   FHIR_FHIRPATH_ERROR_CODES,
   FHIR_PROFILE_ERROR_CODES,
   FHIR_SAFETY_ERROR_CODES,
@@ -19,10 +19,10 @@ import {
   FhirValueError,
   generateSnapshot,
   integer64,
-  InvalidProfileError,
+  FhirInvalidProfileError,
   parseFhirPath,
   parseResource,
-  UnsupportedFhirPathError,
+  FhirPathError,
 } from "../src/index.js";
 
 function thrown(run: () => unknown): unknown {
@@ -66,16 +66,16 @@ describe("value factories throw a coded FhirValueError that does not quote their
 });
 
 describe("the other errors carry a code from their registry", () => {
-  it("InvalidProfileError carries FHIR_PROFILE_SPEC_INVALID", () => {
-    const error = thrown(() => defineProfile({ url: "", type: "Patient" }));
-    expect(error).toBeInstanceOf(InvalidProfileError);
-    expect((error as InvalidProfileError).code).toBe(
+  it("FhirInvalidProfileError carries FHIR_PROFILE_SPEC_INVALID", () => {
+    const error = thrown(() => defineFhirProfile({ url: "", type: "Patient" }));
+    expect(error).toBeInstanceOf(FhirInvalidProfileError);
+    expect((error as FhirInvalidProfileError).code).toBe(
       FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID,
     );
   });
 
   it("FhirProfileError carries the reason snapshot generation failed", () => {
-    const orphan = defineProfile({
+    const orphan = defineFhirProfile({
       url: "http://example.org/StructureDefinition/syn-orphan",
       type: "Patient",
       baseDefinition: "http://example.org/StructureDefinition/syn-missing",
@@ -85,7 +85,7 @@ describe("the other errors carry a code from their registry", () => {
     expect((unresolved as FhirProfileError).code).toBe(
       FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_BASE_UNRESOLVED,
     );
-    const looped = defineProfile({
+    const looped = defineFhirProfile({
       url: "http://example.org/StructureDefinition/syn-loop",
       type: "Patient",
       baseDefinition: "http://example.org/StructureDefinition/syn-loop",
@@ -94,12 +94,10 @@ describe("the other errors carry a code from their registry", () => {
     expect((cycle as FhirProfileError).code).toBe(FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_BASE_CYCLE);
   });
 
-  it("UnsupportedFhirPathError carries FHIR_FHIRPATH_UNSUPPORTED", () => {
+  it("FhirPathError carries FHIR_FHIRPATH_UNSUPPORTED", () => {
     const error = thrown(() => parseFhirPath("name.descendants("));
-    expect(error).toBeInstanceOf(UnsupportedFhirPathError);
-    expect((error as UnsupportedFhirPathError).code).toBe(
-      FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED,
-    );
+    expect(error).toBeInstanceOf(FhirPathError);
+    expect((error as FhirPathError).code).toBe(FHIR_FHIRPATH_ERROR_CODES.FHIR_FHIRPATH_UNSUPPORTED);
   });
 
   it("FhirSafetyError carries FHIR_UNSAFE_TO_SUMMARIZE", () => {

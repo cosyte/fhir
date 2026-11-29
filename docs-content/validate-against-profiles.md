@@ -12,9 +12,9 @@ the library never claims conformance to a version of a profile you did not choos
 `StructureDefinition` with `loadStructureDefinition`, or author one in code:
 
 ```ts runnable
-import { defineProfile, parseResource, validateResource } from "@cosyte/fhir";
+import { defineFhirProfile, parseResource, validateResource } from "@cosyte/fhir";
 
-const localObservation = defineProfile({
+const localObservation = defineFhirProfile({
   url: "http://example.org/StructureDefinition/local-observation",
   name: "LocalObservation",
   type: "Observation",
@@ -88,7 +88,7 @@ outcome.issues.some((issue) => issue.code === "FHIR_CARDINALITY_MIN"); // => tru
 - [`validateResource`](./api/@cosyte/fhir.md#validateresource), its
   [`ValidateOptions`](./api/@cosyte/fhir.md#validateoptions) and the
   [`ValidationResult`](./api/@cosyte/fhir.md#validationresult) it returns.
-- [`defineProfile`](./api/@cosyte/fhir.md#defineprofile) and
+- [`defineFhirProfile`](./api/@cosyte/fhir.md#definefhirprofile) and
   [`loadStructureDefinition`](./api/@cosyte/fhir.md#loadstructuredefinition).
 - [`STARTER_PROFILES`](./api/@cosyte/fhir.md#starter_profiles) and
   [`FHIR_VALIDATION_CODES`](./api/@cosyte/fhir.md#validation_codes), which lists every code a finding can carry.

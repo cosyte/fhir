@@ -70,12 +70,12 @@
 import { getProperty, rootPath, type FhirComplex } from "../model/index.js";
 import { membersNamed } from "../model/node.js";
 import {
-  ALLERGY_VERIFICATION_SYSTEM,
+  ALLERGY_VERIFICATION_URI,
   choicePresent,
   codingsOf,
-  CONDITION_CATEGORY_SYSTEM,
-  CONDITION_CLINICAL_SYSTEM,
-  CONDITION_VERIFICATION_SYSTEM,
+  CONDITION_CATEGORY_URI,
+  CONDITION_CLINICAL_URI,
+  CONDITION_VERIFICATION_URI,
   ENTERED_IN_ERROR,
   hasCoding,
   isRetracted,
@@ -245,7 +245,7 @@ function invariant(
 function checkAllergyIntolerance(resource: FhirComplex, issues: ValidationIssue[]): void {
   const verEIE = safetyHasCoding(
     getProperty(resource, "verificationStatus"),
-    ALLERGY_VERIFICATION_SYSTEM,
+    ALLERGY_VERIFICATION_URI,
     ENTERED_IN_ERROR,
   );
   const clinicalPresent = getProperty(resource, "clinicalStatus") !== undefined;
@@ -279,7 +279,7 @@ function checkAllergyIntolerance(resource: FhirComplex, issues: ValidationIssue[
 function checkCondition(resource: FhirComplex, issues: ValidationIssue[]): void {
   const verEIE = safetyHasCoding(
     getProperty(resource, "verificationStatus"),
-    CONDITION_VERIFICATION_SYSTEM,
+    CONDITION_VERIFICATION_URI,
     ENTERED_IN_ERROR,
   );
   const clinicalStatus = getProperty(resource, "clinicalStatus");
@@ -288,7 +288,7 @@ function checkCondition(resource: FhirComplex, issues: ValidationIssue[]): void 
   // con-3 (warning, intent, see note above).
   const problemListItem = hasCoding(
     getProperty(resource, "category"),
-    CONDITION_CATEGORY_SYSTEM,
+    CONDITION_CATEGORY_URI,
     "problem-list-item",
   );
   if (!clinicalPresent && !verEIE && problemListItem) {
@@ -299,7 +299,7 @@ function checkCondition(resource: FhirComplex, issues: ValidationIssue[]): void 
   if (choicePresent(resource, "abatement")) {
     const abatedOk = safetyCodingsOf(clinicalStatus).some(
       (c) =>
-        c.system === CONDITION_CLINICAL_SYSTEM &&
+        c.system === CONDITION_CLINICAL_URI &&
         (c.code === "resolved" || c.code === "remission" || c.code === "inactive"),
     );
     if (!abatedOk) invariant(issues, "con-4", ISSUE_SEVERITIES.ERROR, "Condition.clinicalStatus");

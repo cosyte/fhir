@@ -33,7 +33,7 @@ import { complex, list, primitive, type FhirComplex, type FhirProperty } from ".
 import {
   diagnosticFor,
   CODE_SYSTEM_VERSION_RECORD_CODES,
-  CODE_SYSTEM_VERSION_RECORD_SYSTEM,
+  CODE_SYSTEM_VERSION_RECORD_URI,
   ISSUE_SEVERITIES,
   ISSUE_TYPES,
   type CodeSystemVersionRecord,
@@ -88,7 +88,7 @@ function recordCoding(record: CodeSystemVersionRecord): FhirComplex {
     ? CODE_SYSTEM_VERSION_RECORD_CODES.DECLARED
     : CODE_SYSTEM_VERSION_RECORD_CODES.UNDECLARED;
   return complex([
-    { name: "system", value: primitive(CODE_SYSTEM_VERSION_RECORD_SYSTEM) },
+    { name: "system", value: primitive(CODE_SYSTEM_VERSION_RECORD_URI) },
     { name: "code", value: primitive(marker) },
   ]);
 }

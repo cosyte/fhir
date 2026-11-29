@@ -11,13 +11,13 @@ import { describe, expect, it } from "vitest";
 import {
   collectTerminologyIssues,
   complex,
-  ICD10CM_SYSTEM,
+  ICD10CM_URI,
   list,
   loadStructureDefinition,
   parseResource,
   primitive,
   resolveElement,
-  RXNORM_SYSTEM,
+  RXNORM_URI,
   validateResource,
   type FhirComplex,
   type StructureDefinition,
@@ -49,7 +49,7 @@ function coding(system: string, code: string): FhirComplex {
 describe("terminology over every shape a coded element arrives in", () => {
   it("locates a single coding object without an index", () => {
     const issues = collectTerminologyIssues(
-      allergy(complex([{ name: "coding", value: coding(ICD10CM_SYSTEM, "T78.40") }])),
+      allergy(complex([{ name: "coding", value: coding(ICD10CM_URI, "T78.40") }])),
       "AllergyIntolerance",
     );
     expect(issues.map((i) => [i.code, i.severity, i.expression])).toEqual([
@@ -61,7 +61,7 @@ describe("terminology over every shape a coded element arrives in", () => {
     const issues = collectTerminologyIssues(
       allergy(
         complex([
-          { name: "coding", value: list([primitive("stray"), coding(ICD10CM_SYSTEM, "T78.40")]) },
+          { name: "coding", value: list([primitive("stray"), coding(ICD10CM_URI, "T78.40")]) },
         ]),
       ),
       "AllergyIntolerance",
@@ -78,7 +78,7 @@ describe("terminology over every shape a coded element arrives in", () => {
   it("asks the service only about an expected system, and records its answer", () => {
     const asked: string[] = [];
     const issues = collectTerminologyIssues(
-      allergy(complex([{ name: "coding", value: coding(RXNORM_SYSTEM, "0000000") }])),
+      allergy(complex([{ name: "coding", value: coding(RXNORM_URI, "0000000") }])),
       "AllergyIntolerance",
       {
         terminology: {

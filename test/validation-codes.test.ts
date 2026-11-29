@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   diagnosticFor,
   CODE_SYSTEM_VERSION_RECORD_CODES,
-  CODE_SYSTEM_VERSION_RECORD_SYSTEM,
+  CODE_SYSTEM_VERSION_RECORD_URI,
   ISSUE_SEVERITIES,
   ISSUE_TYPES,
   PROFILE_UNCHECKED_CONSTRAINTS,
@@ -265,11 +265,11 @@ describe("validation code / severity / issue-type registries (stable public cont
       DECLARED: "declared",
       UNDECLARED: "undeclared",
     });
-    expect(CODE_SYSTEM_VERSION_RECORD_SYSTEM).toBe(
+    expect(CODE_SYSTEM_VERSION_RECORD_URI).toBe(
       "https://cosyte.com/fhir/CodeSystem/code-system-version-record",
     );
     // It is this library's own canonical, deliberately not a third-party code-system identity.
-    expect(Object.values(FHIR_VALIDATION_CODES)).not.toContain(CODE_SYSTEM_VERSION_RECORD_SYSTEM);
+    expect(Object.values(FHIR_VALIDATION_CODES)).not.toContain(CODE_SYSTEM_VERSION_RECORD_URI);
   });
 
   it("carries the release record only where a service produced the finding, never elsewhere", () => {

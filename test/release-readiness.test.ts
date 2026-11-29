@@ -1557,7 +1557,10 @@ describe("the certified public surface matches the package entry point", () => {
     // FHIR_SERIALIZE_ERROR_CODES, FHIR_VALIDATION_CODES and FHIR_NDJSON_ERROR_CODES.
     // Five with the coded errors: FhirValueError and the registries FHIR_VALUE_ERROR_CODES,
     // FHIR_PROFILE_ERROR_CODES, FHIR_FHIRPATH_ERROR_CODES and FHIR_SAFETY_ERROR_CODES.
-    expect(INVENTORY.values).toHaveLength(186);
+    // Nineteen with the renames, each new name beside its old one for one minor release: the
+    // sixteen code-system constants now named *_URI, defineFhirProfile, FhirInvalidProfileError and
+    // FhirPathError.
+    expect(INVENTORY.values).toHaveLength(205);
     // Two type-only exports added (IntentReport,
     // MedicationRequestIntent), the types of the two safety readout fields that change adds.
     // Two more (DatatypeUseCode, DatatypeUseReport), the types of
@@ -1565,7 +1568,7 @@ describe("the certified public surface matches the package entry point", () => {
     // One runtime name and three types added with the type slicing discriminator:
     // SLICE_UNCHECKED_REASONS, SliceUncheckedReason, SliceContext and SliceEnvironment. One type
     // with the profile element checks: ProfileUncheckedConstraint. Two with the parse options:
-    // ParseOptions and ParseLimits. Three with the warnings on the parsed resource: FhirResource,
+    // FhirParseOptions and FhirParseLimits. Three with the warnings on the parsed resource: FhirResource,
     // FhirParseWarning and FhirPosition.
     // Five with the prefixed code unions: FhirWarningCode, FhirFatalCode, FhirSerializeErrorCode,
     // FhirValidationCode and FhirNdjsonErrorCode.
@@ -1574,7 +1577,8 @@ describe("the certified public surface matches the package entry point", () => {
     // Five with the terminology contract of @cosyte/terminology: FhirTerminologyService,
     // FhirTerminologyCoding, FhirValueSetMembership, FhirValueSetMemberDecided and
     // FhirValueSetMemberUndetermined.
-    expect(INVENTORY.types).toHaveLength(130);
+    // Two with the renames: FhirParseOptions and FhirParseLimits beside their old names.
+    expect(INVENTORY.types).toHaveLength(132);
     expect(INVENTORY.exportSubpaths).toHaveLength(3);
   });
 

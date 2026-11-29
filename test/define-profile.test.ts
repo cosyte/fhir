@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  defineProfile,
-  InvalidProfileError,
+  defineFhirProfile,
+  FhirInvalidProfileError,
   UNBOUNDED,
   complex,
   list,
@@ -14,9 +14,9 @@ import {
 } from "../src/index.js";
 import { req } from "./_util.js";
 
-describe("defineProfile: authoring", () => {
+describe("defineFhirProfile: authoring", () => {
   it("builds a StructureDefinition the engine consumes", () => {
-    const sd = defineProfile({
+    const sd = defineFhirProfile({
       url: "http://example.org/StructureDefinition/final-observation",
       type: "Observation",
       differential: [
@@ -32,7 +32,7 @@ describe("defineProfile: authoring", () => {
   });
 
   it("normalizes max '*' to UNBOUNDED and a numeric max verbatim", () => {
-    const sd = defineProfile({
+    const sd = defineFhirProfile({
       url: "http://x",
       type: "Observation",
       differential: [
@@ -45,7 +45,7 @@ describe("defineProfile: authoring", () => {
   });
 
   it("derives a sliceName from the element id and defaults a constraint severity to error", () => {
-    const sd = defineProfile({
+    const sd = defineFhirProfile({
       url: "http://x",
       type: "Observation",
       differential: [
@@ -64,11 +64,11 @@ describe("defineProfile: authoring", () => {
     });
   });
 
-  it("throws InvalidProfileError on a malformed spec (the conservative-writer guard)", () => {
-    expect(() => defineProfile({ url: "", type: "Patient" })).toThrow(InvalidProfileError);
-    expect(() => defineProfile({ url: "http://x", type: "" })).toThrow(InvalidProfileError);
+  it("throws FhirInvalidProfileError on a malformed spec (the conservative-writer guard)", () => {
+    expect(() => defineFhirProfile({ url: "", type: "Patient" })).toThrow(FhirInvalidProfileError);
+    expect(() => defineFhirProfile({ url: "http://x", type: "" })).toThrow(FhirInvalidProfileError);
     expect(() =>
-      defineProfile({
+      defineFhirProfile({
         url: "http://x",
         type: "Patient",
         differential: [
@@ -77,31 +77,31 @@ describe("defineProfile: authoring", () => {
       }),
     ).toThrow(/missing a key/);
     expect(() =>
-      defineProfile({
+      defineFhirProfile({
         url: "http://x",
         type: "Patient",
         differential: [{ path: "Patient.name", constraint: [{ key: "pat-x", expression: "" }] }],
       }),
     ).toThrow(/pat-x on Patient.name is missing an expression/);
     expect(() =>
-      defineProfile({ url: "http://x", type: "Patient", differential: [{ path: "" }] }),
-    ).toThrow(InvalidProfileError);
+      defineFhirProfile({ url: "http://x", type: "Patient", differential: [{ path: "" }] }),
+    ).toThrow(FhirInvalidProfileError);
     expect(() =>
-      defineProfile({
+      defineFhirProfile({
         url: "http://x",
         type: "Patient",
         differential: [{ path: "Patient.name", min: -1 }],
       }),
     ).toThrow(/non-negative integer/);
     expect(() =>
-      defineProfile({
+      defineFhirProfile({
         url: "http://x",
         type: "Patient",
         differential: [{ path: "Patient.name", min: 2, max: 1 }],
       }),
     ).toThrow(/below its min/);
     expect(() =>
-      defineProfile({
+      defineFhirProfile({
         url: "http://x",
         type: "Patient",
         differential: [{ path: "Patient.name", max: 1.5 }],
@@ -111,20 +111,20 @@ describe("defineProfile: authoring", () => {
 
   it("keeps its diagnostics value-free (profile metadata only)", () => {
     try {
-      defineProfile({
+      defineFhirProfile({
         url: "http://x",
         type: "Patient",
         differential: [{ path: "Patient.name", min: 2, max: 1 }],
       });
       expect.unreachable("should have thrown");
     } catch (e) {
-      expect(e).toBeInstanceOf(InvalidProfileError);
-      expect((e as InvalidProfileError).message).toContain("Patient.name");
+      expect(e).toBeInstanceOf(FhirInvalidProfileError);
+      expect((e as FhirInvalidProfileError).message).toContain("Patient.name");
     }
   });
 });
 
-describe("defineProfile: dogfoods the public path (no privileged internal shape)", () => {
+describe("defineFhirProfile: dogfoods the public path (no privileged internal shape)", () => {
   it("produces the same model as loadStructureDefinition on the equivalent JSON", () => {
     // One profile authored two ways: programmatically, and as raw StructureDefinition JSON read back
     // through the codec. They must converge on an identical StructureDefinition, the whole point of
@@ -186,7 +186,7 @@ describe("defineProfile: dogfoods the public path (no privileged internal shape)
       ],
     };
 
-    const authored = defineProfile(spec);
+    const authored = defineFhirProfile(spec);
 
     const json = {
       resourceType: "StructureDefinition",
@@ -246,9 +246,9 @@ describe("defineProfile: dogfoods the public path (no privileged internal shape)
   });
 });
 
-describe("defineProfile: flows into validateResource", () => {
+describe("defineFhirProfile: flows into validateResource", () => {
   it("a fixed[x] authored in code flags a mismatching instance", () => {
-    const profile = defineProfile({
+    const profile = defineFhirProfile({
       url: "http://x",
       type: "Observation",
       differential: [
