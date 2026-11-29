@@ -372,6 +372,14 @@ describe("declared code-system release (per answer, caller-asserted, never from 
       });
       expect(issues).toEqual([]);
     }
+    // An undetermined answer is never a finding, whatever else it carries.
+    const mixed = {
+      validateCodeInValueSet: () =>
+        ({ undetermined: true, result: false }) as unknown as FhirValueSetMembership,
+    };
+    expect(
+      collectTerminologyIssues(rxNormRequest(), "MedicationRequest", { terminology: mixed }),
+    ).toEqual([]);
     // An answer of no known shape, reachable only from untyped JavaScript, is not a finding.
     const junk = { validateCodeInValueSet: () => ({}) as unknown as FhirValueSetMembership };
     expect(

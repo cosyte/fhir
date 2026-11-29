@@ -25,6 +25,13 @@ import {
   FhirPathError,
 } from "../src/index.js";
 
+const MESSAGES: Readonly<Record<string, string>> = {
+  FHIR_DECIMAL_INVALID: "The text is not a valid FHIR decimal literal.",
+  FHIR_DECIMAL_NOT_INTEGER: "The decimal is not integer-valued, so it has no exact bigint.",
+  FHIR_INTEGER64_INVALID: "The text is not a valid integer64 literal.",
+  FHIR_INTEGER64_OUT_OF_RANGE: "The integer is outside the signed 64-bit range.",
+};
+
 function thrown(run: () => unknown): unknown {
   try {
     run();
@@ -55,7 +62,7 @@ describe("value factories throw a coded FhirValueError that does not quote their
     expect(error.code).toBe(code);
     expect(error.name).toBe("FhirValueError");
     expect(error.message).not.toContain("4111");
-    expect(error.message.length).toBeGreaterThan(0);
+    expect(error.message).toBe(MESSAGES[code]);
   });
 
   it("is not a TypeError or a RangeError", () => {

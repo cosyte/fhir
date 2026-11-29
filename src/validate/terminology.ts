@@ -236,20 +236,22 @@ function checkCoding(
 /**
  * Ask a service about one coding, in the shape of `@cosyte/terminology`'s answer. A service of the
  * old `validateCode` shape, taken for one minor release, has its answer read into that shape:
- * `"in"` and `"not-in"` are decided, `"unknown"` and anything else is undetermined.
+ * `"not-in"` is a decided `false`, and any other answer is undetermined, since only a decided `false`
+ * is ever acted on.
  */
 function membershipOf(
   service: FhirTerminologyService | TerminologyService,
   coding: { readonly system: string; readonly code: string },
   valueSet: string,
-): FhirValueSetMembership {
+):
+  | FhirValueSetMembership
+  | { readonly undetermined: false; readonly result: false; readonly systemVersion: unknown } {
   if ("validateCodeInValueSet" in service) return service.validateCodeInValueSet(coding, valueSet);
   const old = service.validateCode({ valueSet, ...coding });
-  if (old.membership !== "in" && old.membership !== "not-in") return { undetermined: true };
-  const decided = { undetermined: false as const, result: old.membership === "in" };
-  return old.systemVersion === undefined
-    ? decided
-    : { ...decided, systemVersion: old.systemVersion };
+  // Only `not-in` can become a finding, so every other answer, `in` included, reads as undetermined:
+  // the caller of this function acts on a decided `false` alone.
+  if (old.membership !== "not-in") return { undetermined: true };
+  return { undetermined: false, result: false, systemVersion: old.systemVersion };
 }
 
 /**
@@ -266,7 +268,7 @@ function membershipOf(
  * because the library holds no code-system content from which any of those could be derived and
  * would be inventing currency the service never claimed.
  */
-function declaredRelease(answer: { readonly systemVersion?: string }): CodeSystemVersionRecord {
+function declaredRelease(answer: { readonly systemVersion?: unknown }): CodeSystemVersionRecord {
   const declared: unknown = answer.systemVersion;
   if (typeof declared !== "string" || declared.trim() === "") return { declared: false };
   return { declared: true, version: declared };

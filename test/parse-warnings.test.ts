@@ -125,3 +125,62 @@ describe("the deprecated result fields, kept for one minor release", () => {
     expect(structuredClone(resource)).not.toHaveProperty("resource");
   });
 });
+
+describe("each warning code has its own fixed message", () => {
+  const read: readonly (readonly [
+    string,
+    () => readonly { code: string; message: string }[],
+    string,
+  ])[] = [
+    [
+      "FHIR_DECIMAL_PRECISION_AT_RISK",
+      () => parseResource('{"resourceType":"Observation","v":0.010}').warnings,
+      "A number here would lose precision as a JavaScript number; it was kept exactly as written.",
+    ],
+    [
+      "FHIR_UNKNOWN_PROPERTY",
+      () => parseResource(UNKNOWN).warnings,
+      "Content the reader did not expect at this position was kept as written and not modeled as FHIR.",
+    ],
+    [
+      "FHIR_UNEXPECTED_XML_CONTENT",
+      () => parseResourceXml(FOREIGN_XML).warnings,
+      "XML content here is outside the vocabulary the reader expected, or is character data it did not keep.",
+    ],
+    [
+      "FHIR_DUPLICATE_PROPERTY",
+      () => parseResource('{"resourceType":"Observation","status":"a","status":"b"}').warnings,
+      "A property name appears more than once on one object; the first value is read as the element's.",
+    ],
+    [
+      "FHIR_NESTED_ARRAY",
+      () => parseResource('{"resourceType":"Patient","name":[[{"family":"X"}]]}').warnings,
+      "An array appears inside an array; its content was kept as text and is not readable as FHIR.",
+    ],
+    [
+      "FHIR_MISPLACED_PRIMITIVE_EXTENSION",
+      () =>
+        parseResource('{"resourceType":"Patient","name":[{"family":"X"}],"_name":{"id":"a"}}')
+          .warnings,
+      "A primitive-extension sibling appears beside an element that is not a primitive; its content was not read.",
+    ],
+    [
+      "FHIR_MIXED_XML_SPELLING",
+      () =>
+        parseResourceXml(
+          '<Patient xmlns="http://hl7.org/fhir" xmlns:f="http://hl7.org/fhir"><f:active value="true"/><active value="false"/></Patient>',
+        ).warnings,
+      "The occurrences of this element did not all arrive under one expanded XML name.",
+    ],
+    [
+      "FHIR_UNDEFINED_JSON_NULL",
+      () => parseResource('{"resourceType":"Observation","status":null}').warnings,
+      "A JSON null appears where FHIR JSON does not define one.",
+    ],
+  ];
+
+  it.each(read)("%s", (code, warnings, message) => {
+    const found = warnings().find((w) => w.code === code);
+    expect(found?.message).toBe(message);
+  });
+});
