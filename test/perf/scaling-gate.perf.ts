@@ -42,7 +42,7 @@ import {
   serializeResource,
   validateResource,
   type FhirComplex,
-  type ReadResult,
+  type FhirResource,
   type ValidationResult,
 } from "../../src/index.js";
 import { KIB, observation, reportWithAttachment, transactionBundle } from "../../bench/shapes.mjs";
@@ -116,7 +116,7 @@ const SERIALIZE_BUNDLES = 4;
  * so one pass is enough: on a GitHub-hosted runner the self-check's signal was 11.9 against the
  * ceiling of 8.
  */
-function parseQuadratic(raw: string): ReadResult {
+function parseQuadratic(raw: string): FhirResource {
   let count = 1;
   for (let p = raw.indexOf("\n"); p !== -1; p = raw.indexOf("\n", p + 1)) count++;
   const lines: string[] = [];
@@ -174,7 +174,7 @@ const SCAN_STEP = 4 * KIB;
  * once for every 4 KiB of it, so the cost grows with the square of its length. Throws if the scan
  * finds what a JSON document cannot hold, so the work is used and cannot be skipped.
  */
-function parseScanningQuadratically(raw: string): ReadResult {
+function parseScanningQuadratically(raw: string): FhirResource {
   for (let end = SCAN_STEP; end < raw.length; end += SCAN_STEP) {
     if (raw.lastIndexOf("\u0000", end) !== -1) throw new Error("a NUL in the document");
   }
@@ -182,11 +182,11 @@ function parseScanningQuadratically(raw: string): ReadResult {
 }
 
 /** The long-string read: every phase, and its self-check, use exactly these fixtures. */
-function longStringOptions(): ScalingGateOptions<string, ReadResult> {
+function longStringOptions(): ScalingGateOptions<string, FhirResource> {
   return {
     name: "@cosyte/fhir parseResource, a base64 attachment",
     parse: (raw) => parseResource(raw),
-    weigh: (result) => result.issues.length + 1,
+    weigh: (result) => result.warnings.length + 1,
     count: { n: REPORTS, generate: (i) => reportWithAttachment(i, 64 * KIB) },
     size: {
       inputs: PDF_REPORTS,
@@ -197,11 +197,11 @@ function longStringOptions(): ScalingGateOptions<string, ReadResult> {
 }
 
 /** Every phase, and each self-check, use exactly these fixtures. */
-function textOptions(): ScalingGateOptions<string, ReadResult> {
+function textOptions(): ScalingGateOptions<string, FhirResource> {
   return {
     name: "@cosyte/fhir parseResource",
     parse: (raw) => parseResource(raw),
-    weigh: (result) => result.issues.length + 1,
+    weigh: (result) => result.warnings.length + 1,
     count: { n: COUNT, generate: (i) => observation(i) },
     size: {
       inputs: READ_BUNDLES,
@@ -212,9 +212,9 @@ function textOptions(): ScalingGateOptions<string, ReadResult> {
 }
 
 /** The models the validator and the writer are timed on, read once outside every timed phase. */
-const observationModel = (i: number): FhirComplex => parseResource(observation(i)).resource;
+const observationModel = (i: number): FhirComplex => parseResource(observation(i));
 const bundleModel = (i: number, size: number): FhirComplex =>
-  parseResource(transactionBundle(i, size)).resource;
+  parseResource(transactionBundle(i, size));
 
 const validateOptions: ScalingGateOptions<FhirComplex, ValidationResult> = {
   name: "@cosyte/fhir validateResource",
@@ -267,8 +267,7 @@ describe("the scaling gate: parseResource", () => {
     const report = assertScalingGateFires(textOptions(), {
       regressedParse: parseQuadratic,
       equals: (a, b) =>
-        a.issues.length === b.issues.length &&
-        serializeResource(a.resource) === serializeResource(b.resource),
+        a.warnings.length === b.warnings.length && serializeResource(a) === serializeResource(b),
     });
     expect(report.margin).toBeGreaterThan(1);
   });
@@ -283,8 +282,7 @@ describe("the scaling gate: parseResource on a long string", () => {
     const report = assertScalingGateFires(longStringOptions(), {
       regressedParse: parseScanningQuadratically,
       equals: (a, b) =>
-        a.issues.length === b.issues.length &&
-        serializeResource(a.resource) === serializeResource(b.resource),
+        a.warnings.length === b.warnings.length && serializeResource(a) === serializeResource(b),
     });
     expect(report.margin).toBeGreaterThan(1);
   });

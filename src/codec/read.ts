@@ -118,7 +118,9 @@ import {
   unknownProperty,
   FATAL_CODES,
   FhirCodecError,
+  toWarnings,
   type FhirIssue,
+  type FhirParseWarning,
 } from "./issues.js";
 import {
   isPlainObjectAt,
@@ -139,12 +141,66 @@ import {
 } from "./raw-json.js";
 import { enforceStrict, resolveMaxDepth, type ParseOptions } from "./options.js";
 
-/** The result of reading a FHIR resource: the model plus any value-free issues gathered en route. */
+/**
+ * What a read returns: the resource's model, with the warnings the read recorded on it.
+ *
+ * It is the model's root node, so everything that takes a {@link FhirComplex} takes it as it is.
+ * `warnings` lists, in the order the reader met them, what the lenient read tolerated; it is empty
+ * for a spec-clean document and never holds a value from the document.
+ *
+ * @example
+ * ```ts
+ * import { parseResource, serializeResource } from "@cosyte/fhir";
+ * const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
+ * resource.warnings.map((w) => w.code); // ["UNKNOWN_PROPERTY"]
+ * serializeResource(resource); // the same document back
+ * ```
+ */
+export interface FhirResource extends FhirComplex {
+  /** What the lenient read tolerated, in the order it met them. Frozen, and empty when clean. */
+  readonly warnings: readonly FhirParseWarning[];
+  /**
+   * The resource itself.
+   *
+   * @deprecated The parse result is now the resource: use it directly. Removed in the next minor
+   *   release.
+   */
+  readonly resource: FhirComplex;
+  /**
+   * The read's diagnostics in their old shape.
+   *
+   * @deprecated Use {@link FhirResource.warnings}. Removed in the next minor release.
+   */
+  readonly issues: readonly FhirIssue[];
+}
+
+/**
+ * The old result of reading a FHIR resource: the model beside its issues.
+ *
+ * @deprecated `parseResource` and `parseResourceXml` return {@link FhirResource}, which still
+ *   carries `resource` and `issues` for one minor release. Removed in the next minor release.
+ */
 export interface ReadResult {
   /** The parsed resource as an immutable model tree. */
   readonly resource: FhirComplex;
   /** Value-free diagnostics accumulated during the lenient read (never contains PHI). */
   readonly issues: readonly FhirIssue[];
+}
+
+/**
+ * Put a read's warnings on its root node. The deprecated `resource` and `issues` are defined
+ * non-enumerable, so they reach a caller who names them and nothing that walks or compares the
+ * node.
+ *
+ * @internal
+ */
+export function withWarnings(root: FhirComplex, issues: readonly FhirIssue[]): FhirResource {
+  const resource = { ...root, warnings: toWarnings(issues) };
+  Object.defineProperties(resource, {
+    resource: { value: resource },
+    issues: { value: Object.freeze(issues.map((issue) => Object.freeze({ ...issue }))) },
+  });
+  return resource as FhirResource;
 }
 
 /** A member a repeated JSON property name shadowed, kept rather than discarded. */
@@ -874,7 +930,7 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
 
 /**
  * Read a FHIR resource from JSON text or an already-parsed {@link RawJson} tree into the immutable
- * model, gathering value-free issues. Throws {@link FhirCodecError} on malformed JSON or broken
+ * model, with the value-free warnings the read recorded on it as `warnings`. Throws {@link FhirCodecError} on malformed JSON or broken
  * `_`-sibling alignment.
  *
  * Strings of 13 or more characters are slices of the input text, so a parsed resource can keep the
@@ -893,10 +949,11 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
  * @example
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
- * const { resource, issues } = parseResource('{"resourceType":"Observation","valueQuantity":{"value":0.010}}');
+ * const resource = parseResource('{"resourceType":"Observation","valueQuantity":{"value":0.010}}');
+ * resource.warnings[0]?.code; // "DECIMAL_PRECISION_AT_RISK": 0.010 is kept exactly as written
  * ```
  */
-export function parseResource(input: string | RawJson, options: ParseOptions = {}): ReadResult {
+export function parseResource(input: string | RawJson, options: ParseOptions = {}): FhirResource {
   const maxDepth = resolveMaxDepth(options);
   // Text is checked whole first, so a malformed document throws before anything is built; the model
   // is then built from its tape, and any raw tree made for part of it is made only as far as it is
@@ -918,7 +975,7 @@ export function parseResource(input: string | RawJson, options: ParseOptions = {
         ? buildComplex(input as RawObject, new Trail(""), issues, true)
         : buildComplexAt(tape, 0, new Trail(""), issues, true);
     enforceStrict(options, issues);
-    return { resource, issues };
+    return withWarnings(resource, issues);
   } finally {
     releasing = false;
     if (tape !== undefined) releaseJsonTape(tape);

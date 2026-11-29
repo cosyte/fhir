@@ -24,7 +24,7 @@ function rawValue(value: string): string | undefined {
 
 /** Read an XML resource, failing loudly rather than returning `undefined`. */
 function xml(document: string): FhirComplex {
-  return req(parseResourceXml(document).resource);
+  return req(parseResourceXml(document));
 }
 
 /** The string value of a primitive property on a complex, failing loudly if it is not one. */
@@ -104,7 +104,7 @@ describe("the FHIR XML reader reads a normalized value", () => {
 
   it("round-trips a line feed through its own writer, which writes a character reference", () => {
     const json = '{"resourceType":"Observation","status":"final","valueString":"Ann\\nLee"}';
-    const written = serializeResourceXml(req(parseResource(json).resource));
+    const written = serializeResourceXml(req(parseResource(json)));
 
     expect(written).toContain('value="Ann&#10;Lee"');
     expect(serializeResource(xml(written))).toBe(json);
@@ -113,7 +113,7 @@ describe("the FHIR XML reader reads a normalized value", () => {
   it("does not change the JSON reader", () => {
     const json = '{"resourceType":"Observation","status":"final","valueString":"Ann\\tLee"}';
 
-    expect(stringOf(req(parseResource(json).resource), "valueString")).toBe("Ann\tLee");
+    expect(stringOf(req(parseResource(json)), "valueString")).toBe("Ann\tLee");
   });
 
   it("still discloses a code padded with a literal tab, now read as a space", () => {
@@ -146,8 +146,9 @@ describe("the narrative keeps what its attributes said", () => {
   it("leaves a JSON narrative string verbatim", () => {
     const div = `<div ${XHTML_NS}><p title="a\nb">x</p></div>`;
     const resource = req(
-      parseResource(JSON.stringify({ resourceType: "Patient", text: { status: "generated", div } }))
-        .resource,
+      parseResource(
+        JSON.stringify({ resourceType: "Patient", text: { status: "generated", div } }),
+      ),
     );
     const text = req(getProperty(resource, "text"));
 

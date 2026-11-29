@@ -23,14 +23,14 @@ import { parseResource, readBundle } from "@cosyte/fhir";
 const transaction = readBundle(
   parseResource(
     '{"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"urn:uuid:a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5","resource":{"resourceType":"Patient","id":"syn-0001"},"request":{"method":"POST","url":"Patient"}}]}',
-  ).resource,
+  ),
 );
 
 transaction.atomic; // => true
 transaction.processing; // => "atomic"
 transaction.entries.map((entry) => [entry.resourceType, entry.requestMethod, entry.requestUrl]); // => [["Patient", "POST", "Patient"]]
 
-const batch = readBundle(parseResource('{"resourceType":"Bundle","type":"batch"}').resource);
+const batch = readBundle(parseResource('{"resourceType":"Bundle","type":"batch"}'));
 
 batch.atomic; // => false
 batch.processing; // => "independent"
@@ -52,7 +52,7 @@ ways:
 ```ts runnable
 import { buildBundleIndex, parseResource, resolveReference } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"collection","entry":[{"fullUrl":"https://fhir.example.org/Patient/syn-0001","resource":{"resourceType":"Patient","id":"syn-0001","managingOrganization":{"reference":"Organization/syn-org-1"}}}]}',
 );
 
@@ -70,7 +70,7 @@ value, at warning severity:
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"collection","entry":[{"fullUrl":"https://fhir.example.org/Patient/syn-0001","resource":{"resourceType":"Patient","id":"syn-0001","managingOrganization":{"reference":"Organization/syn-org-1"}}}]}',
 );
 
@@ -89,7 +89,7 @@ A `#fragment` reference resolves only among the resource's own `contained` resou
 ```ts runnable
 import { containedIndex, parseResource, resolveReference } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"contained":[{"resourceType":"Patient","id":"p1"}],"subject":{"reference":"#p1"}}',
 );
 
@@ -108,7 +108,7 @@ reaching whichever came first, and the index lists the repeat:
 ```ts runnable
 import { containedIndex, parseResource, resolveReference } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"contained":[{"resourceType":"Practitioner","id":"syn-pr"},{"resourceType":"Organization","id":"syn-pr"}],"performer":[{"reference":"#syn-pr"}]}',
 );
 

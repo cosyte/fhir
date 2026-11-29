@@ -4,7 +4,7 @@ import { parseResource, pathExists, resolvePath, isPrimitive } from "../src/inde
 import { nth } from "./_util.js";
 
 describe("resolvePath: bounded element-path navigation", () => {
-  const { resource } = parseResource(
+  const resource = parseResource(
     JSON.stringify({
       resourceType: "Observation",
       status: "final",

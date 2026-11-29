@@ -11,7 +11,7 @@ import { req } from "./_util.js";
 
 /** Load a StructureDefinition from a plain object literal (round-tripped through the codec). */
 function loadSd(obj: unknown) {
-  return loadStructureDefinition(parseResource(JSON.stringify(obj)).resource);
+  return loadStructureDefinition(parseResource(JSON.stringify(obj)));
 }
 
 describe("loadStructureDefinition", () => {

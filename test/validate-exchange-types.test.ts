@@ -304,7 +304,7 @@ function check(
   json: string,
   options?: Parameters<typeof validateResource>[1],
 ): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
 
 /** The findings at exactly one location, as `code/severity` strings. */
@@ -416,8 +416,8 @@ describe("a conformant minimal document of an exchange type", () => {
 
     it(`${row.type}: draws no issue at all, from any layer, in either mode`, () => {
       const parsed = parseResource(minimal);
-      expect(parsed.issues, `${row.type}: the reader reported something`).toEqual([]);
-      const result = validateResource(parsed.resource);
+      expect(parsed.warnings, `${row.type}: the reader reported something`).toEqual([]);
+      const result = validateResource(parsed);
       expect(result.issues, `${row.type}: a conformant document drew a finding`).toEqual([]);
       expect(result.valid).toBe(true);
       expect(check(minimal, { mode: "strict" }).issues, row.type).toEqual([]);
@@ -609,7 +609,7 @@ describe("a status of entered-in-error on an exchange type is a retraction", () 
     });
 
     it(`${row.type}: the safety readout carries the retraction`, () => {
-      const readout = readSafety(parseResource(retracted).resource);
+      const readout = readSafety(parseResource(retracted));
       expect(readout.retracted).toBe(true);
       expect(readout.negations).toContain("entered-in-error");
       expect(readout.safeToSummarize).toBe(false);
@@ -628,6 +628,6 @@ describe("a status of entered-in-error on an exchange type is a retraction", () 
   it("Procedure: not-done stays a readable negation under the new binding", () => {
     const json = document("Procedure", `"status":"not-done",${SUBJECT}`);
     expect(check(json).issues).toEqual([]);
-    expect(readSafety(parseResource(json).resource).negations).toContain("not-done");
+    expect(readSafety(parseResource(json)).negations).toContain("not-done");
   });
 });

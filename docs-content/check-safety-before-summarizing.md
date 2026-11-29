@@ -14,7 +14,7 @@ document rather than its root alone:
 ```ts runnable
 import { parseResource, readSafety } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"entered-in-error","code":{"text":"synthetic"}}',
 );
 
@@ -40,16 +40,13 @@ pairs the code with its location, and only an `intent` that is not one of the ei
 ```ts runnable
 import { parseResource, readSafety } from "@cosyte/fhir";
 
-const patient = readSafety(
-  parseResource('{"resourceType":"Patient","deceasedBoolean":true}').resource,
-);
+const patient = readSafety(parseResource('{"resourceType":"Patient","deceasedBoolean":true}'));
 
 patient.modifierElements; // => [{ element: "deceased", location: "Patient.deceasedBoolean" }]
 patient.safeToSummarize; // => false
 
 const request = readSafety(
-  parseResource('{"resourceType":"MedicationRequest","status":"active","intent":"proposal"}')
-    .resource,
+  parseResource('{"resourceType":"MedicationRequest","status":"active","intent":"proposal"}'),
 );
 
 request.intents; // => [{ code: "proposal", location: "MedicationRequest.intent" }]
@@ -71,15 +68,14 @@ defines for that datatype, such as `"OLD"` or `"maiden"` on an identifier, is lo
 import { parseResource, readSafety } from "@cosyte/fhir";
 
 const person = readSafety(
-  parseResource('{"resourceType":"Patient","address":[{"use":"old","city":"Nowhere"}]}').resource,
+  parseResource('{"resourceType":"Patient","address":[{"use":"old","city":"Nowhere"}]}'),
 );
 
 person.datatypeUses; // => [{ code: "old", location: "Patient.address[0].use" }]
 person.safeToSummarize; // => true
 
 const unreadable = readSafety(
-  parseResource('{"resourceType":"Patient","identifier":[{"use":"OLD","value":"SYN-0001"}]}')
-    .resource,
+  parseResource('{"resourceType":"Patient","identifier":[{"use":"OLD","value":"SYN-0001"}]}'),
 );
 
 unreadable.unreadableDatatypeUses; // => ["Patient.identifier[0].use"]
@@ -113,7 +109,7 @@ node a resource and does not hide the entry's resource, and the node that carrie
 import { parseResource, readSafety } from "@cosyte/fhir";
 
 const request = readSafety(
-  parseResource('{"resourceType":"ServiceRequest","status":"revoked","intent":"order"}').resource,
+  parseResource('{"resourceType":"ServiceRequest","status":"revoked","intent":"order"}'),
 );
 
 request.status; // => "revoked"
@@ -125,7 +121,7 @@ const bundle = readSafety(
     '{"resourceType":"Bundle","type":"collection","entry":[' +
       '{"resource":{"resourceType":"Observation","status":"final","code":{"text":"synthetic"}}},' +
       '{"resource":{"resourceType":"Encounter","status":"cancelled"}}]}',
-  ).resource,
+  ),
 );
 
 bundle.notAssessed; // => ["Bundle.entry[1].resource"]
@@ -164,7 +160,7 @@ the objects beside it are read as elements. `validateResource` does not report e
 ```ts runnable
 import { parseResource, readSafety, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Bundle",
     type: "collection",
@@ -204,7 +200,7 @@ shape sits there:
 ```ts runnable
 import { assertSafeToSummarize, FhirSafetyError, parseResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","modifierExtension":[{"url":"http://example.org/local-flag","valueBoolean":true}]}',
 );
 

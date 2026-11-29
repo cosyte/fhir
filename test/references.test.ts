@@ -18,7 +18,7 @@ const bundleJson =
   '{"fullUrl":"https://ex.org/fhir/Observation/9","resource":{"resourceType":"Observation","id":"9","status":"final"}}]}';
 
 describe("resolveReference: the four reference forms", () => {
-  const { resource } = parseResource(bundleJson);
+  const resource = parseResource(bundleJson);
   const index = buildBundleIndex(resource);
 
   it("resolves an absolute reference by fullUrl and by its RESTful tail", () => {
@@ -62,7 +62,7 @@ describe("resolveReference: the four reference forms", () => {
   });
 
   it("resolves fragments against contained, including the bare `#` root", () => {
-    const { resource: obs } = parseResource(
+    const obs = parseResource(
       '{"resourceType":"Observation","id":"o","contained":[' +
         '{"resourceType":"Patient","id":"c1"}],"subject":{"reference":"#c1"}}',
     );
@@ -84,7 +84,7 @@ describe("resolveReference: the four reference forms", () => {
   });
 
   it("ignores entries with no resource / no fullUrl when indexing", () => {
-    const { resource: b } = parseResource(
+    const b = parseResource(
       '{"resourceType":"Bundle","type":"collection","entry":[' +
         '{"request":{"method":"GET","url":"Patient/1"}},' +
         '{"resource":{"resourceType":"Patient","id":"only-id"}}]}',
@@ -97,7 +97,7 @@ describe("resolveReference: the four reference forms", () => {
 
 describe("hasContainedCycle: the DoS-safe cycle guard", () => {
   it("detects a two-node contained cycle (a → b → a)", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root","contained":[' +
         '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#b"}]},' +
         '{"resourceType":"Observation","id":"b","hasMember":[{"reference":"#a"}]}]}',
@@ -106,7 +106,7 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
   });
 
   it("detects a self-cycle (a → a)", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root","contained":[' +
         '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#a"}]}]}',
     );
@@ -114,7 +114,7 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
   });
 
   it("detects a root ↔ contained cycle via a bare and named fragment", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root","subject":{"reference":"#a"},"contained":[' +
         '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#"}]}]}',
     );
@@ -122,7 +122,7 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
   });
 
   it("passes an acyclic contained graph (a DAG): the common, legitimate case", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","id":"root",' +
         '"medicationReference":{"reference":"#med"},"contained":[' +
         '{"resourceType":"Medication","id":"med","ingredient":[{"itemReference":{"reference":"#sub"}}]},' +
@@ -132,7 +132,7 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
   });
 
   it("a fragment to an absent contained is not a cycle (it is an unresolved edge)", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root","contained":[' +
         '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#ghost"}]}]}',
     );
@@ -140,7 +140,7 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
   });
 
   it("a resource with no contained never cycles", () => {
-    const { resource } = parseResource('{"resourceType":"Patient","id":"x"}');
+    const resource = parseResource('{"resourceType":"Patient","id":"x"}');
     expect(hasContainedCycle(resource)).toBe(false);
   });
 
@@ -152,7 +152,7 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
       const next = i < n - 1 ? `,"hasMember":[{"reference":"#c${String(i + 1)}"}]` : "";
       contained.push(`{"resourceType":"Observation","id":"c${String(i)}"${next}}`);
     }
-    const { resource } = parseResource(
+    const resource = parseResource(
       `{"resourceType":"Observation","id":"root","contained":[${contained.join(",")}]}`,
     );
     expect(hasContainedCycle(resource)).toBe(false);
@@ -162,14 +162,14 @@ describe("hasContainedCycle: the DoS-safe cycle guard", () => {
 
 describe("reference indexing and the cycle guard at their edges", () => {
   it("reads a single contained object as well as a contained array, a repeated id resolving to none", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root",' +
         '"contained":{"resourceType":"Patient","id":"p1"},"subject":{"reference":"#p1"}}',
     );
     const single = containedIndex(resource);
     expect(resolveReference("#p1", { contained: single }).status).toBe("resolved");
 
-    const { resource: twice } = parseResource(
+    const twice = parseResource(
       '{"resourceType":"Observation","id":"root","contained":[' +
         '{"resourceType":"Patient","id":"dup","gender":"female"},' +
         '{"resourceType":"Group","id":"dup","type":"person","actual":true}]}',
@@ -186,7 +186,7 @@ describe("reference indexing and the cycle guard at their edges", () => {
       parseResource(
         `{"resourceType":"Bundle","type":"collection","entry":[{"fullUrl":"${fullUrl}",` +
           `"resource":{"resourceType":"Patient","id":"7","gender":"${gender}"}}]}`,
-      ).resource.properties.find((p) => p.name === "entry")?.value;
+      ).properties.find((p) => p.name === "entry")?.value;
     const first = entry("https://a.example/fhir/Patient/7", "male");
     const second = entry("https://b.example/fhir/Patient/7", "female");
     if (first?.kind !== "list" || second?.kind !== "list") throw new Error("expected entry lists");
@@ -207,7 +207,7 @@ describe("reference indexing and the cycle guard at their edges", () => {
 
   it("walks a diamond without calling the shared target a cycle", () => {
     // root → a, root → b, a → c, b → c: c is reached twice, finished the first time.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root",' +
         '"hasMember":[{"reference":"#a"},{"reference":"#b"}],"contained":[' +
         '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#c"}]},' +
@@ -218,7 +218,7 @@ describe("reference indexing and the cycle guard at their edges", () => {
   });
 
   it("reads a repeated contained id once in the cycle graph, the first one", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","id":"root","contained":[' +
         '{"resourceType":"Observation","id":"a"},' +
         '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#a"}]}]}',
@@ -233,7 +233,7 @@ describe("reference indexing and the cycle guard at their edges", () => {
       const next = i < n - 1 ? `,"hasMember":[{"reference":"#c${String(i + 1)}"}]` : "";
       contained.push(`{"resourceType":"Observation","id":"c${String(i)}"${next}}`);
     }
-    const { resource } = parseResource(
+    const resource = parseResource(
       `{"resourceType":"Observation","id":"root","contained":[${contained.join(",")}]}`,
     );
     expect(hasContainedCycle(resource)).toBe(true);

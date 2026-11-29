@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-import { FATAL_CODES, FhirCodecError, type FhirIssue } from "./issues.js";
+import { FATAL_CODES, FhirCodecError, ISSUE_CODES, type FhirIssue } from "./issues.js";
 
 /**
  * The bounds a read may tighten. Each is at most, and by default, the reader's own bound: a limit
@@ -15,7 +15,7 @@ import { FATAL_CODES, FhirCodecError, type FhirIssue } from "./issues.js";
  * @example
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
+ * const resource = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
  * ```
  */
 export interface ParseLimits {
@@ -34,7 +34,7 @@ export interface ParseLimits {
  * ```ts
  * import { FhirCodecError, parseResource } from "@cosyte/fhir";
  * try {
- *   parseResource('{"resourceType":"Patient","nickname":"x"}', { strict: true });
+ *   parseResource('{"resourceType":"Patient","_active":"x"}', { strict: true });
  * } catch (err) {
  *   if (err instanceof FhirCodecError) console.log(err.code); // UNKNOWN_PROPERTY
  * }
@@ -43,8 +43,9 @@ export interface ParseLimits {
 export interface ParseOptions {
   /**
    * Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
-   * and location, instead of returning the warning. An `information` issue, such as
-   * `DECIMAL_PRECISION_AT_RISK`, is not a warning and is still returned. Off by default.
+   * and location, instead of returning the warning. `DECIMAL_PRECISION_AT_RISK` is the one
+   * exception: it says a spec-clean number was kept exactly, so it is still returned. Off by
+   * default.
    */
   readonly strict?: boolean;
   /** Bounds tighter than the reader's own; see {@link ParseLimits}. */
@@ -92,7 +93,7 @@ export function resolveMaxDepth(options: ParseOptions): number {
  */
 export function enforceStrict(options: ParseOptions, issues: readonly FhirIssue[]): void {
   if (options.strict !== true) return;
-  const first = issues.find((issue) => issue.severity !== "information");
+  const first = issues.find((issue) => issue.code !== ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
   if (first === undefined) return;
   throw new FhirCodecError(
     first.code,

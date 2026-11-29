@@ -36,7 +36,7 @@ function xhtml(inner: string): string {
 
 /** The narrative findings for a Patient whose narrative `div` is `div`, as `code expression`. */
 function narrativeFindings(div: unknown, mode: "lenient" | "strict" = "lenient"): string[] {
-  const { resource } = parseResource(patientWith(div));
+  const resource = parseResource(patientWith(div));
   return narrativeOf(validateResource(resource, { mode }).issues);
 }
 
@@ -86,7 +86,7 @@ describe("a conformant narrative draws no narrative finding", () => {
 
   it("leaves a resource with no narrative, or a div with no value, alone", () => {
     expect(narrativeFindings(undefined)).toEqual([]);
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","text":{"status":"generated","_div":{"id":"d1"}}}',
     );
     expect(narrativeOf(validateResource(resource).issues)).toEqual([]);
@@ -98,7 +98,7 @@ describe("a conformant narrative draws no narrative finding", () => {
       '{"resourceType":"Patient","text":"not a narrative"}',
       '{"resourceType":"Patient","contained":["not a resource"]}',
     ]) {
-      expect(narrativeOf(validateResource(parseResource(text).resource).issues)).toEqual([]);
+      expect(narrativeOf(validateResource(parseResource(text)).issues)).toEqual([]);
     }
   });
 });
@@ -150,7 +150,7 @@ describe("active content is reported as NARRATIVE_ACTIVE_CONTENT and fails valid
     ["a vbscript image", xhtml('<img src="vbscript:msgbox(1)"/>')],
     ["a javascript citation", xhtml('<q cite="javascript:1">x</q>')],
   ])("%s", (_name, div) => {
-    const { resource } = parseResource(patientWith(div));
+    const resource = parseResource(patientWith(div));
     const result = validateResource(resource);
     expect(codes(div)).toContain("NARRATIVE_ACTIVE_CONTENT");
     expect(result.valid).toBe(false);
@@ -165,7 +165,7 @@ describe("active content is reported as NARRATIVE_ACTIVE_CONTENT and fails valid
   });
 
   it("carries the R4 security issue type", () => {
-    const { resource } = parseResource(patientWith(xhtml("<p>x</p><script>1</script>")));
+    const resource = parseResource(patientWith(xhtml("<p>x</p><script>1</script>")));
     const issue = validateResource(resource).issues.find(
       (i) => i.code === "NARRATIVE_ACTIVE_CONTENT",
     );
@@ -281,7 +281,7 @@ describe("where the narrative layer looks", () => {
   });
 
   it("reads the narrative of a contained resource", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Patient",
         text: { status: "generated", div: xhtml("x") },
@@ -296,7 +296,7 @@ describe("where the narrative layer looks", () => {
   });
 
   it("reads the narrative of every Bundle entry, and of a response outcome", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Bundle",
         type: "collection",
@@ -327,7 +327,7 @@ describe("where the narrative layer looks", () => {
   });
 
   it("reads a resource in a Parameters parameter and in a nested part", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Parameters",
         parameter: [
@@ -357,7 +357,7 @@ describe("where the narrative layer looks", () => {
   });
 
   it("reads the narrative of a resource type with no built-in schema", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "EventDefinition",
         text: { status: "generated", div: xhtml("\n    ") },
@@ -372,11 +372,11 @@ describe("where the narrative layer looks", () => {
     const fhir = 'xmlns="http://hl7.org/fhir"';
     const clean = parseResourceXml(
       `<Patient ${fhir} xmlns:h="${XHTML}"><text><status value="generated"/><h:div><h:p>x</h:p></h:div></text></Patient>`,
-    ).resource;
+    );
     expect(narrativeOf(validateResource(clean).issues)).toEqual([]);
     const hostile = parseResourceXml(
       `<Patient ${fhir}><text><status value="generated"/><div xmlns="${XHTML}"><p onclick="1">x</p></div></text></Patient>`,
-    ).resource;
+    );
     expect(narrativeOf(validateResource(hostile).issues)).toEqual([
       "NARRATIVE_ACTIVE_CONTENT Patient.text.div",
     ]);
@@ -396,7 +396,7 @@ describe("the check never throws, never echoes content, and never changes the na
 
   it.each(hostile.map((div, i) => [i, div]))("hostile narrative #%s", (_i, div) => {
     const text = patientWith(div);
-    const { resource } = parseResource(text);
+    const resource = parseResource(text);
     for (const mode of ["lenient", "strict"] as const) {
       const result = validateResource(resource, { mode });
       expect(narrativeOf(result.issues).length).toBeGreaterThan(0);
@@ -414,7 +414,7 @@ describe("the check never throws, never echoes content, and never changes the na
   it("keeps an XML-read narrative byte for byte through validation and the XML writer", () => {
     const div = `<div xmlns="${XHTML}"><p onclick="x">a<script>b</script></p></div>`;
     const xml = `<Patient xmlns="http://hl7.org/fhir"><text><status value="generated"/>${div}</text></Patient>`;
-    const { resource } = parseResourceXml(xml);
+    const resource = parseResourceXml(xml);
     const before = serializeResourceXml(resource);
     validateResource(resource);
     expect(serializeResourceXml(resource)).toBe(before);

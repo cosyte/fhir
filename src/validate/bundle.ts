@@ -54,7 +54,7 @@ import { ISSUE_SEVERITIES, validationIssue, type ValidationIssue } from "./issue
  * @example
  * ```ts
  * import { parseResource, collectBundleIssues } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Bundle","type":"collection","entry":[' +
  *     '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"2"}}]}',
  * );

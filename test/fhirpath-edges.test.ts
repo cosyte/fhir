@@ -28,7 +28,7 @@ const NOT_SATISFIED = { unchecked: false, satisfied: false };
 const UNCHECKED = { unchecked: true, satisfied: false };
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** `evaluateInvariant` of `expression` with the resource as both focus and `%resource`. */
@@ -142,7 +142,7 @@ describe("equality over decimals and value-absent primitives", () => {
 
   it("ignores trailing zeroes when it compares two model decimals with = (FHIRPath N1 6.1.1)", () => {
     // Written as JSON text, not through JSON.stringify, so `1.50` and `2.500` keep their zeroes.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"referenceRange":[{"low":{"value":1.5},"high":{"value":1.50}},' +
         '{"low":{"value":2.500},"high":{"value":2.05}}]}',
@@ -165,7 +165,7 @@ describe("equality over decimals and value-absent primitives", () => {
   });
 
   it("still refuses ~, which the subset does not evaluate", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"referenceRange":[{"low":{"value":1.5},"high":{"value":1.50}}]}',
     );
@@ -362,7 +362,7 @@ describe("type tests over shapes the instance does not settle", () => {
   it("still answers a type test on a resource that carries a duplicate property", () => {
     const json =
       '{"resourceType":"Observation","valueQuantity":{"value":1},"valueQuantity":{"value":2}}';
-    const resource = parseResource(json).resource;
+    const resource = parseResource(json);
     expect(resource.duplicates?.length).toBe(1);
     expect(evaluateInvariant("valueQuantity is Quantity", resource, resource)).toEqual(SATISFIED);
   });

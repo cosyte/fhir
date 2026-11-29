@@ -4,7 +4,7 @@
  *
  * 1. **Round trip.** What equality means here: FHIR is a tree, so the library's model is the thing
  *    compared, not a string.
- *    - **JSON.** For any generated resource `m`, `parseResource(serializeResource(m)).resource`
+ *    - **JSON.** For any generated resource `m`, `parseResource(serializeResource(m))`
  *      deep-equals `m`: the same properties in the same order, every primitive the same kind with
  *      the same value (a decimal by its exact text, never by number), the same `id` and extensions
  *      on every primitive. The read raises no issue but `DECIMAL_PRECISION_AT_RISK`, which is
@@ -16,8 +16,8 @@
  *      `serializeResourceXml(m)` is `nodesEquivalent` to `m`, the read raises no issue, and writing
  *      it again gives the same XML, byte for byte.
  * 2. **Idempotent normalize.** The library has two normalizers, one per wire format:
- *    `serializeResource(parseResource(raw).resource)` and
- *    `serializeResourceXml(parseResourceXml(raw).resource)`. Normalizing twice gives what
+ *    `serializeResource(parseResource(raw))` and
+ *    `serializeResourceXml(parseResourceXml(raw))`. Normalizing twice gives what
  *    normalizing once gave, over messy text and over any hostile input the reader accepts and the
  *    writer does not refuse.
  * 3. **Never throws in lenient mode.** The readers are lenient by design. Any input comes back as a
@@ -62,9 +62,9 @@ import {
   serializeResourceXml,
   validateResource,
   type FhirComplex,
-  type FhirIssue,
+  type FhirParseWarning,
   type FhirNode,
-  type ReadResult,
+  type FhirResource,
 } from "../../src/index.js";
 import {
   bundle,
@@ -87,8 +87,8 @@ const NDJSON: ReadonlySet<string> = new Set(Object.values(NDJSON_ERROR_CODES));
 const REFUSALS: ReadonlySet<string> = new Set(Object.values(SERIALIZE_ERROR_CODES));
 
 /** The issues a read raised, other than the advice that a decimal outruns a double. */
-function repairs(read: ReadResult): string[] {
-  return read.issues
+function repairs(read: FhirResource): string[] {
+  return read.warnings
     .map((i) => i.code)
     .filter((code) => code !== ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
 }
@@ -97,11 +97,11 @@ function repairs(read: ReadResult): string[] {
 function parseClean(raw: string): FhirComplex {
   const read = parseResource(raw);
   assert.deepStrictEqual(repairs(read), []);
-  return read.resource;
+  return read;
 }
 
 /** Read JSON leniently: the result, or `undefined` when the reader refused with a documented fatal. */
-function readJson(raw: string): ReadResult | undefined {
+function readJson(raw: string): FhirResource | undefined {
   try {
     return parseResource(raw);
   } catch (err) {
@@ -112,7 +112,7 @@ function readJson(raw: string): ReadResult | undefined {
 }
 
 /** Read XML leniently: the result, or `undefined` when the reader refused with a documented fatal. */
-function readXml(raw: string): ReadResult | undefined {
+function readXml(raw: string): FhirResource | undefined {
   try {
     return parseResourceXml(raw);
   } catch (err) {
@@ -146,14 +146,15 @@ function carriesUnscopedNarrative(node: FhirNode): boolean {
 }
 
 /** Everything a caller does with an accepted read: none of it throws. */
-function assertUsable(read: ReadResult): void {
-  for (const issue of read.issues) assert.ok(ISSUES.has(issue.code), `unregistered ${issue.code}`);
-  const result = validateResource(read.resource);
+function assertUsable(read: FhirResource): void {
+  for (const issue of read.warnings)
+    assert.ok(ISSUES.has(issue.code), `unregistered ${issue.code}`);
+  const result = validateResource(read);
   assert.equal(typeof result.valid, "boolean");
   result.toOperationOutcome();
-  readSafety(read.resource);
-  write(read.resource, serializeResource);
-  write(read.resource, serializeResourceXml);
+  readSafety(read);
+  write(read, serializeResource);
+  write(read, serializeResourceXml);
 }
 
 describe("property: round trip", () => {
@@ -181,8 +182,8 @@ describe("property: round trip", () => {
         serialize: serializeResourceXml,
         parse: (raw) => {
           const read = parseResourceXml(raw);
-          assert.deepStrictEqual(read.issues, []);
-          return read.resource;
+          assert.deepStrictEqual(read.warnings, []);
+          return read;
         },
         equals: nodesEquivalent,
       });
@@ -201,8 +202,8 @@ describe("property: round trip", () => {
         fc.property(fc.oneof(cleanResourceJson(), cleanBundleJson({ maxEntries: 2 })), (text) => {
           const read = parseResource(text);
           assert.deepStrictEqual(repairs(read), []);
-          assert.equal(serializeResource(read.resource), text);
-          const errors = validateResource(read.resource, { mode: "strict" }).issues.filter(
+          assert.equal(serializeResource(read), text);
+          const errors = validateResource(read, { mode: "strict" }).issues.filter(
             (i) => i.severity === "error" || i.severity === "fatal",
           );
           assert.deepStrictEqual(errors, []);
@@ -217,11 +218,11 @@ describe("property: round trip", () => {
 describe("property: idempotent normalize", () => {
   const normalizeJson = (raw: string): string | undefined => {
     const read = readJson(raw);
-    return read === undefined ? undefined : write(read.resource, serializeResource);
+    return read === undefined ? undefined : write(read, serializeResource);
   };
   const normalizeXml = (raw: string): string | undefined => {
     const read = readXml(raw);
-    return read === undefined ? undefined : write(read.resource, serializeResourceXml);
+    return read === undefined ? undefined : write(read, serializeResourceXml);
   };
 
   it(
@@ -261,7 +262,7 @@ describe("property: idempotent normalize", () => {
           const once = normalizeXml(raw);
           assert.ok(once !== undefined, "messy XML was refused");
           assert.ok(
-            nodesEquivalent(parseResourceXml(raw).resource, parseResourceXml(once).resource),
+            nodesEquivalent(parseResourceXml(raw), parseResourceXml(once)),
             "the messy spelling reads differently from its normal form",
           );
           return once;
@@ -283,7 +284,7 @@ describe("property: idempotent normalize", () => {
           // declares no namespace, under a root in no namespace, takes on the FHIR namespace once
           // written, so its first rewrite is not a fixed point. One under a FHIR parent is refused
           // now. When that test reds because the rest of the gap closed, drop this line.
-          if (carriesUnscopedNarrative(parseResourceXml(raw).resource)) return;
+          if (carriesUnscopedNarrative(parseResourceXml(raw))) return;
           assert.equal(normalizeXml(once), once);
         }),
         {},
@@ -308,9 +309,10 @@ describe("property: never throws in lenient mode", () => {
           return read;
         },
         isFatal: (err) => err instanceof FhirCodecError && JSON_FATAL.has(err.code),
-        getWarnings: (read) => (read as ReadResult).issues,
+        getWarnings: (read) => (read as FhirResource).warnings,
         isKnownCode: (code) => ISSUES.has(code),
-        hasPositionalContext: (warning) => typeof (warning as FhirIssue).expression === "string",
+        hasPositionalContext: (warning) =>
+          typeof (warning as FhirParseWarning).position.expression === "string",
       });
     },
     TIMEOUT,
@@ -327,9 +329,10 @@ describe("property: never throws in lenient mode", () => {
           return read;
         },
         isFatal: (err) => err instanceof FhirXmlError && XML_FATAL.has(err.code),
-        getWarnings: (read) => (read as ReadResult).issues,
+        getWarnings: (read) => (read as FhirResource).warnings,
         isKnownCode: (code) => ISSUES.has(code),
-        hasPositionalContext: (warning) => typeof (warning as FhirIssue).expression === "string",
+        hasPositionalContext: (warning) =>
+          typeof (warning as FhirParseWarning).position.expression === "string",
       });
     },
     TIMEOUT,
@@ -343,7 +346,7 @@ describe("property: never throws in lenient mode", () => {
         fc.property(resourceJson(), resourceXml(), (json, xml) => {
           assertUsable(parseResource(json));
           const read = parseResourceXml(xml);
-          assert.deepStrictEqual(read.issues, []);
+          assert.deepStrictEqual(read.warnings, []);
           assertUsable(read);
         }),
         {},

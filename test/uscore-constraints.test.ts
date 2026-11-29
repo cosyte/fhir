@@ -38,7 +38,7 @@ import { req } from "./_util.js";
 const PROJECTION = loadProjection();
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** The one projected row with this identity; throws rather than matching nothing or two. */

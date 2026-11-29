@@ -68,7 +68,7 @@ const PATIENT = JSON.stringify({
 
 /** The base-constraint findings of one validation, as `code key path` lines. */
 function baseFindings(fhir: typeof Fhir, json: string): string[] {
-  const { resource } = fhir.parseResource(json);
+  const resource = fhir.parseResource(json);
   return fhir
     .validateResource(resource)
     .issues.filter((i) => i.code === "INVARIANT_VIOLATED" || i.code === "INVARIANT_UNCHECKED")
@@ -142,7 +142,7 @@ describe("a first validation inside a stream", () => {
       const { issues } = fhir.validateResource(record.resource);
       inside.push(issues.map((i) => `${i.code} ${i.constraint ?? ""} ${i.expression}`));
     }
-    const { resource } = fhir.parseResource(PATIENT);
+    const resource = fhir.parseResource(PATIENT);
     const warm = fhir
       .validateResource(resource)
       .issues.map((i) => `${i.code} ${i.constraint ?? ""} ${i.expression}`);
@@ -172,11 +172,12 @@ const BUNDLE = JSON.stringify({
 
 /** Everything a read and a validation of `json` answer, as one comparable value. */
 function readAndValidate(fhir: typeof Fhir, json: string): unknown {
-  const { resource, issues } = fhir.parseResource(json);
+  const resource = fhir.parseResource(json);
+  const issues = resource.warnings;
   const validation = fhir.validateResource(resource);
   return {
     model: fhir.serializeResource(resource),
-    read: issues.map((i) => `${i.code} ${i.expression}`),
+    read: issues.map((i) => `${i.code} ${i.position.expression}`),
     validation: validation.issues.map((i) => `${i.code} ${i.expression}`),
     safety: fhir.readSafety(resource),
   };

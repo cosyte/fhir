@@ -325,7 +325,7 @@ function emitComplex(node: FhirComplex): string {
  * @example
  * ```ts
  * import { parseResource, serializeResource } from "@cosyte/fhir";
- * const { resource } = parseResource(input);
+ * const resource = parseResource(input);
  * const json = serializeResource(resource); // round-trips a spec-clean input byte-for-byte
  * ```
  */

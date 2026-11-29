@@ -21,11 +21,11 @@ import {
 import { req } from "./_util.js";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 describe("loadStructureDefinition: remaining branches", () => {
@@ -228,7 +228,7 @@ describe("generateSnapshot: mergeElement overrides every stated field", () => {
 
 describe("navigate + slicing: remaining branches", () => {
   it("resolvePath returns nothing when stepping into a non-complex leaf", () => {
-    const { resource } = parseResource('{"resourceType":"Patient","active":true}');
+    const resource = parseResource('{"resourceType":"Patient","active":true}');
     expect(resolvePath(resource, "active.value")).toEqual([]);
   });
 

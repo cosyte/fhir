@@ -94,7 +94,7 @@ interface LocatedCoding {
  * @example
  * ```ts
  * import { collectTerminologyIssues, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"AllergyIntolerance",' +
  *     '"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10-cm","code":"T78.40XA"}]}}',
  * );

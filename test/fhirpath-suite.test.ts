@@ -484,7 +484,7 @@ describe("the shared R4 FHIRPath suite: what the bounded engine covers", () => {
           code: { text: "synthetic" },
           valueQuantity: { value: 1, unit: "kg" },
         }),
-      ).resource,
+      ),
     });
     const movedAnswer = classifyCase({ ...undeclared, name: "testPolymorphismB" }, doctored);
     expect(movedAnswer.bucket).toBe("wrong");

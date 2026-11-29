@@ -133,7 +133,7 @@ function containedResources(resource: FhirComplex): readonly FhirComplex[] {
  * @example
  * ```ts
  * import { parseResource, containedIndex, resolveReference } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","contained":[{"resourceType":"Patient","id":"p1"}],' +
  *     '"subject":{"reference":"#p1"}}',
  * );
@@ -161,7 +161,7 @@ export function containedIndex(resource: FhirComplex): ContainedIndex {
  * @example
  * ```ts
  * import { parseResource, buildBundleIndex, resolveReference } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Bundle","type":"collection","entry":[' +
  *     '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"1"}}]}',
  * );
@@ -368,7 +368,7 @@ interface Frame {
  * @example
  * ```ts
  * import { parseResource, hasContainedCycle } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","contained":[' +
  *     '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#b"}]},' +
  *     '{"resourceType":"Observation","id":"b","hasMember":[{"reference":"#a"}]}]}',

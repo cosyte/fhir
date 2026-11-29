@@ -62,7 +62,7 @@ const ALL_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 function validate(doc: Doc, options?: ValidateOptions): ValidationResult {
-  return validateResource(parseResource(JSON.stringify(doc)).resource, options);
+  return validateResource(parseResource(JSON.stringify(doc)), options);
 }
 
 /** Every finding carrying `key`, as `[code, severity, location]`. */
@@ -328,7 +328,7 @@ describe("AC-7: a type-matching profile whose snapshot carries R4's dom-3 as wri
   });
 
   it("AC-11: collectInvariantIssues, called directly, still reports the profile's dom-3 unchecked", () => {
-    const resource = parseResource('{"resourceType":"Patient"}').resource;
+    const resource = parseResource('{"resourceType":"Patient"}');
     expect(collectInvariantIssues(resource, carryingDom3("Patient", DOM3))).toEqual([
       {
         code: "INVARIANT_UNCHECKED",
@@ -801,23 +801,23 @@ describe("AC-9: a conformant document of each type validates clean, from JSON an
 
     it(`AC-9: a conformant ${type} read from JSON is valid with no INVARIANT_VIOLATED`, () => {
       const read = parseResource(json);
-      expect(read.issues).toEqual([]);
-      const result = validateResource(read.resource);
+      expect(read.warnings).toEqual([]);
+      const result = validateResource(read);
       expect(result.issues.filter((i) => i.code === "INVARIANT_VIOLATED")).toEqual([]);
       expect(result.issues.filter((i) => i.severity === "error")).toEqual([]);
       expect(result.valid).toBe(true);
     });
 
     it(`AC-9: the same ${type} read from its XML spelling is valid with no INVARIANT_VIOLATED`, () => {
-      const xml = serializeResourceXml(parseResource(json).resource);
+      const xml = serializeResourceXml(parseResource(json));
       const read = parseResourceXml(xml);
       // The extension holding only nested extensions, at the root and one level down, reads as an
       // Extension with its `url`, as it does from JSON, and writes back with it.
-      expect(read.issues).toEqual([]);
+      expect(read.warnings).toEqual([]);
       expect(xml.split(`<extension url="${NESTED_EXTENSION.url}">`)).toHaveLength(3);
-      expect(nodesEquivalent(read.resource, parseResource(json).resource)).toBe(true);
-      expect(serializeResourceXml(read.resource)).toBe(xml);
-      const result = validateResource(read.resource);
+      expect(nodesEquivalent(read, parseResource(json))).toBe(true);
+      expect(serializeResourceXml(read)).toBe(xml);
+      const result = validateResource(read);
       expect(result.issues.filter((i) => i.code === "INVARIANT_VIOLATED")).toEqual([]);
       expect(result.issues.filter((i) => i.severity === "error")).toEqual([]);
       expect(result.valid).toBe(true);
@@ -913,7 +913,7 @@ describe("AC-10: a profile carrying a base constraint does not double its findin
 
 describe("AC-11: collectInvariantIssues, called directly, still reports every base key its profile carries", () => {
   it("AC-11: reports dom-2, ele-1, ext-1 and pat-1 exactly as the profile layer evaluates them", () => {
-    const resource = parseResource(JSON.stringify(VIOLATES_FOUR_ONCE)).resource;
+    const resource = parseResource(JSON.stringify(VIOLATES_FOUR_ONCE));
     const issues = collectInvariantIssues(resource, baseConstraintProfile());
     expect(issues).toEqual([
       {

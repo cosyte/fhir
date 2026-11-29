@@ -238,7 +238,7 @@ const PROBES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
 
 /** The constraint keys a probe draws as INVARIANT_VIOLATED or INVARIANT_UNCHECKED. */
 function keysDrawnBy(document: Readonly<Record<string, unknown>>): string[] {
-  const { resource } = parseResource(JSON.stringify(document));
+  const resource = parseResource(JSON.stringify(document));
   return validateResource(resource)
     .issues.filter((i) => i.code === "INVARIANT_VIOLATED" || i.code === "INVARIANT_UNCHECKED")
     .map((i) => i.constraint ?? "");
@@ -300,7 +300,7 @@ describe("AC-5: every projected key but dom-6 draws a finding carrying it with n
   it("AC-5: the dom-3 probe carries a contained entry, and draws dom-3 unchecked", () => {
     const probe = PROBES["dom-3"] ?? {};
     expect(Array.isArray(probe["contained"]) && probe["contained"].length > 0).toBe(true);
-    const { resource } = parseResource(JSON.stringify(probe));
+    const resource = parseResource(JSON.stringify(probe));
     const dom3 = validateResource(resource).issues.filter((i) => i.constraint === "dom-3");
     expect(dom3.map((i) => [i.code, i.severity])).toEqual([["INVARIANT_UNCHECKED", "information"]]);
   });

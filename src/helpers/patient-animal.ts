@@ -144,7 +144,7 @@ function refused(issues: readonly ValidationIssue[]): PatientAnimal {
  * @example
  * ```ts
  * import { parseResource, readPatientAnimal } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   JSON.stringify({
  *     resourceType: "Patient",
  *     extension: [

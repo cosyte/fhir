@@ -102,7 +102,7 @@ function assertJsonSafe(raw: string): ReturnType<typeof parseResource> | undefin
   try {
     const result = parseResource(raw);
     // A clean return always carries a value-free issues array.
-    expect(Array.isArray(result.issues)).toBe(true);
+    expect(Array.isArray(result.warnings)).toBe(true);
     return result;
   } catch (err) {
     expect(err, "parseResource threw a non-FhirCodecError").toBeInstanceOf(FhirCodecError);
@@ -358,7 +358,7 @@ describe("fuzz: JSON, validateResource never throws over any resource that parse
       fc.property(anyJson, (raw) => {
         const result = assertJsonSafe(raw);
         if (result === undefined) return; // typed fatal on parse, nothing to validate
-        expect(() => validateResource(result.resource)).not.toThrow();
+        expect(() => validateResource(result)).not.toThrow();
       }),
       RUN_CONFIG,
     );
@@ -496,7 +496,7 @@ const SLICING_PROFILES: readonly StructureDefinition[] = [
     },
   },
 ].map((sd) => {
-  const loaded = loadStructureDefinition(parseResource(JSON.stringify(sd)).resource);
+  const loaded = loadStructureDefinition(parseResource(JSON.stringify(sd)));
   if (loaded === undefined) throw new Error("a fuzz profile did not load");
   return loaded;
 });
@@ -578,7 +578,7 @@ describe("fuzz: JSON, type and profile slicing discriminators never throw and st
       fc.property(anyJson, (raw) => {
         const result = assertJsonSafe(raw);
         if (result === undefined) return;
-        const { issues } = validateResource(result.resource, { profiles: SLICING_PROFILES });
+        const { issues } = validateResource(result, { profiles: SLICING_PROFILES });
         for (const issue of issues) {
           expect(VALIDATION_CODE_SET.has(issue.code)).toBe(true);
           if (issue.code === "PROFILE_SLICE_UNCHECKED") {
@@ -597,7 +597,7 @@ describe("fuzz: JSON, type and profile slicing discriminators never throw and st
         }
         // Every Observation and Bundle root carries a profile-discriminated slicing, always unchecked.
         const sliced = { Observation: "Observation.hasMember", Bundle: "Bundle.entry" } as const;
-        const rt = resourceType(result.resource);
+        const rt = resourceType(result);
         if (rt === "Observation" || rt === "Bundle") {
           expect(issues).toContainEqual(
             expect.objectContaining({
@@ -624,7 +624,7 @@ describe("fuzz: JSON, survivor round-trip: anything that parses serializes and r
       fc.property(anyJson, (raw) => {
         const result = assertJsonSafe(raw);
         if (result === undefined) return;
-        const serialized = serializeResource(result.resource);
+        const serialized = serializeResource(result);
         expect(() => parseResource(serialized)).not.toThrow();
       }),
       RUN_CONFIG,
@@ -657,7 +657,7 @@ describe("fuzz: JSON, prototype-chain property names never fault the validator",
           const raw = `{"resourceType":"${rt}","${name}":"x"}`;
           const result = assertJsonSafe(raw);
           if (result === undefined) return;
-          expect(() => validateResource(result.resource)).not.toThrow();
+          expect(() => validateResource(result)).not.toThrow();
         },
       ),
       RUN_CONFIG,
@@ -667,7 +667,7 @@ describe("fuzz: JSON, prototype-chain property names never fault the validator",
   it("nested prototype-member property names are also safe", () => {
     for (const name of dangerousNames) {
       const raw = `{"resourceType":"Patient","name":[{"${name}":"x"}]}`;
-      const { resource } = parseResource(raw);
+      const resource = parseResource(raw);
       expect(() => validateResource(resource)).not.toThrow();
     }
   });
@@ -693,7 +693,7 @@ function assertXmlSafe(raw: string): ReturnType<typeof parseResourceXml> | undef
   }
   try {
     const result = parseResourceXml(raw);
-    expect(Array.isArray(result.issues)).toBe(true);
+    expect(Array.isArray(result.warnings)).toBe(true);
     return result;
   } catch (err) {
     expect(err, "parseResourceXml threw a non-FhirXmlError").toBeInstanceOf(FhirXmlError);
@@ -975,7 +975,7 @@ describe("fuzz: narrative XHTML, hostile markup is checked, never echoed, never 
             resourceType: "Patient",
             text: { status: "generated", div },
           });
-          const { resource } = parseResource(text);
+          const resource = parseResource(text);
           // A throw here fails the property: validation is total over any narrative.
           const result = validateResource(resource, { mode });
           const issues = result.issues;
@@ -1024,7 +1024,7 @@ describe("fuzz: narrative XHTML, hostile markup is checked, never echoed, never 
       );
     fc.assert(
       fc.property(active, (div) => {
-        const { resource } = parseResource(
+        const resource = parseResource(
           JSON.stringify({ resourceType: "Patient", text: { status: "generated", div } }),
         );
         const result = validateResource(resource);

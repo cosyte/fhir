@@ -67,38 +67,42 @@ describe("the three shapes the defect was filed with, each against its conforman
     );
 
     // The twin is the yardstick: it reads the retraction, and this change must not move it.
-    expect(readSafety(twin.resource)).toMatchObject({
+    expect(readSafety(twin)).toMatchObject({
       retracted: true,
       negations: ["entered-in-error"],
       safeToSummarize: true,
       droppedText: [],
     });
-    expect(twin.issues).toEqual([]);
+    expect(twin.warnings).toEqual([]);
     // The pair is deliberately minimal, so the built-in Observation element table raises the
     // mandatory `code` neither spelling carries. That is an ADDED finding and says nothing about the
     // retraction; `RETRACTED_RESOURCE` is what this test is here for and is unmoved.
-    expect(codes(twin.resource)).toEqual(["CARDINALITY_MIN", "RETRACTED_RESOURCE"]);
+    expect(codes(twin)).toEqual(["CARDINALITY_MIN", "RETRACTED_RESOURCE"]);
 
     // AC-1: the same retraction and the same negations as the twin.
-    const safety = readSafety(text.resource);
+    const safety = readSafety(text);
     expect(safety.retracted).toBe(true);
-    expect(safety.negations).toEqual(readSafety(twin.resource).negations);
+    expect(safety.negations).toEqual(readSafety(twin).negations);
     // AC-2 and AC-3: the report, the location and the refusal all stand. The retraction now arrives
     // BESIDE the refusal instead of instead of it, which is the whole of what moved.
     expect(safety.safeToSummarize).toBe(false);
     expect(safety.droppedText).toEqual(["Observation.status"]);
-    expect(text.issues).toEqual([
-      { code: "UNEXPECTED_XML_CONTENT", severity: "warning", expression: "Observation.status" },
+    expect(text.warnings).toEqual([
+      {
+        code: "UNEXPECTED_XML_CONTENT",
+        message: expect.any(String) as string,
+        position: { expression: "Observation.status" },
+      },
     ]);
-    expect(codes(text.resource)).toContain("DROPPED_ELEMENT_TEXT");
-    expect(codes(text.resource)).toContain("RETRACTED_RESOURCE");
-    expect(validateResource(text.resource).valid).toBe(false);
+    expect(codes(text)).toContain("DROPPED_ELEMENT_TEXT");
+    expect(codes(text)).toContain("RETRACTED_RESOURCE");
+    expect(validateResource(text).valid).toBe(false);
     expect(() => {
-      assertSafeToSummarize(text.resource);
+      assertSafeToSummarize(text);
     }).toThrow(FhirSafetyError);
     // AC-2: both writers still refuse the model, so the loss cannot launder across a round trip.
-    expect(() => serializeResourceXml(text.resource)).toThrow(FhirSerializeError);
-    expect(() => serializeResource(text.resource)).toThrow(FhirSerializeError);
+    expect(() => serializeResourceXml(text)).toThrow(FhirSerializeError);
+    expect(() => serializeResource(text)).toThrow(FhirSerializeError);
   });
 
   it("AC-1/AC-2: reads a verificationStatus coding whose `refuted` is written as element text", () => {
@@ -111,17 +115,17 @@ describe("the three shapes the defect was filed with, each against its conforman
       `<AllergyIntolerance ${NS}><verificationStatus>${coding('<code value="refuted"/>')}</verificationStatus></AllergyIntolerance>`,
     );
 
-    expect(readSafety(twin.resource).negations).toEqual(["refuted"]);
-    expect(readSafety(twin.resource).safeToSummarize).toBe(true);
+    expect(readSafety(twin).negations).toEqual(["refuted"]);
+    expect(readSafety(twin).safeToSummarize).toBe(true);
 
     // AC-1: the negation the coding spells now reaches the readout, from a position two levels down
     // that the single-value convenience field does not answer about.
-    const safety = readSafety(text.resource);
-    expect(safety.negations).toEqual(readSafety(twin.resource).negations);
+    const safety = readSafety(text);
+    expect(safety.negations).toEqual(readSafety(twin).negations);
     // AC-2 and AC-3: the report at its own position, the location, and the refusal.
     expect(safety.safeToSummarize).toBe(false);
     expect(safety.droppedText).toEqual(["AllergyIntolerance.verificationStatus.coding.code"]);
-    expect(codes(text.resource)).toContain("DROPPED_ELEMENT_TEXT");
+    expect(codes(text)).toContain("DROPPED_ELEMENT_TEXT");
   });
 
   it("AC-1/AC-2: reads a doseQuantity's dose NUMBER, which was gone while its unit survived", () => {
@@ -141,24 +145,24 @@ describe("the three shapes the defect was filed with, each against its conforman
 
     // AC-1: the dose is the twin's dose, kept as its exact lexical string. This is the sharpest of
     // the three, because the surviving `mg` unit made the resource look complete without it.
-    expect(quantityOf(twin.resource)).toMatchObject({ kind: "primitive", value: "5" });
-    const recovered = quantityOf(text.resource);
+    expect(quantityOf(twin)).toMatchObject({ kind: "primitive", value: "5" });
+    const recovered = quantityOf(text);
     expect(recovered).toMatchObject({ kind: "primitive", value: "5" });
     // AC-2: the marker is still on the node the value was recovered from.
     expect(isDroppedText(recovered)).toBe(true);
 
-    expect(readSafety(twin.resource).safeToSummarize).toBe(true);
-    expect(readSafety(text.resource).safeToSummarize).toBe(false);
-    expect(readSafety(text.resource).droppedText).toEqual([
+    expect(readSafety(twin).safeToSummarize).toBe(true);
+    expect(readSafety(text).safeToSummarize).toBe(false);
+    expect(readSafety(text).droppedText).toEqual([
       "MedicationRequest.dosageInstruction.doseAndRate.doseQuantity.value",
     ]);
-    expect(codes(text.resource)).toContain("DROPPED_ELEMENT_TEXT");
+    expect(codes(text)).toContain("DROPPED_ELEMENT_TEXT");
   });
 
   it("AC-1: a decimal dose keeps the precision the document wrote, never a JS number's", () => {
     // The recovery hands back the lexical string the sender wrote, so the `0.010` / `0.01` hazard
     // the model exists to avoid is not reintroduced by the route the value now travels.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status value="final"/><valueQuantity><value>0.010</value><unit value="mg"/></valueQuantity></Observation>`,
     );
     const quantity = child(resource, "valueQuantity") as FhirComplex;
@@ -171,14 +175,12 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
   // resource-valued unwrap, and the primitive branch of `buildSingle`). Counting them is the check;
   // the earlier change was refuted twice for writing a universal the call sites did not support.
   it("marks a primitive built without a `value` attribute", () => {
-    const { resource } = parseResourceXml(
-      `<Observation ${NS}><status>final</status></Observation>`,
-    );
+    const resource = parseResourceXml(`<Observation ${NS}><status>final</status></Observation>`);
     expect(isDroppedText(child(resource, "status"))).toBe(true);
   });
 
   it("marks a complex element carrying text beside its child elements", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<AllergyIntolerance ${NS}><verificationStatus>refuted<coding><code value="confirmed"/></coding></verificationStatus></AllergyIntolerance>`,
     );
     const status = child(resource, "verificationStatus");
@@ -188,7 +190,7 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
   });
 
   it("marks the resource-valued unwrap when text sits beside the wrapped resource", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><contained>stray<Patient><id value="p1"/></Patient></contained></Observation>`,
     );
     expect(isDroppedText(child(resource, "contained"))).toBe(true);
@@ -199,7 +201,7 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
     // The attribute wins outright and the text beside it is neither read, merged, nor compared
     // against it. `entered-in-error` sits in the character data and the readout does NOT see a
     // retraction, because the value the document put where R4 puts one says `final`.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status value="final">entered-in-error</status></Observation>`,
     );
     const status = child(resource, "status");
@@ -219,9 +221,10 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
     // this change does not otherwise touch. It is why no sentence in this change may say "wherever
     // text is dropped".
     for (const invisible of ["&#160;", "&#xFEFF;"]) {
-      const { resource, issues } = parseResourceXml(
+      const resource = parseResourceXml(
         `<Observation ${NS}><status>${invisible}</status></Observation>`,
       );
+      const issues = resource.warnings;
       expect(issues).toEqual([]);
       expect(isDroppedText(child(resource, "status"))).toBe(false);
       expect(readSafety(resource).droppedText).toEqual([]);
@@ -234,7 +237,7 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
     // data, and the tolerance does not reach this element at all, because a `value` attribute
     // arrived. Deciding this case is harmless would mean comparing the text against the value, which
     // is the one thing that stays out of the reader.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status value="final">final</status></Observation>`,
     );
     expect(child(resource, "status")).toMatchObject({ kind: "primitive", value: "final" });
@@ -245,13 +248,14 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
   it("does NOT mark whitespace between elements, so ordinary indented XML is unaffected", () => {
     // The negative control that matters most: `hasStrayText` trims, and if it did not then every
     // pretty-printed document in the world would refuse to summarize.
-    const { resource, issues } = parseResourceXml(`
+    const resource = parseResourceXml(`
       <Observation ${NS}>
         <id value="o1"/>
         <status value="final"/>
         <code><text value="synthetic"/></code>
       </Observation>
     `);
+    const issues = resource.warnings;
     expect(issues).toEqual([]);
     expect(isDroppedText(resource)).toBe(false);
     expect(isDroppedText(child(resource, "status"))).toBe(false);
@@ -260,7 +264,7 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
   });
 
   it("does NOT mark a narrative div, whose character data is carried rather than dropped", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Patient ${NS}><text><status value="generated"/><div xmlns="http://www.w3.org/1999/xhtml">Take 5 mg daily</div></text></Patient>`,
     );
     const div = child(child(resource, "text") as FhirComplex, "div");
@@ -271,7 +275,7 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
   });
 
   it("never marks a document read from JSON, which has no character-data channel", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"entered-in-error","note":[{"text":"x"}]}',
     );
     expect(readSafety(resource)).toMatchObject({
@@ -285,7 +289,7 @@ describe("the marker lands at every site `hasStrayText` observes text, and only 
 
 describe("the walk reaches the whole document, at every depth", () => {
   it("reports text on an element inside a contained resource", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><contained><Patient><gender>female</gender></Patient></contained><status value="final"/></Observation>`,
     );
     expect(readSafety(resource).droppedText).toEqual(["Observation.contained.gender"]);
@@ -293,7 +297,7 @@ describe("the walk reaches the whole document, at every depth", () => {
   });
 
   it("reports text inside a Bundle entry, where a whole resource's status can hide", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Bundle ${NS}><type value="collection"/><entry><resource><Observation><status>entered-in-error</status></Observation></resource></entry></Bundle>`,
     );
     expect(readSafety(resource).droppedText).toEqual(["Bundle.entry.resource.status"]);
@@ -301,7 +305,7 @@ describe("the walk reaches the whole document, at every depth", () => {
   });
 
   it("reports text inside a primitive's extension metadata", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Patient ${NS}><birthDate value="1970-01-01"><extension url="http://example.org/x"><valueString>note</valueString></extension></birthDate></Patient>`,
     );
     expect(readSafety(resource).droppedText).toEqual([
@@ -310,7 +314,7 @@ describe("the walk reaches the whole document, at every depth", () => {
   });
 
   it("reports each repeated occurrence at its own indexed location", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Patient ${NS}><name><given>Peter</given></name><name><given value="Jane"/></name></Patient>`,
     );
     const names = child(resource, "name");
@@ -321,7 +325,7 @@ describe("the walk reaches the whole document, at every depth", () => {
 
 describe("the refusal surface", () => {
   it("carries the locations on the thrown error, value-free", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status><category>vital-signs</category></Observation>`,
     );
     try {
@@ -343,7 +347,7 @@ describe("the refusal surface", () => {
   });
 
   it("raises the validation issue at the position the text occupied, never its contents", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
     );
     const issue = validateResource(resource).issues.find(
@@ -355,36 +359,36 @@ describe("the refusal surface", () => {
 
   it("keeps the reader's own warning rather than replacing it", () => {
     // Additive, exactly as `NESTED_ARRAY` is: the read channel is unchanged by this change.
-    const { issues } = parseResourceXml(
+    const issues = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
-    );
+    ).warnings;
     expect(issues).toEqual([
-      { code: "UNEXPECTED_XML_CONTENT", severity: "warning", expression: "Observation.status" },
+      {
+        code: "UNEXPECTED_XML_CONTENT",
+        message: expect.any(String) as string,
+        position: { expression: "Observation.status" },
+      },
     ]);
   });
 });
 
 describe("the cross-format oracle sees the difference", () => {
   it("AC-2: does not call a recovered value equivalent to one the document spelled conformantly", () => {
-    const { resource: fromXml } = parseResourceXml(
+    const fromXml = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
     );
     // The same VALUE, arrived the way FHIR JSON spells it. The marker is now the only thing left
     // separating the two, which is what says the recovery did not quietly repair the document: a
     // caller comparing across the wire still sees that one of them was written non-conformantly.
-    const { resource: fromJson } = parseResource(
-      '{"resourceType":"Observation","status":"entered-in-error"}',
-    );
+    const fromJson = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
     expect(nodesEquivalent(fromXml, fromJson)).toBe(false);
   });
 
   it("still calls the conformant twin equivalent to its JSON form", () => {
-    const { resource: fromXml } = parseResourceXml(
+    const fromXml = parseResourceXml(
       `<Observation ${NS}><status value="entered-in-error"/></Observation>`,
     );
-    const { resource: fromJson } = parseResource(
-      '{"resourceType":"Observation","status":"entered-in-error"}',
-    );
+    const fromJson = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
     expect(nodesEquivalent(fromXml, fromJson)).toBe(true);
   });
 });
@@ -397,30 +401,28 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
     const complexText = parseResourceXml(
       `<AllergyIntolerance ${NS}><verificationStatus>refuted<coding><code value="confirmed"/></coding></verificationStatus></AllergyIntolerance>`,
     );
-    const status = child(complexText.resource, "verificationStatus");
+    const status = child(complexText, "verificationStatus");
     expect(status).toMatchObject({ kind: "complex" });
     expect((status as { value?: unknown }).value).toBeUndefined();
     // The refuted spelling was never reachable as a `code` and still is not: recovering it would be
     // authoring a coding the sender did not write.
-    expect(readSafety(complexText.resource).negations).toEqual([]);
-    expect(readSafety(complexText.resource).safeToSummarize).toBe(false);
-    expect(readSafety(complexText.resource).droppedText).toEqual([
-      "AllergyIntolerance.verificationStatus",
-    ]);
+    expect(readSafety(complexText).negations).toEqual([]);
+    expect(readSafety(complexText).safeToSummarize).toBe(false);
+    expect(readSafety(complexText).droppedText).toEqual(["AllergyIntolerance.verificationStatus"]);
 
     const unwrap = parseResourceXml(
       `<Observation ${NS}><contained>stray<Patient><id value="p1"/></Patient></contained></Observation>`,
     );
-    expect(child(unwrap.resource, "contained")).toMatchObject({ kind: "complex" });
-    expect(readSafety(unwrap.resource).droppedText).toEqual(["Observation.contained"]);
-    expect(readSafety(unwrap.resource).safeToSummarize).toBe(false);
+    expect(child(unwrap, "contained")).toMatchObject({ kind: "complex" });
+    expect(readSafety(unwrap).droppedText).toEqual(["Observation.contained"]);
+    expect(readSafety(unwrap).safeToSummarize).toBe(false);
   });
 
   it("AC-5: reads two separated text runs as no value at all, rather than joining them", () => {
     // Two runs on either side of a child element are two things the sender wrote at two positions.
     // Joining them would mint a token the document does not contain anywhere, which is the one move
     // `clinical-safety` C1 forbids outright.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status>entered<extension url="http://example.org/x"/>-in-error</status></Observation>`,
     );
     const status = child(resource, "status");
@@ -435,7 +437,7 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
     // The value is recovered exactly as written; it is never case-folded into the code it nearly
     // spells. `NOT-DONE` is not the code `not-done`, so the negation stays unclassified and the
     // near-miss channel is what discloses it.
-    const { resource } = parseResourceXml(`<Procedure ${NS}><status>NOT-DONE</status></Procedure>`);
+    const resource = parseResourceXml(`<Procedure ${NS}><status>NOT-DONE</status></Procedure>`);
     expect(child(resource, "status")).toMatchObject({ kind: "primitive", value: "NOT-DONE" });
     const safety = readSafety(resource);
     expect(safety.negations).toEqual([]);
@@ -447,7 +449,7 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
   it("AC-3: does not make a document that refuses to be summarised summarisable", () => {
     // The point of the whole change, stated as the thing it must not do: the refusal now arrives
     // BESIDE the retraction rather than instead of it.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
     );
     expect(isRetracted(resource)).toBe(true);
@@ -462,7 +464,7 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
     // This used to be the measured cost of shipping the reporting half alone, and it is closed by a
     // REFUSAL, not by recovering the text. The text is still not read; what changed is that neither
     // writer will emit a document in which the loss is invisible.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${NS}><status>entered-in-error</status></Observation>`,
     );
     expect(readSafety(resource).safeToSummarize).toBe(false);
@@ -497,7 +499,7 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
     // document spelled with `value=` is untouched, as is every document read from JSON, which has no
     // character-data channel at all.
     const twin = `<Observation ${NS}><status value="entered-in-error"/></Observation>`;
-    const { resource } = parseResourceXml(twin);
+    const resource = parseResourceXml(twin);
     expect(serializeResourceXml(resource)).toBe(twin);
     expect(serializeResource(resource)).toBe(
       '{"resourceType":"Observation","status":"entered-in-error"}',
@@ -507,6 +509,6 @@ describe("what the tolerance does NOT do, pinned so it cannot be mistaken for a 
     // A value-absent primitive with NO marker is NOT refused: the writer's §2.6.1 residual for an
     // `id`-only element is untouched by this change, and is left as the separate decision it is.
     const idOnly = parseResource('{"resourceType":"Patient","_active":{"id":"a"}}');
-    expect(serializeResourceXml(idOnly.resource)).toContain('<active id="a"/>');
+    expect(serializeResourceXml(idOnly)).toContain('<active id="a"/>');
   });
 });

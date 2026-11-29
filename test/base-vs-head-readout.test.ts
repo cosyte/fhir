@@ -115,7 +115,7 @@ const NOT_ASSESSED_MOVES: readonly string[] = [
 /** Head's `notAssessed` locations for a document, or none when head cannot read it. */
 function headNotAssessed(json: string): readonly string[] {
   try {
-    return readSafety(parseResource(json).resource).notAssessed;
+    return readSafety(parseResource(json)).notAssessed;
   } catch {
     return [];
   }

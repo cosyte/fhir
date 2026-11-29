@@ -14,7 +14,7 @@ function fixture(name: string): string {
 }
 
 function check(json: string): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource);
+  return validateResource(parseResource(json));
 }
 
 function checkFixture(name: string): ReturnType<typeof validateResource> {

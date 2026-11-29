@@ -159,9 +159,9 @@ function profileTypes(canonical: string, options: ProfileOptions): Set<string> {
  * @example
  * ```ts
  * import { collectProfileIssues, loadStructureDefinition, parseResource } from "@cosyte/fhir";
- * const profile = loadStructureDefinition(parseResource(usCoreAllergyJson).resource);
+ * const profile = loadStructureDefinition(parseResource(usCoreAllergyJson));
  * if (profile !== undefined) {
- *   const issues = collectProfileIssues(parseResource(allergyJson).resource, profile);
+ *   const issues = collectProfileIssues(parseResource(allergyJson), profile);
  * }
  * ```
  */

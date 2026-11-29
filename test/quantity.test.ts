@@ -21,12 +21,12 @@ function fixture(name: string): string {
   return readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8");
 }
 
-function load(name: string): ReturnType<typeof parseResource>["resource"] {
-  return parseResource(fixture(name)).resource;
+function load(name: string): ReturnType<typeof parseResource> {
+  return parseResource(fixture(name));
 }
 
-function obs(body: Record<string, unknown>): ReturnType<typeof parseResource>["resource"] {
-  return parseResource(JSON.stringify({ resourceType: "Observation", ...body })).resource;
+function obs(body: Record<string, unknown>): ReturnType<typeof parseResource> {
+  return parseResource(JSON.stringify({ resourceType: "Observation", ...body }));
 }
 
 describe("readObservationValue: the 11-way value[x] discrimination (never assume Quantity)", () => {
@@ -111,7 +111,7 @@ describe("readQuantity: the coded UCUM unit is distinct from the display string"
     const q = readQuantity(
       parseResource(
         '{"resourceType":"Observation","valueQuantity":{"value":0.010,"unit":"units","system":"http://unitsofmeasure.org","code":"U"}}',
-      ).resource.properties.find((p) => p.name === "valueQuantity")?.value,
+      ).properties.find((p) => p.name === "valueQuantity")?.value,
     );
     expect(q?.unit).toBe("units");
     expect(q?.code).toBe("U");
@@ -124,7 +124,7 @@ describe("readQuantity: the coded UCUM unit is distinct from the display string"
     const q = readQuantity(
       parseResource(
         '{"resourceType":"Observation","valueQuantity":{"comparator":"<","value":0.01,"code":"mg"}}',
-      ).resource.properties.find((p) => p.name === "valueQuantity")?.value,
+      ).properties.find((p) => p.name === "valueQuantity")?.value,
     );
     expect(q?.comparator).toBe("<");
   });
@@ -137,7 +137,7 @@ describe("readQuantity: the coded UCUM unit is distinct from the display string"
     const q = readQuantity(
       parseResource(
         '{"resourceType":"Observation","valueQuantity":{"unit":"widgets"}}',
-      ).resource.properties.find((p) => p.name === "valueQuantity")?.value,
+      ).properties.find((p) => p.name === "valueQuantity")?.value,
     );
     expect(q?.value).toBeUndefined();
     expect(q?.unit).toBe("widgets");
@@ -218,7 +218,7 @@ describe("interpretation & referenceRange are surfaced and preserved (not evalua
 
   it("preserves value[x], interpretation and referenceRange across parse → serialize → parse", () => {
     const before = load("observation-lab-refrange.json");
-    const after = parseResource(serializeResource(before)).resource;
+    const after = parseResource(serializeResource(before));
     expect(readObservationValue(after)?.quantity?.code).toBe("mg/dL");
     expect(readInterpretations(after).map((c) => c.code)).toEqual(["N"]);
     expect(readReferenceRanges(after)[0]?.high?.value?.toString()).toBe("99");
@@ -247,7 +247,7 @@ describe("readMedicationDoses: dose Quantity surfaced with its coded unit", () =
           },
         ],
       }),
-    ).resource;
+    );
     expect(readMedicationDoses(ms, resourceType(ms))[0]?.code).toBe("mL");
   });
 
@@ -268,7 +268,7 @@ describe("readMedicationDoses: dose Quantity surfaced with its coded unit", () =
           },
         },
       }),
-    ).resource;
+    );
     expect(readMedicationDoses(single, resourceType(single))[0]?.code).toBe("mg");
 
     const range = parseResource(
@@ -280,7 +280,7 @@ describe("readMedicationDoses: dose Quantity surfaced with its coded unit", () =
           { doseAndRate: [{ doseRange: { low: { value: 1 }, high: { value: 2 } } }] },
         ],
       }),
-    ).resource;
+    );
     expect(readMedicationDoses(range, resourceType(range))).toEqual([]);
   });
 
@@ -292,7 +292,7 @@ describe("readMedicationDoses: dose Quantity surfaced with its coded unit", () =
         intent: "order",
         dosageInstruction: ["nope", { doseAndRate: ["also-nope"] }],
       }),
-    ).resource;
+    );
     expect(readMedicationDoses(malformed, resourceType(malformed))).toEqual([]);
   });
 });

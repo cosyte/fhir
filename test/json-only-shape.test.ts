@@ -71,7 +71,8 @@ function fromJson(input: string): {
   codes: string[];
   refused: FhirSerializeError | undefined;
 } {
-  const { resource, issues } = parseResource(input);
+  const resource = parseResource(input);
+  const issues = resource.warnings;
   return { resource, codes: issues.map((issue) => issue.code), refused: refusal(resource) };
 }
 
@@ -155,9 +156,9 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       // wire carries no finding at all when it comes back, so a consumer re-reading it cannot tell it
       // apart from one whose sender wrote the conformant thing.
       const back = parseResourceXml(base);
-      expect(back.issues).toEqual([]);
-      expect(validateResource(back.resource).valid).toBe(reReadValid);
-      expect(serializeResource(back.resource)).toBe(reReadJson);
+      expect(back.warnings).toEqual([]);
+      expect(validateResource(back).valid).toBe(reReadValid);
+      expect(serializeResource(back)).toBe(reReadJson);
     },
   );
 
@@ -168,7 +169,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
     // test below is the failing example that stops this one being read as one.
     const { resource, codes } = fromJson(json);
     expect(serializeResource(resource)).toBe(json);
-    expect(parseResource(serializeResource(resource)).issues.map((i) => i.code)).toEqual(codes);
+    expect(parseResource(serializeResource(resource)).warnings.map((i) => i.code)).toEqual(codes);
   });
 
   it("hands the text back VALUE-exact, not BYTE-exact, which the four rows above do not show", () => {
@@ -189,7 +190,7 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
       '{"resourceType":"Observation","status":"final","performer":[{"reference":"Practitioner/1"},"Practitioner/2"]}',
     );
     // Value-exact is the half that matters: the finding comes back and the string denotes the same.
-    expect(parseResource(out).issues.map((i) => i.code)).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
+    expect(parseResource(out).warnings.map((i) => i.code)).toEqual([ISSUE_CODES.UNKNOWN_PROPERTY]);
   });
 
   it("says only what the refusal does not reach, never that the JSON writer keeps the shape", () => {
@@ -209,10 +210,10 @@ describe("the four marked shapes are refused rather than emitted as an empty ele
   });
 
   it("turns a refusal to summarize into an affirmation, which is why an array inside an array is here", () => {
-    const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+    const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
     expect(readSafety(resource).safeToSummarize).toBe(false);
     const laundered = parseResourceXml('<Patient xmlns="http://hl7.org/fhir"><name/></Patient>');
-    expect(readSafety(laundered.resource).safeToSummarize).toBe(true);
+    expect(readSafety(laundered).safeToSummarize).toBe(true);
   });
 
   it("reaches a dose magnitude's own metadata channel three levels down", () => {
@@ -328,7 +329,7 @@ describe("nothing that works is withdrawn, asserted in both polarities", () => {
     expect(xmlFixtures.length).toBeGreaterThan(0);
     for (const name of xmlFixtures) {
       const source = fixture(name);
-      const { resource } = parseResourceXml(source);
+      const resource = parseResourceXml(source);
       expect(refusal(resource), name).toBeUndefined();
       expect(serializeResourceXml(resource), name).toBe(source);
     }
@@ -346,7 +347,7 @@ describe("nothing that works is withdrawn, asserted in both polarities", () => {
     )) {
       let resource;
       try {
-        resource = parseResource(fixture(name)).resource;
+        resource = parseResource(fixture(name));
       } catch {
         // A fatal read never reaches a writer at all, so it is neither refused nor emitted. Recorded
         // rather than skipped silently: a census that quietly drops a row is how a zero goes wrong.
@@ -424,7 +425,7 @@ describe("every disjunct of the predicate is pinned on its own", () => {
 
 describe("no case moves onto the new code", () => {
   it("keeps the name refusal for a model that trips both", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","zz value=\\"1\\"/><status":1,"issued":null}',
     );
     expect(refusal(resource)).toMatchObject({
@@ -433,7 +434,7 @@ describe("no case moves onto the new code", () => {
   });
 
   it("keeps the div refusal for a model that trips both", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","text":{"div":"<div/><code/>"},"issued":null}',
     );
     expect(refusal(resource)).toMatchObject({
@@ -442,7 +443,7 @@ describe("no case moves onto the new code", () => {
   });
 
   it("keeps the dropped-text refusal, which is the XML reader's own marker and not one of these", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       '<Observation xmlns="http://hl7.org/fhir"><status>entered-in-error</status></Observation>',
     );
     expect(refusal(resource)).toMatchObject({
@@ -507,7 +508,7 @@ describe("what is deliberately NOT closed here, pinned so it cannot be read as c
     );
     expect(refused).toBeUndefined();
     const back = parseResourceXml(serializeResourceXml(resource));
-    expect(serializeResource(back.resource)).toBe(
+    expect(serializeResource(back)).toBe(
       '{"resourceType":"Observation","status":"final","valueQuantity":{"value":"0.010","unit":"mg"}}',
     );
   });

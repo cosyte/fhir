@@ -91,8 +91,9 @@ describe("readRawJson: precision-preserving JSON reader", () => {
 describe("a boolean held inside a complex array is kept and written back as written", () => {
   it.each(["true", "false"])("keeps %s at its position and writes it back", (literal) => {
     const json = `{"resourceType":"Patient","name":[{"family":"X"},${literal}]}`;
-    const { resource, issues } = parseResource(json);
-    expect(issues.map((i) => [i.code, i.expression])).toEqual([
+    const resource = parseResource(json);
+    const issues = resource.warnings;
+    expect(issues.map((i) => [i.code, i.position.expression])).toEqual([
       [ISSUE_CODES.UNKNOWN_PROPERTY, "Patient.name[1]"],
     ]);
     expect(serializeResource(resource)).toBe(json);

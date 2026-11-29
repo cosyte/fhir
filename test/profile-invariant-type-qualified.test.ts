@@ -39,7 +39,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** A caller-supplied profile carrying one root constraint, which is the only way a profile arrives. */

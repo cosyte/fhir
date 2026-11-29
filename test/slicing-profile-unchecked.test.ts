@@ -27,11 +27,11 @@ import { req } from "./_util.js";
 const BASE = "http://example.org/StructureDefinition/";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** Every finding that is not information, plus each `PROFILE_SLICE_UNCHECKED` with its reason. */

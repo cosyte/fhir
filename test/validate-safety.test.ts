@@ -16,7 +16,7 @@ function fixture(name: string): string {
 
 /** Parse + validate (strict does not matter for safety findings, which are mode-independent). */
 function check(json: string): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource);
+  return validateResource(parseResource(json));
 }
 
 function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {

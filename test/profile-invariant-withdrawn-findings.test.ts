@@ -62,7 +62,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** A caller-supplied profile (Patient unless named) carrying one root constraint at `error`. */

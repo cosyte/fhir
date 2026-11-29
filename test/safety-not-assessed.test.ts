@@ -27,7 +27,7 @@ import {
 } from "../src/index.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 describe("an unmodeled R4 type is not assessed, never safe", () => {
@@ -74,7 +74,7 @@ describe("an unmodeled R4 type is not assessed, never safe", () => {
   });
 
   it("reads the same from XML", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       '<Encounter xmlns="http://hl7.org/fhir"><id value="syn-enc-0002"/>' +
         '<status value="cancelled"/></Encounter>',
     );
@@ -158,7 +158,7 @@ describe("every resource root the document carries is judged", () => {
         '{"resourceType":"Bundle","type":"collection","entry":[{' +
           '"resource":{"resourceType":"Encounter","status":"cancelled"},' +
           '"resource":{"resourceType":"Encounter","status":"finished"}}]}',
-      ).resource,
+      ),
     );
     expect(safety.shadowedProperties).toEqual(["Bundle.entry[0].resource"]);
     expect(safety.notAssessed).toEqual(["Bundle.entry[0].resource"]);

@@ -61,7 +61,7 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** Read a JSON resource, asserting nothing about it, and hand back the model. */
 function model(json: string): FhirComplex {
-  return parseResource(json).resource;
+  return parseResource(json);
 }
 
 /** A one-property `Patient` whose single member is spelled `name`. */
@@ -270,7 +270,7 @@ const COLON_MODELS: readonly (readonly [string, ColonCase])[] = [
   [
     "D1, a prefix rebound between siblings",
     {
-      build: () => parseResourceXml(D1).resource,
+      build: () => parseResourceXml(D1),
       names: ["p:x"],
       content: ["urn:a", "urn:b", "final"],
       locations: [`Observation.${WITHHELD}[0]`, `Observation.${WITHHELD}[1]`],
@@ -281,7 +281,7 @@ const COLON_MODELS: readonly (readonly [string, ColonCase])[] = [
   [
     "D2, a root whose prefix nothing binds",
     {
-      build: () => parseResourceXml(D2).resource,
+      build: () => parseResourceXml(D2),
       names: ["v:Observation", "v:id", "v:status"],
       content: ["o1", "final"],
       locations: [WITHHELD, `${WITHHELD}.${WITHHELD}`],
@@ -292,7 +292,7 @@ const COLON_MODELS: readonly (readonly [string, ColonCase])[] = [
   [
     "D3, a foreign child whose prefix the source bound",
     {
-      build: () => parseResourceXml(D3).resource,
+      build: () => parseResourceXml(D3),
       names: ["v:x"],
       content: ["urn:vendor", "final"],
       locations: [`Observation.${WITHHELD}`],
@@ -386,7 +386,7 @@ const COLON_MODELS: readonly (readonly [string, ColonCase])[] = [
   [
     "D3 composed into Bundle.entry.resource after parsing",
     {
-      build: () => inBundle(parseResourceXml(D3).resource),
+      build: () => inBundle(parseResourceXml(D3)),
       names: ["v:x"],
       content: ["urn:vendor", "final", "collection"],
       locations: [`Bundle.entry[0].resource.${WITHHELD}`],
@@ -397,7 +397,7 @@ const COLON_MODELS: readonly (readonly [string, ColonCase])[] = [
   [
     "D2 composed into Bundle.entry.resource after parsing",
     {
-      build: () => inBundle(parseResourceXml(D2).resource),
+      build: () => inBundle(parseResourceXml(D2)),
       names: ["v:Observation", "v:id", "v:status"],
       content: ["o1", "final", "collection"],
       locations: ["Bundle.entry[0].resource", `Bundle.entry[0].resource.${WITHHELD}`],
@@ -441,7 +441,7 @@ const REFUSED_AT_THE_PIN: readonly (readonly [
       parseResourceXml(
         `<Observation ${FHIR_NS}><status>final</status>` +
           `<v:x xmlns:v="urn:vendor" value="1"/></Observation>`,
-      ).resource,
+      ),
     "DROPPED_ELEMENT_TEXT",
     ["Observation.status"],
   ],
@@ -478,7 +478,7 @@ const REFUSED_AT_THE_PIN: readonly (readonly [
       parseResourceXml(
         `<v:Observation xmlns:v="urn:vendor"><v:status value="final"/>` +
           `<w:x xmlns:w="urn:w" value="1"/></v:Observation>`,
-      ).resource,
+      ),
     "UNSERIALIZABLE_FOREIGN_ROOT",
     ["Observation"],
   ],
@@ -536,7 +536,7 @@ describe("a model name at an XML tag position", () => {
       // it as an element R4 does not define, at warning severity, and raises the two mandatory
       // elements this bare document never carried. Not one of the three is about the markup the
       // writer will make of that name, which is why the refusal has to live in the writer.
-      expect(parseResource(JSON.stringify({ resourceType: "Observation" })).issues).toEqual([]);
+      expect(parseResource(JSON.stringify({ resourceType: "Observation" })).warnings).toEqual([]);
       const findings = validateResource(forged).issues;
       expect(findings.map((issue) => `${issue.code}/${issue.severity}`)).toEqual([
         "UNKNOWN_ELEMENT/warning",
@@ -568,10 +568,7 @@ describe("a model name at an XML tag position", () => {
       for (const [, name] of [...BREAKS_THE_TAG, ...FABRICATES_ELEMENTS]) {
         const json = serializeResource(withName(name));
         // Round-trips through the format that can carry it, so nothing is unwritable.
-        expect(parseResource(json).resource.properties.map((p) => p.name)).toEqual([
-          "resourceType",
-          name,
-        ]);
+        expect(parseResource(json).properties.map((p) => p.name)).toEqual(["resourceType", name]);
       }
     });
   });
@@ -596,10 +593,7 @@ describe("a model name at an XML tag position", () => {
         // The pin's output, rebuilt by hand, still reads back as the same one property: this
         // library's round trip survived it, and that is not the line any more.
         const pin = `<Patient ${FHIR_NS}><${name} value="v"/></Patient>`;
-        expect(parseResourceXml(pin).resource.properties.map((p) => p.name)).toEqual([
-          "resourceType",
-          name,
-        ]);
+        expect(parseResourceXml(pin).properties.map((p) => p.name)).toEqual(["resourceType", name]);
       },
     );
   });
@@ -627,7 +621,7 @@ describe("a model name at an XML tag position", () => {
 
     it("AC-1, AC-3: refuses a prefixed foreign property rather than emitting its prefix unbound", () => {
       // The read is unchanged: the foreign child keeps its verbatim tag as its model name.
-      const { resource } = parseResourceXml(D3);
+      const resource = parseResourceXml(D3);
       expect(resource.properties.map((p) => p.name)).toEqual(["resourceType", "status", "v:x"]);
       // The pin emitted `<v:x value="1"/>` with `v` bound to nothing; nothing is emitted now.
       const err = refusal(resource);
@@ -702,7 +696,7 @@ describe("a model name at an XML tag position", () => {
         [D3, ["v:x", "urn:vendor"]],
       ] as const;
       for (const [doc, strings] of named) {
-        const err = refusal(parseResourceXml(doc).resource);
+        const err = refusal(parseResourceXml(doc));
         expect(err).toBeInstanceOf(FhirSerializeError);
         const surface = `${String(err?.message)}\n${(err?.locations ?? []).join("\n")}`;
         for (const content of strings) expect(surface).not.toContain(content);
@@ -716,7 +710,7 @@ describe("a model name at an XML tag position", () => {
     });
 
     it("AC-7(c): writes a FHIR element read under a prefix bound to FHIR, as the pin did", () => {
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         `<Patient ${FHIR_NS} xmlns:f="http://hl7.org/fhir"><f:active value="true"/></Patient>`,
       );
       expect(serializeResourceXml(resource)).toBe(
@@ -726,7 +720,7 @@ describe("a model name at an XML tag position", () => {
 
     it.each(PAIRS)("AC-7(e): still round-trips the %s golden pair byte for byte", (name) => {
       const source = readFileSync(new URL(`./__fixtures__/${name}.xml`, import.meta.url), "utf8");
-      expect(serializeResourceXml(parseResourceXml(source).resource)).toBe(source);
+      expect(serializeResourceXml(parseResourceXml(source))).toBe(source);
     });
 
     it.each(COLON_MODELS)("AC-9: the JSON writer returns the pin's string for %s", (_label, c) => {
@@ -734,7 +728,7 @@ describe("a model name at an XML tag position", () => {
       // now; the pin's string is what it holds with the mark taken off.
       const json = jsonOfModel(c.build());
       expect(json).toBe(c.json);
-      expect(parseResource(json).resource.properties.map((p) => p.name)).toEqual(c.jsonNames);
+      expect(parseResource(json).properties.map((p) => p.name)).toEqual(c.jsonNames);
     });
   });
 
@@ -943,7 +937,7 @@ describe("a model name at an XML tag position", () => {
             }
             expect(
               parseResourceXml(xml)
-                .resource.properties.map((p) => p.name)
+                .properties.map((p) => p.name)
                 .filter((n) => n !== "resourceType"),
             ).toEqual(names);
           },
@@ -972,7 +966,7 @@ describe("a model name at an XML tag position", () => {
             const doc = `<Observation ${FHIR_NS}><${chars.join("")} value="1"/></Observation>`;
             let node: FhirComplex;
             try {
-              node = parseResourceXml(doc).resource;
+              node = parseResourceXml(doc);
             } catch {
               return; // the reader refused the input; nothing reached the model.
             }
@@ -999,7 +993,8 @@ describe("a model name at an XML tag position", () => {
     it("IS reachable from XML through prefix stripping, which is a real cost", () => {
       const doc =
         `<Patient ${FHIR_NS} xmlns:a="http://hl7.org/fhir">` + `<a:!x value="1"/></Patient>`;
-      const { resource, issues } = parseResourceXml(doc);
+      const resource = parseResourceXml(doc);
+      const issues = resource.warnings;
       expect(issues).toEqual([]);
       expect(validateResource(resource).valid).toBe(true);
       expect(resource.properties.map((p) => p.name)).toEqual(["resourceType", "!x"]);
@@ -1048,7 +1043,7 @@ describe("a model name at an XML tag position", () => {
       // writable in the format that can express it, and the coding is still absent from the read.
       const json = serializeResource(forged);
       expect(json).toContain("716186003");
-      expect(readSafety(parseResource(json).resource).noKnownAllergy).toBe(false);
+      expect(readSafety(parseResource(json)).noKnownAllergy).toBe(false);
     });
 
     it("is keyed on the NAME div alone, so the refusal is not confined to Narrative.div", () => {
@@ -1060,7 +1055,7 @@ describe("a model name at an XML tag position", () => {
       // `div` this property names is. Emitting this authors an `Observation.status` outright.
       expect(refusal(forged)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
       expect(refusal(forged)?.locations).toEqual(["Observation.div"]);
-      expect(readSafety(parseResource(serializeResource(forged)).resource).status).toBeUndefined();
+      expect(readSafety(parseResource(serializeResource(forged))).status).toBeUndefined();
     });
 
     it("refuses a string carrying no markup, which base lost loudly", () => {
@@ -1071,10 +1066,8 @@ describe("a model name at an XML tag position", () => {
       // still a round trip that did not survive, so refusing withdraws nothing that worked.
       expect(refusal(node)?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP);
       const base = parseResourceXml(`<Patient ${FHIR_NS}>v</Patient>`);
-      expect(base.resource.properties.map((p) => p.name)).toEqual(["resourceType"]);
-      expect(base.issues.map((i) => `${i.code}:${i.severity}`)).toEqual([
-        "UNEXPECTED_XML_CONTENT:warning",
-      ]);
+      expect(base.properties.map((p) => p.name)).toEqual(["resourceType"]);
+      expect(base.warnings.map((i) => i.code)).toEqual(["UNEXPECTED_XML_CONTENT"]);
     });
 
     it("refuses an empty div, which base dropped in silence", () => {
@@ -1088,8 +1081,8 @@ describe("a model name at an XML tag position", () => {
       const base = parseResourceXml(
         `<Patient ${FHIR_NS}><text><status value="generated"/></text></Patient>`,
       );
-      expect(base.issues).toEqual([]);
-      expect(validateResource(base.resource).valid).toBe(true);
+      expect(base.warnings).toEqual([]);
+      expect(validateResource(base).valid).toBe(true);
     });
 
     it("reports every refused div location once, in walk order, and never the markup", () => {
@@ -1134,7 +1127,7 @@ describe("a model name at an XML tag position", () => {
       // produces a `div` string for, and that string is asserted to be writable in turn, which is
       // what makes "no working round trip was withdrawn" checkable rather than a claim.
       const doc = `<Patient ${FHIR_NS}><text><status value="generated"/>${div}</text></Patient>`;
-      const text = parseResourceXml(doc).resource.properties.find((p) => p.name === "text")?.value;
+      const text = parseResourceXml(doc).properties.find((p) => p.name === "text")?.value;
       const read =
         text?.kind === "complex" ? text.properties.find((p) => p.name === "div") : undefined;
       const value = read?.value.kind === "primitive" ? read.value.value : undefined;
@@ -1212,13 +1205,13 @@ describe("a model name at an XML tag position", () => {
         }),
       );
       const back = parseResourceXml(serializeResourceXml(node));
-      const text = back.resource.properties.find((p) => p.name === "text")?.value;
+      const text = back.properties.find((p) => p.name === "text")?.value;
       const read =
         text?.kind === "complex" ? text.properties.find((p) => p.name === "div") : undefined;
       expect(read?.value.kind === "primitive" ? read.value.value : undefined).toBe(
         '<div xmlns="http://hl7.org/fhir">x</div>',
       );
-      expect(back.issues).toEqual([]);
+      expect(back.warnings).toEqual([]);
     });
 
     it("accepts an XML declaration, which is not a processing instruction", () => {
@@ -1231,7 +1224,7 @@ describe("a model name at an XML tag position", () => {
       );
       const xml = serializeResourceXml(node);
       expect(xml).toContain('<?xml version="1.0"?>');
-      expect(parseResourceXml(xml).issues).toEqual([]);
+      expect(parseResourceXml(xml).warnings).toEqual([]);
     });
 
     it("accepts a comment beside the root, which the re-read drops", () => {
@@ -1241,7 +1234,7 @@ describe("a model name at an XML tag position", () => {
       );
       const xml = serializeResourceXml(node);
       expect(xml).toContain(div);
-      const text = parseResourceXml(xml).resource.properties.find((p) => p.name === "text")?.value;
+      const text = parseResourceXml(xml).properties.find((p) => p.name === "text")?.value;
       const read =
         text?.kind === "complex" ? text.properties.find((p) => p.name === "div") : undefined;
       // One element still, and it is the div: the comment is not an element, and it does not survive.
@@ -1272,7 +1265,7 @@ describe("a model name at an XML tag position", () => {
             const baseOutput = `<Patient ${FHIR_NS}><text><status value="generated"/>${div}</text></Patient>`;
             let returned: unknown;
             try {
-              const text = parseResourceXml(baseOutput).resource.properties.find(
+              const text = parseResourceXml(baseOutput).properties.find(
                 (p) => p.name === "text",
               )?.value;
               const read =
@@ -1355,7 +1348,7 @@ describe("a model name at an XML tag position", () => {
       [
         "a div string read from XML, then written",
         {
-          build: () => parseResourceXml(READ_FROM_XML).resource,
+          build: () => parseResourceXml(READ_FROM_XML),
           locations: ["Patient.text.div"],
           json: '{"resourceType":"Patient","text":{"status":"generated","div":"<div xmlns=\\"http://www.w3.org/1999/xhtml\\"><v:p>x</v:p></div>"}}',
         },
@@ -1502,7 +1495,7 @@ describe("a model name at an XML tag position", () => {
       [
         "a foreign root in the same Bundle",
         (div) => ({
-          build: () => inBundle(parseResourceXml(FOREIGN_ROOT).resource, model(narrativeJson(div))),
+          build: () => inBundle(parseResourceXml(FOREIGN_ROOT), model(narrativeJson(div))),
           json: `{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Observation","status":"final"}},{"resource":${narrativeJson(div)}}]}`,
         }),
         "UNSERIALIZABLE_FOREIGN_ROOT",
@@ -1543,7 +1536,7 @@ describe("a model name at an XML tag position", () => {
       expect(err).toBeInstanceOf(FhirSerializeError);
       expect(err?.code).toBe(DIV_PREFIX);
       expect(err?.locations).toEqual(["Patient.text.div"]);
-      expect(textNames(parseResourceXml(writtenNarrative(UNBOUND_ROOT)).resource)).toEqual([
+      expect(textNames(parseResourceXml(writtenNarrative(UNBOUND_ROOT)))).toEqual([
         "status",
         "v:div",
       ]);
@@ -1630,11 +1623,11 @@ describe("a model name at an XML tag position", () => {
     it.each(ANCESTOR_BOUND)(
       "AC-4: writes back a narrative whose prefix %s bound, and re-reads it as the narrative",
       (_label, doc, read) => {
-        const { resource } = parseResourceXml(doc);
+        const resource = parseResourceXml(doc);
         expect(refusal(resource)).toBeUndefined();
         const xml = serializeResourceXml(resource);
         expect(xml).toBe(writtenNarrative(read));
-        expect(textNames(parseResourceXml(xml).resource)).toEqual(["status", "div"]);
+        expect(textNames(parseResourceXml(xml))).toEqual(["status", "div"]);
       },
     );
 
@@ -1678,7 +1671,7 @@ describe("a model name at an XML tag position", () => {
         expect(serializeResource(model(narrativeJson(div)))).toBe(narrativeJson(div));
       }
       for (const [, doc, read] of ANCESTOR_BOUND) {
-        expect(jsonOfModel(parseResourceXml(doc).resource)).toBe(narrativeJson(read));
+        expect(jsonOfModel(parseResourceXml(doc))).toBe(narrativeJson(read));
       }
     });
   });

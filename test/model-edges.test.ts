@@ -261,7 +261,7 @@ describe("the reader never puts a list inside a list", () => {
 
   it("holds for every position of every nesting shape the reader accepts", () => {
     for (const doc of documents) {
-      for (const node of everyNode(parseResource(doc).resource)) {
+      for (const node of everyNode(parseResource(doc))) {
         if (!isList(node)) continue;
         for (const item of node.items) {
           expect(isList(item), `a list item is itself a list, in ${doc}`).toBe(false);

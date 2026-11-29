@@ -134,7 +134,7 @@ describe("property: wire round-trip is stable", () => {
     fc.assert(
       fc.property(arbResource, (model) => {
         const once = serializeResource(model);
-        const twice = serializeResource(parseResource(once).resource);
+        const twice = serializeResource(parseResource(once));
         expect(twice).toBe(once);
       }),
       propertyRun({ numRuns: 400 }),
@@ -149,7 +149,7 @@ describe("property: wire round-trip is stable", () => {
           { name: "count", value: primitive(decimal(raw)) },
         ]);
         const out = serializeResource(model);
-        const back = getProperty(parseResource(out).resource, "count");
+        const back = getProperty(parseResource(out), "count");
         expect(back && isPrimitive(back)).toBe(true);
         const value = (back as { value: PrimitiveValue | undefined }).value;
         expect(value).toBeInstanceOf(FhirDecimal);

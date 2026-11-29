@@ -65,7 +65,8 @@ interface Surfaces {
  * slot below plants a marker to grade rather than assert.
  */
 function runJson(text: string, mode: ValidationMode): Surfaces {
-  const { resource, issues } = parseResource(text);
+  const resource = parseResource(text);
+  const issues = resource.warnings;
   const result = validateResource(resource, { mode });
   const safety = readSafety(resource);
   return {
@@ -92,7 +93,8 @@ function runJson(text: string, mode: ValidationMode): Surfaces {
 
 /** The same for the XML pipeline, which builds its locations out of element and attribute names. */
 function runXml(text: string, mode: ValidationMode): Surfaces {
-  const { resource, issues } = parseResourceXml(text);
+  const resource = parseResourceXml(text);
+  const issues = resource.warnings;
   const result = validateResource(resource, { mode });
   const safety = readSafety(resource);
   return {

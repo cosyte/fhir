@@ -16,13 +16,13 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout of a JSON document, written out so each assertion below reads the literal it pins. */
 function safetyOf(json: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** Whether `assertSafeToSummarize` refused, so the refusal can be asserted as a value. */
 function refuses(json: string): boolean {
   try {
-    assertSafeToSummarize(parseResource(json).resource);
+    assertSafeToSummarize(parseResource(json));
     return false;
   } catch (err) {
     return err instanceof FhirSafetyError;
@@ -154,7 +154,7 @@ describe("every negation is read at every resource root, not only the one handed
     });
 
     it("reads a nested resource the XML reader built", () => {
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         `<Bundle ${FHIR_NS}><type value="collection"/><entry><resource>` +
           `<Procedure><status value="not-done"/></Procedure></resource></entry></Bundle>`,
       );
@@ -181,7 +181,7 @@ describe("every negation is read at every resource root, not only the one handed
       // nested location, on the base commit and on this one alike. What moved is that the value is
       // no longer lost with the report: the reader reads it out of the character data, so the
       // negation reaches the readout and the refusal arrives beside it instead of instead of it.
-      const { resource } = parseResourceXml(xmlBundle("<status>not-done</status>"));
+      const resource = parseResourceXml(xmlBundle("<status>not-done</status>"));
       const safety = readSafety(resource);
 
       expect(droppedText(resource, "Bundle")).toEqual(["Bundle.entry.resource.status"]);
@@ -191,7 +191,7 @@ describe("every negation is read at every resource root, not only the one handed
     });
 
     it("reads the value at that same location when the document spells it", () => {
-      const { resource } = parseResourceXml(xmlBundle('<status value="not-done"/>'));
+      const resource = parseResourceXml(xmlBundle('<status value="not-done"/>'));
 
       expect(readSafety(resource).negations).toEqual(["not-done"]);
       expect(readSafety(resource).droppedText).toEqual([]);
@@ -307,7 +307,7 @@ describe("every negation is read at every resource root, not only the one handed
 
       expect(safety.negations).toEqual(["entered-in-error"]);
       expect(safety.retracted).toBe(false);
-      expect(isRetracted(parseResource(doc).resource)).toBe(false);
+      expect(isRetracted(parseResource(doc))).toBe(false);
       // The same document handed in at its own root still reads `retracted`.
       expect(safetyOf('{"resourceType":"Observation","status":"entered-in-error"}').retracted).toBe(
         true,

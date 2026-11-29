@@ -25,7 +25,7 @@ import {
 } from "@cosyte/fhir";
 
 const fixtureUrl = (name: string): URL => new URL(`../test/__fixtures__/${name}`, import.meta.url);
-const read = (name: string) => parseResource(readFileSync(fixtureUrl(name), "utf8")).resource;
+const read = (name: string) => parseResource(readFileSync(fixtureUrl(name), "utf8"));
 
 const transaction = readBundle(read("bundle-transaction.json"));
 const batch = readBundle(read("bundle-batch.json"));

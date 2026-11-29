@@ -30,6 +30,9 @@ import type {
   FhirDecimal,
   FhirIssue,
   FhirNode,
+  FhirParseWarning,
+  FhirPosition,
+  FhirResource,
   IssueCode,
   IssueSeverity,
   ObservationValue,
@@ -44,24 +47,37 @@ import type {
 } from "../src/index.js";
 
 describe("public types: the codec surface", () => {
-  it("parseResource accepts text and returns a ReadResult", () => {
-    expectTypeOf(parseResource).returns.toEqualTypeOf<ReadResult>();
+  it("parseResource accepts text and returns the resource with its warnings", () => {
+    expectTypeOf(parseResource).returns.toEqualTypeOf<FhirResource>();
+    expectTypeOf(parseResourceXml).returns.toEqualTypeOf<FhirResource>();
     // A string is an accepted input (the parameter is a `string | RawJson` superset).
     expectTypeOf<string>().toExtend<Parameters<typeof parseResource>[0]>();
   });
 
-  it("ReadResult carries an immutable model plus a readonly, value-free issues array", () => {
-    expectTypeOf<ReadResult["resource"]>().toEqualTypeOf<FhirComplex>();
-    expectTypeOf<ReadResult["issues"]>().toEqualTypeOf<readonly FhirIssue[]>();
+  it("the parsed resource is the model, with a readonly warnings array on it", () => {
+    expectTypeOf<FhirResource>().toExtend<FhirComplex>();
+    expectTypeOf<FhirResource["warnings"]>().toEqualTypeOf<readonly FhirParseWarning[]>();
   });
 
-  it("FhirIssue is exactly { code; severity; expression }: a location, never a value", () => {
+  it("a warning is exactly { code; message; position }: no severity, and a location, never a value", () => {
+    expectTypeOf<FhirParseWarning>().toEqualTypeOf<{
+      readonly code: IssueCode;
+      readonly message: string;
+      readonly position: FhirPosition;
+    }>();
+    expectTypeOf<FhirPosition>().toEqualTypeOf<{ readonly expression: string }>();
+  });
+
+  it("the deprecated result fields keep their old types for one minor release", () => {
+    expectTypeOf<FhirResource["resource"]>().toEqualTypeOf<FhirComplex>();
+    expectTypeOf<FhirResource["issues"]>().toEqualTypeOf<readonly FhirIssue[]>();
+    expectTypeOf<ReadResult["resource"]>().toEqualTypeOf<FhirComplex>();
+    expectTypeOf<ReadResult["issues"]>().toEqualTypeOf<readonly FhirIssue[]>();
     expectTypeOf<FhirIssue>().toEqualTypeOf<{
       readonly code: IssueCode;
       readonly severity: IssueSeverity;
       readonly expression: string;
     }>();
-    // Severity is the recoverable subset of the R4 set (a warning/info is never fatal).
     expectTypeOf<IssueSeverity>().toEqualTypeOf<"warning" | "information">();
   });
 

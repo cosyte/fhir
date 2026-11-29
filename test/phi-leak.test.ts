@@ -103,7 +103,8 @@ function collectLeafValues(node: unknown, out: Set<string>): void {
 function diagnosticSurfaceForJson(text: string): string {
   const parts: string[] = [];
   try {
-    const { resource, issues } = parseResource(text);
+    const resource = parseResource(text);
+    const issues = resource.warnings;
     parts.push(JSON.stringify(issues));
     const result = validateResource(resource);
     parts.push(JSON.stringify(result.issues));
@@ -155,7 +156,7 @@ describe("PHI-leak tier: corpus sweep, no PHI-candidate value reaches any XML di
       const candidates = [...values].filter(isPhiCandidate);
       let surface = "";
       try {
-        const { issues } = parseResourceXml(text);
+        const issues = parseResourceXml(text).warnings;
         surface = JSON.stringify(issues);
       } catch (err) {
         surface = err instanceof Error ? err.message : String(err);
@@ -273,11 +274,11 @@ describe("PHI-leak tier: sentinel battery, no sentinel value reaches any diagnos
 
   it("each sentinel resource actually produces at least one finding (the sweep is not vacuous)", () => {
     for (const text of SENTINEL_RESOURCES) {
-      const { resource } = parseResource(text);
+      const resource = parseResource(text);
       const result = validateResource(resource);
       // A resource with a bad code / bad status / unknown modifier / precision risk must surface
       // *something*, otherwise there is no diagnostic to leak through and the test proves nothing.
-      const { issues } = parseResource(text);
+      const issues = parseResource(text).warnings;
       expect(result.issues.length + issues.length).toBeGreaterThan(0);
     }
   });
@@ -335,7 +336,8 @@ describe("PHI-leak tier: name sentinels, no document-supplied NAME reaches any d
 
   it("each name-sentinel document actually produces a finding (the battery is not vacuous)", () => {
     for (const text of NAME_SENTINEL_RESOURCES) {
-      const { resource, issues } = parseResource(text);
+      const resource = parseResource(text);
+      const issues = resource.warnings;
       const result = validateResource(resource);
       expect(result.issues.length + issues.length).toBeGreaterThan(0);
     }
@@ -407,7 +409,7 @@ describe("PHI-leak tier: an Observation finding carries a code, a severity and a
     });
 
     it(`observation finding #${String(index)}: every finding carries only the allowed fields`, () => {
-      const { resource } = parseResource(text);
+      const resource = parseResource(text);
       const issues = validateResource(resource).issues;
       expect(
         issues.length,
@@ -424,7 +426,7 @@ describe("PHI-leak tier: an Observation finding carries a code, a severity and a
     for (const text of OBSERVATION_FINDING_RESOURCES) {
       const values = new Set<string>();
       collectLeafValues(JSON.parse(text), values);
-      const { resource } = parseResource(text);
+      const resource = parseResource(text);
       const surface = JSON.stringify(validateResource(resource).issues);
       // The type name roots every expression and is not an element value; everything else in the
       // document is, and none of it may appear.

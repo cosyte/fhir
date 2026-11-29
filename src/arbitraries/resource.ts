@@ -735,9 +735,9 @@ export function cleanResourceJson(options: ResourceOptions = {}): Arbitrary<stri
  * @internal
  */
 export function parsedResource(text: string): FhirComplex {
-  const { resource: model } = parseResource(text);
+  const model = parseResource(text);
   Object.defineProperty(model, fc.toStringMethod, {
-    value: () => `parseResource(${JSON.stringify(text)}).resource`,
+    value: () => `parseResource(${JSON.stringify(text)})`,
   });
   Object.defineProperty(model, fc.cloneMethod, { value: () => parsedResource(text) });
   return model;
@@ -764,7 +764,7 @@ export function parsedResource(text: string): FhirComplex {
  * fc.assert(
  *   fc.property(resource(), (model) => {
  *     const text = serializeResource(model);
- *     return serializeResource(parseResource(text).resource) === text;
+ *     return serializeResource(parseResource(text)) === text;
  *   }),
  * );
  * ```

@@ -96,9 +96,9 @@ function fociFor(scope: SliceScope, el: ElementDefinition): Focus[] {
  * @example
  * ```ts
  * import { collectInvariantIssues, loadStructureDefinition, parseResource } from "@cosyte/fhir";
- * const profile = loadStructureDefinition(parseResource(usCoreProfileJson).resource);
+ * const profile = loadStructureDefinition(parseResource(usCoreProfileJson));
  * if (profile !== undefined) {
- *   const issues = collectInvariantIssues(parseResource(instanceJson).resource, profile);
+ *   const issues = collectInvariantIssues(parseResource(instanceJson), profile);
  * }
  * ```
  */

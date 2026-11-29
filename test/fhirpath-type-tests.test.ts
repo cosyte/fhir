@@ -29,7 +29,7 @@ import { evaluate } from "../src/fhirpath/evaluate.js";
 import { req } from "./_util.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** Evaluate `expression` with `focus` as `$this` inside `resource`. */

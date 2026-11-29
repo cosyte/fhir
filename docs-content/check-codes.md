@@ -24,7 +24,7 @@ its `system`, and leaves the verdict alone:
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"http://example.org/local-drugs","code":"X1"}]}}',
 );
 
@@ -57,7 +57,7 @@ const service: TerminologyService = {
 const request = (code: string) =>
   parseResource(
     `{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"${code}"}]}}`,
-  ).resource;
+  );
 
 validateResource(request("1000001"), { terminology: service }).valid; // => true
 

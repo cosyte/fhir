@@ -15,13 +15,13 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout of a JSON document, written out so each assertion below reads the literal it pins. */
 function safetyOf(json: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** Whether `assertSafeToSummarize` refused, so the refusal can be asserted as a value. */
 function refuses(json: string): boolean {
   try {
-    assertSafeToSummarize(parseResource(json).resource);
+    assertSafeToSummarize(parseResource(json));
     return false;
   } catch (err) {
     return err instanceof FhirSafetyError;
@@ -90,7 +90,7 @@ describe("the doNotPerform negation is read wherever it is written", () => {
     }
 
     it("reads the lexical spelling the schema-free XML reader keeps as text", () => {
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         `<ServiceRequest ${FHIR_NS}><status value="active"/><intent value="order"/>` +
           `<doNotPerform value="true"/><subject><reference value="Patient/1"/></subject>` +
           `</ServiceRequest>`,
@@ -102,8 +102,8 @@ describe("the doNotPerform negation is read wherever it is written", () => {
 
     it("keeps the negation across this package's own XML round trip", () => {
       const source = '{"resourceType":"ServiceRequest","status":"active","doNotPerform":true}';
-      const { resource } = parseResource(source);
-      const reread = parseResourceXml(serializeResourceXml(resource)).resource;
+      const resource = parseResource(source);
+      const reread = parseResourceXml(serializeResourceXml(resource));
 
       expect(readSafety(reread).negations).toEqual(["do-not-perform"]);
     });

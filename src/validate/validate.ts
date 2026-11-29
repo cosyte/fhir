@@ -251,7 +251,7 @@ function checkLeaf(
  * @example
  * ```ts
  * import { parseResource, validateResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","gender":"masculine"}');
+ * const resource = parseResource('{"resourceType":"Patient","gender":"masculine"}');
  * const { issues } = validateResource(resource); // → one CODE_INVALID at Patient.gender
  * ```
  */

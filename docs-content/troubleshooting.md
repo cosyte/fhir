@@ -86,7 +86,7 @@ likely to be patient data as anything else in the document.
 
 ## A property appears twice in one JSON object
 
-You get a `DUPLICATE_PROPERTY` finding at warning severity. The document is still read.
+You get a `DUPLICATE_PROPERTY` warning on the parsed resource. The document is still read.
 
 FHIR requires unique property names and expresses repetition with an array, so a repeated name has
 no defined winner. The reader keeps the first value as the element's value, keeps the shadowed one
@@ -95,10 +95,12 @@ rather than discarding it, and reports the position:
 ```ts runnable
 import { parseResource } from "@cosyte/fhir";
 
-const { issues } = parseResource('{"resourceType":"Patient","gender":"male","gender":"female"}');
+const warnings = parseResource(
+  '{"resourceType":"Patient","gender":"male","gender":"female"}',
+).warnings;
 
-issues.map((issue) => issue.code); // => ["DUPLICATE_PROPERTY"]
-issues.map((issue) => issue.expression); // => ["Patient.gender"]
+warnings.map((warning) => warning.code); // => ["DUPLICATE_PROPERTY"]
+warnings.map((warning) => warning.position.expression); // => ["Patient.gender"]
 ```
 
 **What to do**: do not resolve it yourself by picking a side, and be careful about summarizing the
@@ -118,7 +120,7 @@ which is how a negation or a retraction gets lost.
 ```ts runnable
 import { parseResource, readSafety, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/local-flag","valueBoolean":true}]}',
 );
 
@@ -155,7 +157,7 @@ const profile = defineProfile({
   ],
 });
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"}}',
 );
 

@@ -26,11 +26,11 @@ import { req } from "./_util.js";
  */
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** Each finding as `[code, location]`, information findings included. */
@@ -193,7 +193,7 @@ describe("a type discriminator on a choice element is decided from the choice su
       '<Observation xmlns="http://hl7.org/fhir"><status value="final"/>' +
       '<code><text value="fake"/></code><effectivePeriod><start value="2020-01-01"/>' +
       "</effectivePeriod></Observation>";
-    const obs = parseResourceXml(xml).resource;
+    const obs = parseResourceXml(xml);
     // The sliced element itself narrows `effective[x]` to dateTime, so a Period breaks it too.
     expect(findings(collectProfileIssues(obs, effectiveByType))).toEqual([
       ["PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],

@@ -103,7 +103,7 @@ describe("profile starter kit", () => {
   });
 
   it("passes a spec-clean vital-sign Observation with no profile errors", () => {
-    const { resource } = parseResource(CLEAN_VITAL);
+    const resource = parseResource(CLEAN_VITAL);
     const { issues } = validateResource(resource, { profiles: [VITAL_SIGN_OBSERVATION_STARTER] });
     const profileErrors = issues.filter(
       (i) =>
@@ -117,7 +117,7 @@ describe("profile starter kit", () => {
   });
 
   it("flags an Observation missing the required vital-signs category slice", () => {
-    const { resource } = parseResource(LAB_CATEGORY);
+    const resource = parseResource(LAB_CATEGORY);
     const { issues } = validateResource(resource, { profiles: [VITAL_SIGN_OBSERVATION_STARTER] });
     // The VSCat slice is required (min 1); with only a laboratory category it is absent → CARDINALITY_MIN
     // on the slice. The slicing is open, so the laboratory entry itself is NOT flagged as unmatched.
@@ -130,7 +130,7 @@ describe("profile starter kit", () => {
   });
 
   it("accepts a vital-sign Observation that also carries another category (sliced, not bare pattern)", () => {
-    const { resource } = parseResource(MULTI_CATEGORY);
+    const resource = parseResource(MULTI_CATEGORY);
     const { issues } = validateResource(resource, { profiles: [VITAL_SIGN_OBSERVATION_STARTER] });
     // The regression the refuter caught: a bare pattern on repeating `category` would false-flag the
     // extra `laboratory` entry. With a VSCat slice + open slicing, the multi-category instance is clean.
@@ -148,7 +148,7 @@ describe("profile starter kit", () => {
   it("treats a missing must-support identifier field as information, never an error", () => {
     // A Patient with an identifier that carries a value but no system: `identifier.system` is
     // must-support-absent (information, the load-bearing rule) and cardinality-min (error).
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Patient",
         identifier: [{ value: "synthetic-123" }],
@@ -166,7 +166,7 @@ describe("profile starter kit", () => {
   });
 
   it("passes a Patient carrying a full (system,value) identifier", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Patient",
         identifier: [{ system: "http://hospital.example.org/mrn", value: "synthetic-123" }],
@@ -192,7 +192,7 @@ function animalPart(url: string, code: string): Record<string, unknown> {
 
 /** The issues the veterinary starter draws on a synthetic Patient with these extensions. */
 function veterinaryIssues(extension: unknown): [string, string, string][] {
-  const { resource } = parseResource(JSON.stringify({ resourceType: "Patient", extension }));
+  const resource = parseResource(JSON.stringify({ resourceType: "Patient", extension }));
   const { issues } = validateResource(resource, { profiles: [VETERINARY_PATIENT_STARTER] });
   return issues.map((i: ValidationIssue) => [i.code, i.severity, i.expression]);
 }

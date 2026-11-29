@@ -61,11 +61,12 @@ const KINDS: readonly DerivedNameKind[] = ["elementName", "resourceTypeName"];
  * asymmetry is asserted where the channel is pinned, not here.
  */
 function locationsOfJson(text: string): string[] {
-  const { resource, issues } = parseResource(text);
+  const resource = parseResource(text);
+  const issues = resource.warnings;
   const result = validateResource(resource);
   const safety = readSafety(resource);
   return [
-    ...issues.map((i) => i.expression),
+    ...issues.map((i) => i.position.expression),
     ...result.issues.map((i) => i.expression),
     serializeResource(result.toOperationOutcome()),
     ...safety.unhandledModifierExtensions,
@@ -82,10 +83,11 @@ function locationsOfJson(text: string): string[] {
 
 /** The same for XML. */
 function locationsOfXml(text: string): string[] {
-  const { resource, issues } = parseResourceXml(text);
+  const resource = parseResourceXml(text);
+  const issues = resource.warnings;
   const result = validateResource(resource);
   return [
-    ...issues.map((i) => i.expression),
+    ...issues.map((i) => i.position.expression),
     ...result.issues.map((i) => i.expression),
     serializeResource(result.toOperationOutcome()),
   ];
@@ -314,7 +316,7 @@ describe("no surface that builds a location out of a document name echoes a forg
     // so it is swept here directly like the fatal above.
     // The forged name has to be a legal XML name to reach the reader at all, so the overlong one is
     // the forgery this channel can actually carry; the dropped TEXT is the forgery beside it.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation xmlns="http://hl7.org/fhir"><${OVERLONG}>${FORGED}</${OVERLONG}></Observation>`,
     );
     let thrown: unknown;
@@ -336,7 +338,7 @@ describe("no surface that builds a location out of a document name echoes a forg
   });
 
   it("the one derived identifier the model surfaces", () => {
-    const { resource } = parseResource(`{"resourceType":${JSON.stringify(FORGED)}}`);
+    const resource = parseResource(`{"resourceType":${JSON.stringify(FORGED)}}`);
     expect(readSafety(resource).resourceType).toBe(WITHHELD);
   });
 
@@ -364,9 +366,7 @@ describe("what the bound does NOT do, pinned so no prose can widen it", () => {
   it("collapses two withheld siblings into one nested-array location, and does not move the verdict", () => {
     // Both names withhold to the same segment, and the readout already collapses locations that
     // FHIRPath cannot tell apart. What must not change is the verdict, so that is asserted too.
-    const { resource } = parseResource(
-      `{"resourceType":"Patient","Aaa 1":[["x"]],"Bbb 2":[["y"]]}`,
-    );
+    const resource = parseResource(`{"resourceType":"Patient","Aaa 1":[["x"]],"Bbb 2":[["y"]]}`);
     const safety = readSafety(resource);
     expect(safety.nestedArrays).toEqual([`Patient.${WITHHELD}[0]`]);
     expect(safety.safeToSummarize).toBe(false);
@@ -378,7 +378,7 @@ describe("what the bound does NOT do, pinned so no prose can widen it", () => {
     // a round trip is the package's first claim. This is the residual a consumer that builds its own
     // location out of the model inherits, and it is stated rather than quietly bounded.
     const text = `{"resourceType":"Patient",${JSON.stringify(FORGED)}:"x"}`;
-    const { resource } = parseResource(text);
+    const resource = parseResource(text);
     expect(resource.properties.map((p) => p.name)).toContain(FORGED);
     expect(serializeResource(resource)).toContain(FORGED);
   });

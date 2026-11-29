@@ -43,25 +43,25 @@ import {
 /** Parse, re-emit, and re-read: the round trip a laundering defect hides inside. */
 function roundTrip(input: string): { out: string; codes: string[]; reReadCodes: string[] } {
   const first = parseResource(input);
-  const out = serializeResource(first.resource);
+  const out = serializeResource(first);
   return {
     out,
-    codes: first.issues.map((issue) => issue.code),
-    reReadCodes: parseResource(out).issues.map((issue) => issue.code),
+    codes: first.warnings.map((issue) => issue.code),
+    reReadCodes: parseResource(out).warnings.map((issue) => issue.code),
   };
 }
 
 /** The whole claim for one shape: reported, handed back byte for byte, and reported again. */
 function expectClosed(input: string, expression: string): void {
   const first = parseResource(input);
-  expect(first.issues).toContainEqual({
+  expect(first.warnings).toContainEqual({
     code: ISSUE_CODES.UNKNOWN_PROPERTY,
-    severity: "warning",
-    expression,
+    message: expect.any(String) as string,
+    position: { expression },
   });
-  const out = serializeResource(first.resource);
+  const out = serializeResource(first);
   expect(out).toBe(input);
-  expect(parseResource(out).issues).toEqual(first.issues);
+  expect(parseResource(out).warnings).toEqual(first.warnings);
 }
 
 describe("a `_`-sibling that is not an object is reported and handed back", () => {
@@ -117,8 +117,8 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
       // the non-object case, it is modeled `id` metadata that the hoist dropped with no diagnostic.
       const input = '{"resourceType":"Observation","_resourceType":{"id":"q"}}';
       const first = parseResource(input);
-      expect(first.issues).toEqual([]);
-      expect(serializeResource(first.resource)).toBe(input);
+      expect(first.warnings).toEqual([]);
+      expect(serializeResource(first)).toBe(input);
     });
   });
 
@@ -228,14 +228,14 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
         // Whatever the read decided, the re-read has to decide the same thing. That equality is the
         // property; the individual verdicts are pinned by `undefined-json-null.test.ts`.
         expect(reReadCodes).toEqual(codes);
-        expect(parseResource(out).issues).toEqual(parseResource(input).issues);
+        expect(parseResource(out).warnings).toEqual(parseResource(input).warnings);
       }
     });
   });
 
   describe("what this deliberately does not do, pinned so it cannot move in silence", () => {
     it("does not model the preserved text, so no walker sees a new element", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"final","_status":"x"}',
       );
       const status = getProperty(resource, "status");
@@ -258,7 +258,7 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
       // rule. Without it the document is structurally non-conformant against the built-in element
       // table, and the assertion would go on passing in the shape `false` long after this rule had
       // started emitting a finding of its own.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"AllergyIntolerance","patient":{"reference":"Patient/synthetic-1"},' +
           '"clinicalStatus":{"coding":' +
           '[{"system":"http://example.invalid/status","code":"active","_code":null}]}}',
@@ -319,13 +319,11 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
       // works is withdrawn), and the marked one no longer emits the document below.
       const xml = '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>';
       const fromXml = parseResourceXml(xml);
-      expect(fromXml.issues).toEqual([]);
-      expect(serializeResourceXml(fromXml.resource)).toBe(xml);
-      expect(serializeResource(fromXml.resource)).toBe(
-        '{"resourceType":"Observation","status":"final"}',
-      );
+      expect(fromXml.warnings).toEqual([]);
+      expect(serializeResourceXml(fromXml)).toBe(xml);
+      expect(serializeResource(fromXml)).toBe('{"resourceType":"Observation","status":"final"}');
 
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"final","_status":"x"}',
       );
       let raised: unknown;
@@ -341,7 +339,7 @@ describe("a `_`-sibling that is not an object is reported and handed back", () =
       });
       // What base emitted was exactly the XML above, indistinguishable from the document whose
       // sender wrote no `_status` at all, and re-reading it gave the member back gone and clean.
-      expect(serializeResource(parseResourceXml(xml).resource)).toBe(
+      expect(serializeResource(parseResourceXml(xml))).toBe(
         '{"resourceType":"Observation","status":"final"}',
       );
       // The JSON route still carries it, so the shape is not stranded.

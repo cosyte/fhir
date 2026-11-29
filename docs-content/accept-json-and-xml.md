@@ -12,9 +12,9 @@ else. Sniff it once, and everything downstream is format-blind:
 
 ```ts runnable
 import { parseResource, parseResourceXml, readSafety } from "@cosyte/fhir";
-import type { ReadResult } from "@cosyte/fhir";
+import type { FhirResource } from "@cosyte/fhir";
 
-const read = (payload: string): ReadResult =>
+const read = (payload: string): FhirResource =>
   payload.trimStart().startsWith("<") ? parseResourceXml(payload) : parseResource(payload);
 
 const fromJson = read('{"resourceType":"Observation","status":"final"}');
@@ -22,12 +22,12 @@ const fromXml = read(
   '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>',
 );
 
-readSafety(fromJson.resource).status; // => "final"
-readSafety(fromXml.resource).status; // => "final"
+readSafety(fromJson).status; // => "final"
+readSafety(fromXml).status; // => "final"
 ```
 
-Both readers hand back diagnostics on the same channel, `issues` on the read result, so one logging
-path covers both.
+Both readers hand back diagnostics on the same channel, `warnings` on the resource they return, so
+one logging path covers both.
 
 ## Check that two reads agree
 
@@ -37,10 +37,10 @@ or a migration can confirm that the JSON and the XML of a resource say the same 
 ```ts runnable
 import { nodesEquivalent, parseResource, parseResourceXml } from "@cosyte/fhir";
 
-const fromJson = parseResource('{"resourceType":"Observation","status":"final"}').resource;
+const fromJson = parseResource('{"resourceType":"Observation","status":"final"}');
 const fromXml = parseResourceXml(
   '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>',
-).resource;
+);
 
 nodesEquivalent(fromJson, fromXml); // => true
 ```
@@ -53,7 +53,7 @@ nodesEquivalent(fromJson, fromXml); // => true
 import { parseResourceXml, serializeResource, serializeResourceXml } from "@cosyte/fhir";
 
 const xml = '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>';
-const { resource } = parseResourceXml(xml);
+const resource = parseResourceXml(xml);
 
 serializeResource(resource); // => '{"resourceType":"Observation","status":"final"}'
 serializeResourceXml(resource) === xml; // => true
@@ -67,7 +67,7 @@ lists what it refuses.
 
 - [`parseResource`](./api/@cosyte/fhir.md#parseresource) and
   [`parseResourceXml`](./api/@cosyte/fhir.md#parseresourcexml), which both return a
-  [`ReadResult`](./api/@cosyte/fhir.md#readresult).
+  [`FhirResource`](./api/@cosyte/fhir.md#fhirresource).
 - [`serializeResource`](./api/@cosyte/fhir.md#serializeresource),
   [`serializeResourceXml`](./api/@cosyte/fhir.md#serializeresourcexml) and
   [`FhirSerializeError`](./api/@cosyte/fhir.md#fhirserializeerror).

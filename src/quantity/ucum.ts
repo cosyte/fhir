@@ -145,7 +145,7 @@ function decimalValue(node: FhirNode | undefined): FhirDecimal | undefined {
  * @example
  * ```ts
  * import { getProperty, parseResource, readQuantity } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","valueQuantity":{"value":120,"unit":"mmHg","system":"http://unitsofmeasure.org","code":"mm[Hg]"}}',
  * );
  * const q = readQuantity(getProperty(resource, "valueQuantity"));

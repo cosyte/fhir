@@ -789,7 +789,7 @@ export interface SafetyReadout {
  * @example
  * ```ts
  * import { parseResource, unhandledModifierExtensions } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/x"}]}',
  * );
  * unhandledModifierExtensions(resource, "Patient"); // ["Patient.modifierExtension[0]"]
@@ -815,7 +815,7 @@ export function unhandledModifierExtensions(resource: FhirComplex, path: string)
  * @example
  * ```ts
  * import { modifierElements, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","valueQuantity":{"value":0.01,"comparator":"<","unit":"mg"}}',
  * );
  * modifierElements(resource); // [{ element: "comparator", location: "Observation.valueQuantity.comparator" }]
@@ -895,7 +895,7 @@ function isAssessedRoot(types: readonly string[]): boolean {
  * @example
  * ```ts
  * import { parseResource, shadowedProperties } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","status":"final","status":"entered-in-error"}',
  * );
  * shadowedProperties(resource, "Observation"); // ["Observation.status"]
@@ -962,7 +962,7 @@ export function shadowedProperties(resource: FhirComplex, path: string): string[
  * @example
  * ```ts
  * import { arrayWrappedScalars, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":["entered-in-error"]}');
+ * const resource = parseResource('{"resourceType":"Observation","status":["entered-in-error"]}');
  * arrayWrappedScalars(resource, "Observation"); // ["Observation.status"]
  * ```
  */
@@ -1038,7 +1038,7 @@ export function unspellableXmlWrappers(resource: FhirComplex, path: string): str
  * @example
  * ```ts
  * import { nestedArrays, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+ * const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
  * nestedArrays(resource, "Patient"); // ["Patient.name[0]"]
  * ```
  */
@@ -1070,7 +1070,7 @@ export function nestedArrays(resource: FhirComplex, path: string): string[] {
  * @example
  * ```ts
  * import { droppedText, parseResourceXml } from "@cosyte/fhir";
- * const { resource } = parseResourceXml(
+ * const resource = parseResourceXml(
  *   '<Observation xmlns="http://hl7.org/fhir"><status>entered-in-error</status></Observation>',
  * );
  * droppedText(resource, "Observation"); // ["Observation.status"]
@@ -1125,7 +1125,7 @@ export function droppedText(resource: FhirComplex, path: string): string[] {
  * @example
  * ```ts
  * import { parseResourceXml, unreadableBooleans } from "@cosyte/fhir";
- * const { resource } = parseResourceXml(
+ * const resource = parseResourceXml(
  *   '<MedicationRequest xmlns="http://hl7.org/fhir"><doNotPerform value="1"/></MedicationRequest>',
  * );
  * unreadableBooleans(resource, "MedicationRequest"); // ["MedicationRequest.doNotPerform"]
@@ -1184,7 +1184,7 @@ export function unreadableBooleans(resource: FhirComplex, path: string): string[
  * @example
  * ```ts
  * import { nearMissNegationCodes, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Procedure","status":"NOT-DONE"}');
+ * const resource = parseResource('{"resourceType":"Procedure","status":"NOT-DONE"}');
  * nearMissNegationCodes(resource, "Procedure"); // ["Procedure.status"]
  * ```
  */
@@ -1228,7 +1228,7 @@ export function nearMissNegationCodes(resource: FhirComplex, path: string): stri
  * @example
  * ```ts
  * import { parseResource, unreadableNegationCodes } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Procedure","status":{"value":"not-done"}}',
  * );
  * unreadableNegationCodes(resource, "Procedure"); // ["Procedure.status"]
@@ -1258,7 +1258,7 @@ export function unreadableNegationCodes(resource: FhirComplex, path: string): st
  * @example
  * ```ts
  * import { absenceMarkers, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","_status":{"extension":[{"url":' +
  *     '"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"unknown"}]}}',
  * );
@@ -1284,7 +1284,7 @@ export function absenceMarkers(resource: FhirComplex, path: string): AbsenceMark
  * @example
  * ```ts
  * import { parseResource, unreadableAbsenceMarkers } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","_status":{"extension":[{"url":' +
  *     '"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"UNKNOWN"}]}}',
  * );
@@ -1309,7 +1309,7 @@ export function unreadableAbsenceMarkers(resource: FhirComplex, path: string): s
  * @example
  * ```ts
  * import { conflictingAbsenceMarkers, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","status":"final","_status":{"extension":[{"url":' +
  *     '"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"unknown"}]}}',
  * );
@@ -2526,7 +2526,7 @@ function checkPrimitiveAt(
  * @example
  * ```ts
  * import { parseResource, readSafety } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"MedicationRequest","status":"active","doNotPerform":true,' +
  *     '"medicationCodeableConcept":{"text":"amoxicillin"}}',
  * );
@@ -2686,7 +2686,7 @@ export function readSafety(resource: FhirComplex): SafetyReadout {
  * @example
  * ```ts
  * import { assertSafeToSummarize, FhirSafetyError, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/x"}]}',
  * );
  * try {
@@ -2746,7 +2746,7 @@ export class FhirSafetyError extends Error {
  * @example
  * ```ts
  * import { assertSafeToSummarize, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Condition","clinicalStatus":{}}');
+ * const resource = parseResource('{"resourceType":"Condition","clinicalStatus":{}}');
  * assertSafeToSummarize(resource); // ok, no unhandled modifier
  * ```
  */

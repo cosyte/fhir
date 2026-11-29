@@ -252,7 +252,7 @@ export const SERIALIZE_ERROR_CODES = {
    *   parseResource,
    *   serializeResourceXml,
    * } from "@cosyte/fhir";
-   * const { resource } = parseResource(
+   * const resource = parseResource(
    *   '{"resourceType":"Patient","text":{"status":"generated","div":"<v:div>x</v:div>"}}',
    * );
    * try {
@@ -290,7 +290,7 @@ export const SERIALIZE_ERROR_CODES = {
    *   parseResource,
    *   serializeResourceXml,
    * } from "@cosyte/fhir";
-   * const { resource } = parseResource('{"resourceType":"Patient","1abc":"v"}');
+   * const resource = parseResource('{"resourceType":"Patient","1abc":"v"}');
    * try {
    *   serializeResourceXml(resource);
    * } catch (err) {
@@ -327,7 +327,7 @@ export const SERIALIZE_ERROR_CODES = {
    *   parseResource,
    *   serializeResourceXml,
    * } from "@cosyte/fhir";
-   * const { resource } = parseResource('{"resourceType":"Patient","gender":"a\\u0000"}');
+   * const resource = parseResource('{"resourceType":"Patient","gender":"a\\u0000"}');
    * try {
    *   serializeResourceXml(resource);
    * } catch (err) {

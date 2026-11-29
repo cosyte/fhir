@@ -29,7 +29,7 @@ import {
 } from "../src/index.js";
 
 function check(json: string, options?: Parameters<typeof validateResource>[1]) {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
 function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {
   return result.issues.map((i) => i.code);

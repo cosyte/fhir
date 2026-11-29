@@ -21,10 +21,9 @@
  * @packageDocumentation
  */
 
-import { parseResource, type ReadResult } from "../codec/read.js";
+import { parseResource, type FhirResource } from "../codec/read.js";
 import { readRawJson } from "../codec/raw-json.js";
 import { FhirCodecError } from "../codec/issues.js";
-import type { FhirComplex } from "../model/index.js";
 import type { FhirIssue } from "../codec/issues.js";
 import type { RawJson } from "../codec/raw-json.js";
 
@@ -53,14 +52,19 @@ export interface NdjsonError {
 
 /**
  * One NDJSON line's outcome. Exactly one of `resource` / `error` is present: a good line yields the
- * parsed `resource` (plus any value-free codec `issues`), a bad line yields an isolated `error`.
+ * parsed `resource`, with the read's value-free warnings on it, and a bad line yields an isolated
+ * `error`.
  */
 export interface NdjsonRecord {
   /** The 1-based line number. */
   readonly line: number;
-  /** The parsed resource, when the line read cleanly. */
-  readonly resource?: FhirComplex;
-  /** Value-free codec diagnostics gathered reading the line (e.g. `DECIMAL_PRECISION_AT_RISK`). */
+  /** The parsed resource, with the read's warnings on it, when the line read. */
+  readonly resource?: FhirResource;
+  /**
+   * Value-free codec diagnostics gathered reading the line, present only when there were some.
+   *
+   * @deprecated Read `resource.warnings`. Removed in the next minor release.
+   */
   readonly issues?: readonly FhirIssue[];
   /** The isolated failure, when the line did not read. */
   readonly error?: NdjsonError;
@@ -122,7 +126,7 @@ export function parseNdjsonLine(line: string, lineNumber = 1): NdjsonRecord {
     return { line: lineNumber, error: ndjsonError(lineNumber, NDJSON_ERROR_CODES.NOT_A_RESOURCE) };
   }
 
-  let result: ReadResult;
+  let result: FhirResource;
   try {
     result = parseResource(raw);
   } catch (err) {
@@ -139,8 +143,8 @@ export function parseNdjsonLine(line: string, lineNumber = 1): NdjsonRecord {
     throw err;
   }
   return result.issues.length > 0
-    ? { line: lineNumber, resource: result.resource, issues: result.issues }
-    : { line: lineNumber, resource: result.resource };
+    ? { line: lineNumber, resource: result, issues: result.issues }
+    : { line: lineNumber, resource: result };
 }
 
 /** Coerce a chunk to text, decoding bytes as UTF-8 via a streaming decoder. */

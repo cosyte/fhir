@@ -175,7 +175,7 @@ import { SAFETY_RESOURCE_TYPES, typesOf } from "./codes.js";
  * @example
  * ```ts
  * import { parseResource, readSafety, type ModifierElementName } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
+ * const resource = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
  * const names: ModifierElementName[] = readSafety(resource).modifierElements.map((r) => r.element);
  * names; // ["deceased"]
  * ```
@@ -204,7 +204,7 @@ export interface ModifierElementReport {
  * @example
  * ```ts
  * import { parseResource, readSafety, type MedicationRequestIntent } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"MedicationRequest","intent":"proposal"}');
+ * const resource = parseResource('{"resourceType":"MedicationRequest","intent":"proposal"}');
  * const codes: MedicationRequestIntent[] = readSafety(resource).intents.map((i) => i.code);
  * codes; // ["proposal"]
  * ```
@@ -245,7 +245,7 @@ export interface IntentReport {
  * @example
  * ```ts
  * import { parseResource, readSafety, type DatatypeUseCode } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","name":[{"use":"old"}]}');
+ * const resource = parseResource('{"resourceType":"Patient","name":[{"use":"old"}]}');
  * const codes: DatatypeUseCode[] = readSafety(resource).datatypeUses.map((u) => u.code);
  * codes; // ["old"]
  * ```
@@ -276,7 +276,7 @@ export type DatatypeUseCode =
  * @example
  * ```ts
  * import { parseResource, readSafety, type DatatypeUseReport } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Patient","identifier":[{"use":"old","value":"S1"}]}',
  * );
  * const uses: readonly DatatypeUseReport[] = readSafety(resource).datatypeUses;

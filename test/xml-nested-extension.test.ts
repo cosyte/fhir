@@ -62,20 +62,20 @@ describe("an extension holding only nested extensions, read from XML", () => {
     ],
   ] as const) {
     it(`${where}: reads as an Extension with its url, equivalent to the JSON read`, () => {
-      const fromJson = parseResource(JSON.stringify(doc)).resource;
+      const fromJson = parseResource(JSON.stringify(doc));
       const xml = serializeResourceXml(fromJson);
       const read = parseResourceXml(xml);
-      expect(read.issues).toEqual([]);
-      expect(nodesEquivalent(read.resource, fromJson)).toBe(true);
-      expect(validateResource(read.resource, { mode: "strict" }).issues).toEqual(
+      expect(read.warnings).toEqual([]);
+      expect(nodesEquivalent(read, fromJson)).toBe(true);
+      expect(validateResource(read, { mode: "strict" }).issues).toEqual(
         validateResource(fromJson, { mode: "strict" }).issues,
       );
     });
 
     it(`${where}: writes back with its url, in XML and in JSON`, () => {
-      const fromJson = parseResource(JSON.stringify(doc)).resource;
+      const fromJson = parseResource(JSON.stringify(doc));
       const xml = serializeResourceXml(fromJson);
-      const read = parseResourceXml(xml).resource;
+      const read = parseResourceXml(xml);
       expect(serializeResourceXml(read)).toBe(xml);
       expect(serializeResource(read)).toContain(`"url":"${OUTER}"`);
     });
@@ -83,7 +83,7 @@ describe("an extension holding only nested extensions, read from XML", () => {
 
   it("keeps the url on the model at the root", () => {
     const xml = `<Patient ${NS}><extension url="${OUTER}"><extension url="${INNER}"><valueBoolean value="true"/></extension></extension></Patient>`;
-    const ext = onlyExtension(parseResourceXml(xml).resource);
+    const ext = onlyExtension(parseResourceXml(xml));
     const url = ext.properties.find((p) => p.name === "url")?.value;
     expect(url !== undefined && isPrimitive(url) ? url.value : undefined).toBe(OUTER);
     expect(ext.properties.map((p) => p.name)).toEqual(["url", "extension"]);
@@ -92,31 +92,31 @@ describe("an extension holding only nested extensions, read from XML", () => {
   it("reads an extension with a url and nothing else as an Extension, which ext-1 then reports", () => {
     const xml = `<Patient ${NS}><extension url="${OUTER}"/></Patient>`;
     const read = parseResourceXml(xml);
-    expect(read.issues).toEqual([]);
-    expect(serializeResource(read.resource)).toBe(
+    expect(read.warnings).toEqual([]);
+    expect(serializeResource(read)).toBe(
       `{"resourceType":"Patient","extension":{"url":"${OUTER}"}}`,
     );
-    const issues = validateResource(read.resource).issues;
+    const issues = validateResource(read).issues;
     expect(issues.map((i) => `${i.code} ${i.expression}`)).toEqual([
       "INVARIANT_VIOLATED Patient.extension",
     ]);
-    expect(serializeResourceXml(read.resource)).toBe(xml);
+    expect(serializeResourceXml(read)).toBe(xml);
   });
 
   it("still fails closed on a modifier extension holding only nested extensions", () => {
     const xml = `<Patient ${NS}><modifierExtension url="${OUTER}"><extension url="${INNER}"><valueBoolean value="true"/></extension></modifierExtension></Patient>`;
     const read = parseResourceXml(xml);
-    expect(read.issues).toEqual([]);
-    expect(onlyExtension(read.resource, "modifierExtension").properties[0]?.name).toBe("url");
-    const result = validateResource(read.resource);
+    expect(read.warnings).toEqual([]);
+    expect(onlyExtension(read, "modifierExtension").properties[0]?.name).toBe("url");
+    const result = validateResource(read);
     expect(result.valid).toBe(false);
     expect(result.issues.map((i) => i.code)).toEqual(["UNHANDLED_MODIFIER_EXTENSION"]);
-    expect(readSafety(read.resource).safeToSummarize).toBe(false);
+    expect(readSafety(read).safeToSummarize).toBe(false);
   });
 
   it("leaves the declared residual alone: an element other than an extension, holding only an extension, still reads as a value-absent primitive", () => {
     const xml = `<Patient ${NS}><name><extension url="${INNER}"><valueBoolean value="true"/></extension></name></Patient>`;
-    const name = parseResourceXml(xml).resource.properties.find((p) => p.name === "name")?.value;
+    const name = parseResourceXml(xml).properties.find((p) => p.name === "name")?.value;
     expect(name !== undefined && isPrimitive(name)).toBe(true);
   });
 });

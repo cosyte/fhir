@@ -16,7 +16,7 @@ import { parseResource, serializeResource, validateResource } from "@cosyte/fhir
 
 const source =
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"vendorField":"kept"}';
-const { resource } = parseResource(source);
+const resource = parseResource(source);
 
 validateResource(resource).issues.map((issue) => issue.code); // => ["UNKNOWN_ELEMENT"]
 serializeResource(resource) === source; // => true
@@ -34,9 +34,10 @@ import { parseResource, serializeResource } from "@cosyte/fhir";
 
 const mixed =
   '{"resourceType":"Patient","extension":["x",{"url":"http://example.com/syn-ext","valueString":"syn"}]}';
-const { resource, issues } = parseResource(mixed);
+const resource = parseResource(mixed);
+const warnings = resource.warnings;
 
-issues.map((issue) => issue.expression); // => ["Patient.extension[0]"]
+warnings.map((warning) => warning.position.expression); // => ["Patient.extension[0]"]
 serializeResource(resource) === mixed; // => true
 ```
 

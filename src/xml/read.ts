@@ -88,7 +88,7 @@ import {
   type FhirIssue,
 } from "../codec/issues.js";
 import { childPath, rootPath, safeDerivedName } from "../model/path.js";
-import type { ReadResult } from "../codec/read.js";
+import { withWarnings, type FhirResource } from "../codec/read.js";
 import {
   complex,
   list,
@@ -869,8 +869,8 @@ function buildElement(
 
 /**
  * Read a FHIR resource from XML text (or an already-parsed {@link XmlElement} tree) into the immutable
- * model, gathering value-free issues, the same {@link ReadResult} the JSON {@link ../codec/read.js
- * parseResource} returns. Throws {@link ./issues.js FhirXmlError} on malformed XML or a refused
+ * model, with the value-free warnings the read recorded on it, the same {@link FhirResource} the JSON
+ * {@link ../codec/read.js parseResource} returns. Throws {@link ./issues.js FhirXmlError} on malformed XML or a refused
  * DTD/entity (XXE / billion-laughs safe).
  *
  * @param input - XML text, or an {@link XmlElement} tree from `readRawXml`.
@@ -881,7 +881,7 @@ function buildElement(
  * @example
  * ```ts
  * import { parseResourceXml, serializeResource } from "@cosyte/fhir";
- * const { resource } = parseResourceXml(
+ * const resource = parseResourceXml(
  *   '<Patient xmlns="http://hl7.org/fhir"><active value="true"/></Patient>',
  * );
  * serializeResource(resource); // → '{"resourceType":"Patient","active":"true"}'
@@ -891,7 +891,7 @@ function buildElement(
 export function parseResourceXml(
   input: string | XmlElement,
   options: ParseOptions = {},
-): ReadResult {
+): FhirResource {
   const maxDepth = resolveMaxDepth(options);
   const root = typeof input === "string" ? readRawXmlWithin(input, maxDepth) : input;
   const issues: FhirIssue[] = [];
@@ -907,12 +907,12 @@ export function parseResourceXml(
   const rootIsForeign = resolved.unboundPrefix || rootVocabularyIsForeign(resolved);
   if (rootIsForeign) issues.push(unexpectedXmlContent(path));
   const read = readComplex(self, path, issues, { isResource: true });
-  // The flag above is the whole reading's only word on the vocabulary, and it lives in the issue
-  // list, which the model does not carry. So the resolvable arm of it is ALSO recorded on the model,
+  // The flag above is the whole reading's only word on the vocabulary, and it lives in the
+  // warnings, which no writer reads. So the resolvable arm of it is ALSO recorded on the model,
   // where `serializeResourceXml` can see it and refuse rather than emit a FHIR-namespaced document
   // whose re-read says nothing. This adds no read: it records, on the model, a position the reader
   // was already reporting, and it records the marker only, never the namespace.
   const resource = rootVocabularyIsForeign(resolved) ? markForeignRoot(read) : read;
   enforceStrict(options, issues);
-  return { resource, issues };
+  return withWarnings(resource, issues);
 }

@@ -12,7 +12,7 @@
  * **One public path, no privileged internal shape.** The built-in starter profiles ({@link
  * ./starter-kit.js}) are authored through *this same function*, there is no separate, blessed internal
  * representation for "our" profiles versus a user's. `defineProfile(spec)` is byte-for-byte equivalent
- * to `loadStructureDefinition(parseResource(equivalentJson).resource)` for every valid spec (proven in
+ * to `loadStructureDefinition(parseResource(equivalentJson))` for every valid spec (proven in
  * the test suite): the two authoring routes converge on one model. That equivalence is the whole
  * point: dogfooding the public API keeps it honest.
  *
@@ -232,7 +232,7 @@ function toElementDefinition(spec: ProfileElementSpec): ElementDefinition {
  *   type: "Observation",
  *   differential: [{ path: "Observation.status", fixed: { type: "Code", value: primitive("final") } }],
  * });
- * const { resource } = parseResource('{"resourceType":"Observation","status":"preliminary"}');
+ * const resource = parseResource('{"resourceType":"Observation","status":"preliminary"}');
  * validateResource(resource, { profiles: [finalOnly] }); // → one PROFILE_FIXED_MISMATCH
  * ```
  */

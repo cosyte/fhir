@@ -32,7 +32,7 @@ that carries no animal extension:
 ```ts runnable
 import { getProperty, parseResource, readPatientAnimal } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     id: "syn-vet-0001",
@@ -57,7 +57,7 @@ text?.kind === "primitive" ? text.value : undefined; // => "Synthetic species"
 animal?.breed; // => undefined
 animal?.issues; // => []
 
-const human = parseResource('{"resourceType":"Patient","id":"syn-0001"}').resource;
+const human = parseResource('{"resourceType":"Patient","id":"syn-0001"}');
 readPatientAnimal(human); // => undefined
 ```
 
@@ -75,7 +75,7 @@ A part is read only when the document gives exactly one value for it. Anything e
 ```ts runnable
 import { parseResource, readPatientAnimal } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     extension: [
@@ -108,7 +108,7 @@ know are animals:
 ```ts runnable
 import { parseResource, validateResource, VETERINARY_PATIENT_STARTER } from "@cosyte/fhir";
 
-const { resource } = parseResource('{"resourceType":"Patient","id":"syn-vet-0002"}');
+const resource = parseResource('{"resourceType":"Patient","id":"syn-vet-0002"}');
 
 const { issues } = validateResource(resource, { profiles: [VETERINARY_PATIENT_STARTER] });
 

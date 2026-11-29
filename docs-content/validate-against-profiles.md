@@ -21,7 +21,7 @@ const localObservation = defineProfile({
   differential: [{ path: "Observation.subject", min: 1, max: 1, mustSupport: true }],
 });
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"}}',
 );
 
@@ -52,7 +52,7 @@ extensions breaks `ext-1`, and an element with no value and no children breaks `
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource('{"resourceType":"Patient","contact":[{"gender":"other"}]}');
+const resource = parseResource('{"resourceType":"Patient","contact":[{"gender":"other"}]}');
 
 const outcome = validateResource(resource);
 
@@ -74,7 +74,7 @@ about them:
 ```ts runnable
 import { STARTER_PROFILES, parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"}}',
 );
 

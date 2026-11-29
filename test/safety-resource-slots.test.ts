@@ -122,7 +122,7 @@ function readJson(document: unknown, nested: boolean): FhirComplex {
   const outer = nested
     ? { resourceType: "Bundle", type: "collection", entry: [{ resource: document }] }
     : document;
-  return parseResource(JSON.stringify(outer)).resource;
+  return parseResource(JSON.stringify(outer));
 }
 
 /**
@@ -138,7 +138,7 @@ function readXml(position: Position, slot: string, nested: boolean): FhirComplex
     ? `<Bundle${NS}><type value="collection"/><entry><resource>` +
       `${position.xml(slot, "")}</resource></entry></Bundle>`
     : position.xml(slot, NS);
-  return parseResourceXml(text).resource;
+  return parseResourceXml(text);
 }
 
 describe("a resource-typed position is a resource root whether or not it names a type", () => {
@@ -186,7 +186,7 @@ describe("the reported cases", () => {
     const resource = parseResource(
       '{"resourceType":"Bundle","type":"collection",' +
         '"entry":[{"resource":{"id":"syn-x-0002","status":"entered-in-error"}}]}',
-    ).resource;
+    );
     const safety = readSafety(resource);
     expect(safety.notAssessed).toEqual(["Bundle.entry[0].resource"]);
     expect(safety.safeToSummarize).toBe(false);
@@ -197,7 +197,7 @@ describe("the reported cases", () => {
     const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"Synthetic reading"},' +
         '"contained":[{"id":"syn-x-0003","status":"entered-in-error"}]}',
-    ).resource;
+    );
     const safety = readSafety(resource);
     expect(safety.notAssessed).toEqual(["Observation.contained[0]"]);
     expect(safety.safeToSummarize).toBe(false);
@@ -208,7 +208,7 @@ describe("the reported cases", () => {
     const resource = parseResource(
       '{"resourceType":"Bundle","type":"collection",' +
         '"entry":[{"resource":{"id":"syn-x-0004","status":"cancelled"}}]}',
-    ).resource;
+    );
     const safety = readSafety(resource);
     expect(safety.notAssessed).toEqual(["Bundle.entry[0].resource"]);
     expect(safety.safeToSummarize).toBe(false);
@@ -217,13 +217,13 @@ describe("the reported cases", () => {
   it("a value at a resource position that is not an object is not assessed", () => {
     const resource = parseResource(
       '{"resourceType":"Bundle","type":"collection","entry":[{"resource":"syn-text"}]}',
-    ).resource;
+    );
     const safety = readSafety(resource);
     expect(safety.notAssessed).toEqual(["Bundle.entry[0].resource"]);
     expect(safety.safeToSummarize).toBe(false);
     // The XML spelling: an empty `<resource/>` holds no resource element to unwrap.
     const text = `<Bundle${NS}><type value="collection"/><entry><resource/></entry></Bundle>`;
-    const xml = readSafety(parseResourceXml(text).resource);
+    const xml = readSafety(parseResourceXml(text));
     expect(xml.notAssessed).toEqual(["Bundle.entry.resource"]);
     expect(xml.safeToSummarize).toBe(false);
   });
@@ -245,7 +245,7 @@ describe("the reported cases", () => {
             },
           ],
         }),
-      ).resource,
+      ),
     );
     expect(safety.notAssessed).toEqual(["Observation.component[0].outcome"]);
     expect(safety.negations).toEqual([]);
@@ -264,7 +264,7 @@ describe("the reported cases", () => {
             },
           ],
         }),
-      ).resource,
+      ),
     );
     expect(related.notAssessed).toEqual([]);
     expect(related.safeToSummarize).toBe(true);

@@ -97,10 +97,11 @@ const document = `{
   }
 }`;
 
-const { resource, issues } = parseResource(document);
+const resource = parseResource(document);
+const warnings = resource.warnings;
 
 // The magnitude was written 120.0: the read keeps that exact form and says the protection mattered.
-issues.map((issue) => issue.code); // => ["DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK"]
 
 // Branch on the value[x] type before touching a magnitude, and compare on the UCUM code.
 const reading = readObservationValue(resource);
@@ -146,8 +147,8 @@ as PHI.
 - **It works in memory.** It reads, validates, and writes in memory and nothing else. It opens no
   socket, writes nothing to disk, and fetches nothing at run time; it has zero runtime dependencies,
   imports no Node built-in, and calls no terminology service unless you pass one in.
-- **Diagnostics carry no values.** An issue is a code and a FHIRPath location, never the value it
-  was raised over. A location can repeat an element name the document supplied when that name has
+- **Diagnostics carry no values.** A warning on a parsed resource, and a validation issue, is a
+  code, a fixed message, and a FHIRPath location, never the value it was raised over. A location can repeat an element name the document supplied when that name has
   the published form of a FHIR name, so treat a location as derived from the document.
 - **The XML reader accepts plain XML only.** Anything else is refused with a typed `FhirXmlError`
   that carries a code and an offset into the input string (in UTF-16 code units, not bytes), never a

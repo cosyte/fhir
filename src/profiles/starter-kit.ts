@@ -188,7 +188,7 @@ export const VETERINARY_PATIENT_STARTER: StructureDefinition = defineProfile({
  * @example
  * ```ts
  * import { STARTER_PROFILES, parseResource, validateResource } from "@cosyte/fhir";
- * const { resource } = parseResource(observationJson);
+ * const resource = parseResource(observationJson);
  * const { issues } = validateResource(resource, { profiles: [...STARTER_PROFILES] });
  * ```
  */

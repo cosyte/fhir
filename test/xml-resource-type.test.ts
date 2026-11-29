@@ -68,7 +68,7 @@ function fromJson(json: string): {
   viaXml: FhirSerializeError | undefined;
   viaJson: FhirSerializeError | undefined;
 } {
-  const { resource } = parseResource(json);
+  const resource = parseResource(json);
   return {
     resource,
     viaXml: refusal(serializeResourceXml, resource),
@@ -102,13 +102,13 @@ describe("a resourceType XML has no tag to name", () => {
       const laundered = parseResourceXml(
         '<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>',
       );
-      expect(laundered.issues).toEqual([]);
-      expect(validateResource(laundered.resource).valid).toBe(true);
+      expect(laundered.warnings).toEqual([]);
+      expect(validateResource(laundered).valid).toBe(true);
       // The readout no longer affirms it: `Resource` is not a type the safety layer models, so the
       // root is not assessed. Validation still affirms the laundered document.
-      expect(readSafety(laundered.resource).notAssessed).toEqual(["Resource"]);
-      expect(readSafety(laundered.resource).safeToSummarize).toBe(false);
-      expect(readSafety(laundered.resource).unhandledModifierExtensions).toEqual([]);
+      expect(readSafety(laundered).notAssessed).toEqual(["Resource"]);
+      expect(readSafety(laundered).safeToSummarize).toBe(false);
+      expect(readSafety(laundered).unhandledModifierExtensions).toEqual([]);
     });
 
     it.each([
@@ -250,9 +250,10 @@ describe("a resourceType XML has no tag to name", () => {
         // one both writers make on a repeated name, declared separately. That document reads clean,
         // and refusing it would withdraw serialization from a model this library reports as clean --
         // a cost `breaksTag` already pays elsewhere, so it is the cost that decides here, not rarity.
-        const { resource, issues } = parseResourceXml(
+        const resource = parseResourceXml(
           `<Patient xmlns="http://hl7.org/fhir">${child}</Patient>`,
         );
+        const issues = resource.warnings;
         expect(issues).toEqual([]);
         expect(validateResource(resource).valid).toBe(true);
         expect(readSafety(resource).safeToSummarize).toBe(true);
@@ -289,7 +290,7 @@ describe("a resourceType XML has no tag to name", () => {
     });
 
     it("a dropped-element-text marker beside one keeps its own code", () => {
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         '<Observation xmlns="http://hl7.org/fhir"><status>final</status></Observation>',
       );
       expect(refusal(serializeResourceXml, resource)?.code).toBe(

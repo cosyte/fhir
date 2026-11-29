@@ -27,7 +27,7 @@ const negated = [
 ];
 
 for (const { file, expected } of negated) {
-  const safety = readSafety(parseResource(fixture(file)).resource);
+  const safety = readSafety(parseResource(fixture(file)));
   console.log(
     `${file}: negations ${JSON.stringify(safety.negations)}, safe to summarize ${String(safety.safeToSummarize)}`,
   );
@@ -38,7 +38,7 @@ for (const { file, expected } of negated) {
 
 // An Observation carrying a modifierExtension nobody defined for it. Its meaning cannot be known,
 // so the readout says it is not safe, and the assertion refuses it, naming where, never the value.
-const unknown = parseResource(fixture("unknown-modifier.json")).resource;
+const unknown = parseResource(fixture("unknown-modifier.json"));
 const readout = readSafety(unknown);
 console.log("unknown-modifier.json: safe to summarize", readout.safeToSummarize);
 assert.equal(readout.safeToSummarize, false);

@@ -36,7 +36,7 @@ const NS = ' xmlns="http://hl7.org/fhir"';
 const CODE = `<code><text value="syn"/></code>`;
 
 function xml(text: string): FhirComplex {
-  return parseResourceXml(text).resource;
+  return parseResourceXml(text);
 }
 
 /** Serialize, returning the refusal rather than throwing; any other error propagates. */
@@ -185,7 +185,7 @@ describe("FhirSafetyError lists each location once", () => {
     const resource = parseResource(
       '{"resourceType":"Observation","status":"final","status":"entered-in-error",' +
         '"code":{"text":"syn"},"nickname":"syn"}',
-    ).resource;
+    );
     const safety = readSafety(resource);
     let locations: readonly string[] = [];
     try {
@@ -262,12 +262,10 @@ describe("property: no write of a marked model re-reads safe", () => {
         }
         // The converse: nothing moved, both writers write, and each re-read is as safe as the read.
         const safe = readSafety(resource).safeToSummarize;
-        expect(
-          readSafety(parseResource(serializeResource(resource)).resource).safeToSummarize,
-        ).toBe(safe);
-        expect(
-          readSafety(parseResourceXml(serializeResourceXml(resource)).resource).safeToSummarize,
-        ).toBe(safe);
+        expect(readSafety(parseResource(serializeResource(resource))).safeToSummarize).toBe(safe);
+        expect(readSafety(parseResourceXml(serializeResourceXml(resource))).safeToSummarize).toBe(
+          safe,
+        );
       }),
       propertyRun({ numRuns: RUNS, seed: 20261111 }),
     );
@@ -287,8 +285,8 @@ describe("property: no write of a marked model re-reads safe", () => {
         const resource = xml(text);
         const write = asJson ? serializeResource : serializeResourceXml;
         const read = asJson
-          ? (out: string) => parseResource(out).resource
-          : (out: string) => parseResourceXml(out).resource;
+          ? (out: string) => parseResource(out)
+          : (out: string) => parseResourceXml(out);
         let out: string;
         try {
           out = write(resource);

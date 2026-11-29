@@ -27,7 +27,7 @@ function loadProfile(text) {
   if (!loaded.has(text)) {
     let profile;
     try {
-      profile = loadStructureDefinition(parseResource(text).resource);
+      profile = loadStructureDefinition(parseResource(text));
     } catch {
       profile = undefined;
     }

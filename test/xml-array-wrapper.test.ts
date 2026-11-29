@@ -57,7 +57,7 @@ function fromJson(json: string): {
   resource: FhirComplex;
   refused: FhirSerializeError | undefined;
 } {
-  const { resource } = parseResource(json);
+  const resource = parseResource(json);
   return { resource, refused: refusal(resource) };
 }
 
@@ -79,15 +79,15 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       const laundered = parseResourceXml(
         '<Observation xmlns="http://hl7.org/fhir"><status value="entered-in-error"/></Observation>',
       );
-      expect(laundered.issues).toEqual([]);
-      expect(readSafety(laundered.resource).arrayWrappedScalars).toEqual([]);
-      expect(readSafety(laundered.resource).safeToSummarize).toBe(true);
+      expect(laundered.warnings).toEqual([]);
+      expect(readSafety(laundered).arrayWrappedScalars).toEqual([]);
+      expect(readSafety(laundered).safeToSummarize).toBe(true);
       // Nothing about the wrapper survives, which is the harm. Stated as the whole finding list
       // rather than as `valid`, which is strictly stronger: the mandatory `code` this two-property
       // document never carried is raised by the built-in Observation element table and says nothing
       // about a retraction sitting inside an array, and the retraction note is information.
       expect(
-        validateResource(laundered.resource).issues.map(
+        validateResource(laundered).issues.map(
           (issue) => `${issue.code}/${issue.severity} at ${issue.expression}`,
         ),
       ).toEqual([
@@ -97,9 +97,9 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
     });
 
     it("leaves the JSON route open, which is where the wrapper survives", () => {
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       expect(serializeResource(resource)).toBe(REPORTED);
-      const back = readSafety(parseResource(serializeResource(resource)).resource);
+      const back = readSafety(parseResource(serializeResource(resource)));
       expect(back.arrayWrappedScalars).toEqual(["Observation.status"]);
       expect(back.safeToSummarize).toBe(false);
     });
@@ -143,8 +143,8 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         expect(readSafety(resource).arrayWrappedScalars).toEqual([`${type}.${element}`]);
 
         const back = parseResourceXml(serializeResourceXml(resource));
-        expect(readSafety(back.resource).arrayWrappedScalars).toEqual([`${type}.${element}`]);
-        expect(readSafety(back.resource).safeToSummarize).toBe(false);
+        expect(readSafety(back).arrayWrappedScalars).toEqual([`${type}.${element}`]);
+        expect(readSafety(back).safeToSummarize).toBe(false);
       },
     );
   });
@@ -176,17 +176,17 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         '<code><coding><system value="http://snomed.info/sct"/>' +
         '<code value="716186003"/></coding></code>';
       const laundered = parseResourceXml(`<Resource xmlns="http://hl7.org/fhir">${NKA}</Resource>`);
-      expect(readSafety(laundered.resource).negations).toEqual([]);
+      expect(readSafety(laundered).negations).toEqual([]);
       // The readout no longer affirms it: `Resource` is not a type the safety layer models, so the
       // root is not assessed. The negation above is still lost; the verdict no longer hides that.
-      expect(readSafety(laundered.resource).notAssessed).toEqual(["Resource"]);
-      expect(readSafety(laundered.resource).safeToSummarize).toBe(false);
+      expect(readSafety(laundered).notAssessed).toEqual(["Resource"]);
+      expect(readSafety(laundered).safeToSummarize).toBe(false);
       // The identical content under the tag the sender's type would have produced, so the assertion
       // above is a statement about the lost type rather than about the document's content.
       const kept = parseResourceXml(
         `<AllergyIntolerance xmlns="http://hl7.org/fhir">${NKA}</AllergyIntolerance>`,
       );
-      expect(readSafety(kept.resource).negations).toEqual(["no-known-allergy"]);
+      expect(readSafety(kept).negations).toEqual(["no-known-allergy"]);
 
       const { resource, refused } = fromJson(
         '{"resourceType":["MedicationStatement"],"status":["not-taken"]}',
@@ -222,10 +222,8 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       const { resource, refused } = fromJson(source);
       expect(refused).toBeUndefined();
       const back = parseResourceXml(serializeResourceXml(resource));
-      expect(readSafety(back.resource).arrayWrappedScalars).toEqual([
-        "AllergyIntolerance.code.coding.code",
-      ]);
-      expect(readSafety(back.resource).safeToSummarize).toBe(false);
+      expect(readSafety(back).arrayWrappedScalars).toEqual(["AllergyIntolerance.code.coding.code"]);
+      expect(readSafety(back).safeToSummarize).toBe(false);
     });
 
     it("answers per written MEMBER, not per location", () => {
@@ -333,7 +331,8 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       const doc =
         '<Observation xmlns="http://hl7.org/fhir"><status value="entered-in-error"/>' +
         '<status value="final"/></Observation>';
-      const { resource, issues } = parseResourceXml(doc);
+      const resource = parseResourceXml(doc);
+      const issues = resource.warnings;
       expect(issues).toEqual([]);
       expect(readSafety(resource).arrayWrappedScalars).toEqual(["Observation.status"]);
       expect(serializeResourceXml(resource)).toBe(doc);
@@ -410,9 +409,9 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       expect(refusal(empties)).toBeUndefined();
       expect(readSafety(empties).arrayWrappedScalars).toEqual(["Observation.status"]);
       expect(serializeResourceXml(empties)).toBe('<Observation xmlns="http://hl7.org/fhir"/>');
-      expect(
-        readSafety(parseResourceXml(serializeResourceXml(empties)).resource).safeToSummarize,
-      ).toBe(true);
+      expect(readSafety(parseResourceXml(serializeResourceXml(empties))).safeToSummarize).toBe(
+        true,
+      );
     });
 
     it("is unreachable from a parsed document: NEITHER READER BUILDS A LIST OF LISTS", () => {
@@ -433,9 +432,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
         );
       }
       // The model shape itself, which is the actual protection.
-      const nested = parseResource(
-        '{"resourceType":"Observation","status":[["a"],["b"]]}',
-      ).resource;
+      const nested = parseResource('{"resourceType":"Observation","status":[["a"],["b"]]}');
       const nestedStatus = nested.properties.find((p) => p.name === "status");
       expect(
         nestedStatus?.value.kind === "list" &&
@@ -446,7 +443,7 @@ describe("an array wrapper XML cannot spell back is refused rather than flattene
       const xml = parseResourceXml(
         '<Observation xmlns="http://hl7.org/fhir"><status value="a"/><status value="b"/></Observation>',
       );
-      const status = xml.resource.properties.find((p) => p.name === "status");
+      const status = xml.properties.find((p) => p.name === "status");
       expect(status?.value.kind).toBe("list");
       expect(
         status?.value.kind === "list" && status.value.items.every((i) => i.kind !== "list"),
@@ -547,27 +544,27 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
         '<code><text value="synthetic"/></code><valueQuantity><value value="5"/>' +
         '<system value="http://unitsofmeasure.org"/><code value="mg"/></valueQuantity></Observation>',
     );
-    expect(laundered.issues).toEqual([]);
-    expect(validateResource(laundered.resource).issues).toEqual([]);
-    expect(validateResource(laundered.resource).valid).toBe(true);
-    const value = readObservationValue(laundered.resource);
+    expect(laundered.warnings).toEqual([]);
+    expect(validateResource(laundered).issues).toEqual([]);
+    expect(validateResource(laundered).valid).toBe(true);
+    const value = readObservationValue(laundered);
     expect(value?.quantity?.value?.toString()).toBe("5");
     expect(value?.quantity?.code).toBe("mg");
     expect(value?.encodingIssue).toBeUndefined();
 
     // …and the same document before the trip, which is what makes the line above a LOSS rather than
     // a reading: no magnitude was readable, and the encoding was reported.
-    const { resource } = parseResource(REPORTED_VALUE);
+    const resource = parseResource(REPORTED_VALUE);
     expect(readObservationValue(resource)?.quantity).toBeUndefined();
     expect(readObservationValue(resource)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
   });
 
   it("AC-4: leaves the JSON route open, which is where the wrapper survives", () => {
     // The capability is routed rather than lost, exactly as the element-level refusal routes it.
-    const { resource } = parseResource(REPORTED_VALUE);
+    const resource = parseResource(REPORTED_VALUE);
     expect(serializeResource(resource)).toBe(REPORTED_VALUE);
 
-    const back = parseResource(serializeResource(resource)).resource;
+    const back = parseResource(serializeResource(resource));
     expect(readObservationValue(back)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
     expect(readObservationValue(back)?.quantity).toBeUndefined();
     expect(validateResource(back).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
@@ -610,13 +607,13 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
 
     const xml = serializeResourceXml(resource);
     const back = parseResourceXml(xml);
-    expect(readObservationValue(back.resource)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
-    expect(readObservationValue(back.resource)?.quantity).toBeUndefined();
-    expect(
-      validateResource(back.resource).issues.map((i) => `${i.code} at ${i.expression}`),
-    ).toContain("ARRAY_WRAPPED_CHOICE at Observation.valueQuantity");
+    expect(readObservationValue(back)?.encodingIssue).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(readObservationValue(back)?.quantity).toBeUndefined();
+    expect(validateResource(back).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
+      "ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
+    );
     // And the trip is byte-exact, so nothing was traded for the report.
-    expect(serializeResourceXml(back.resource)).toBe(xml);
+    expect(serializeResourceXml(back)).toBe(xml);
   });
 
   it("AC-7: reports an EMPTY wrapper and refuses rather than emitting a document with neither", () => {
@@ -640,9 +637,9 @@ describe("an array wrapper around `value[x]` is refused rather than normalized a
       '<Observation xmlns="http://hl7.org/fhir"><status value="final"/>' +
         '<code><text value="synthetic"/></code></Observation>',
     );
-    expect(laundered.issues).toEqual([]);
-    expect(readObservationValue(laundered.resource)).toBeUndefined();
-    expect(validateResource(laundered.resource).valid).toBe(true);
+    expect(laundered.warnings).toEqual([]);
+    expect(readObservationValue(laundered)).toBeUndefined();
+    expect(validateResource(laundered).valid).toBe(true);
   });
 
   it("AC-10: a document tripping an existing refusal keeps that code, unchanged", () => {

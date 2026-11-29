@@ -730,7 +730,7 @@ function writeElement(
  * @example
  * ```ts
  * import { parseResource, serializeResourceXml } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","active":true}');
+ * const resource = parseResource('{"resourceType":"Patient","active":true}');
  * serializeResourceXml(resource);
  * // → '<Patient xmlns="http://hl7.org/fhir"><active value="true"/></Patient>'
  * ```

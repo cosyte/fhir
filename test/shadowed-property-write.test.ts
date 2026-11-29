@@ -63,7 +63,7 @@ function bothWriters(json: string): {
   viaJson: FhirSerializeError | undefined;
   viaXml: FhirSerializeError | undefined;
 } {
-  const { resource } = parseResource(json);
+  const resource = parseResource(json);
   return {
     resource,
     viaJson: refusal(serializeResource, resource),
@@ -89,16 +89,16 @@ describe("a member a repeated property name shadowed is refused by both writers"
     // The base behaviour, reconstructed from the surviving member alone. This is the document both
     // writers used to produce, and it is what makes the finding disappear.
     const laundered = parseResource('{"resourceType":"Observation","status":"final"}');
-    expect(laundered.issues).toEqual([]);
+    expect(laundered.warnings).toEqual([]);
     // Not a trace of the shadowed member: the one finding left is the mandatory `code` this
     // reconstruction never carried, which is about a different element entirely.
-    expect(validateResource(laundered.resource).issues.map((issue) => issue.code)).toEqual([
+    expect(validateResource(laundered).issues.map((issue) => issue.code)).toEqual([
       "CARDINALITY_MIN",
     ]);
-    expect(readSafety(laundered.resource).safeToSummarize).toBe(true);
-    expect(readSafety(laundered.resource).negations).toEqual([]);
+    expect(readSafety(laundered).safeToSummarize).toBe(true);
+    expect(readSafety(laundered).negations).toEqual([]);
     // Where the input said otherwise on every one of those three.
-    const { resource } = parseResource(RETRACTION_SHADOWED);
+    const resource = parseResource(RETRACTION_SHADOWED);
     expect(validateResource(resource).issues.map((issue) => issue.code)).toContain(
       "DUPLICATE_PROPERTY",
     );
@@ -124,7 +124,7 @@ describe("a member a repeated property name shadowed is refused by both writers"
     // and `JSON.parse` returns `final`, so the hand-back would tell a third party the opposite.
     const mirror = '{"resourceType":"Observation","status":"entered-in-error","status":"final"}';
     expect((JSON.parse(mirror) as { status: string }).status).toBe("final");
-    const { resource } = parseResource(mirror);
+    const resource = parseResource(mirror);
     expect(resource.properties.find((property) => property.name === "status")?.value).toMatchObject(
       {
         kind: "primitive",
@@ -160,16 +160,14 @@ describe("the window it refuses over, and the bound that window carries", () => 
     // Not a measurement over examples: the refusal calls `shadowedProperties`, which is the same
     // call `validateResource` raises its error from and the same one `readSafety` requires empty.
     // Asserted in both polarities on one document all the same.
-    const { resource } = parseResource(RETRACTION_SHADOWED);
+    const resource = parseResource(RETRACTION_SHADOWED);
     expect(validateResource(resource).valid).toBe(false);
     expect(readSafety(resource).safeToSummarize).toBe(false);
 
     const clean = parseResource('{"resourceType":"Observation","status":"final"}');
-    expect(shadowedProperties(clean.resource, "Observation")).toEqual([]);
-    expect(serializeResource(clean.resource)).toBe(
-      '{"resourceType":"Observation","status":"final"}',
-    );
-    expect(serializeResourceXml(clean.resource)).toBe(
+    expect(shadowedProperties(clean, "Observation")).toEqual([]);
+    expect(serializeResource(clean)).toBe('{"resourceType":"Observation","status":"final"}');
+    expect(serializeResourceXml(clean)).toBe(
       '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>',
     );
   });
@@ -177,7 +175,7 @@ describe("the window it refuses over, and the bound that window carries", () => 
   it("no document read from XML reaches it, because that reader has no duplicates channel", () => {
     // Two elements of one name re-read as a LIST, not as a shadowed member, so the round trip that
     // XML CAN spell is untouched by this refusal.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       '<Observation xmlns="http://hl7.org/fhir"><status value="final"/>' +
         '<status value="amended"/></Observation>',
     );
@@ -200,7 +198,7 @@ describe("raised last, so no case moves onto the new code", () => {
       ],
     ];
     for (const [xml, code] of cases) {
-      const { resource } = parseResourceXml(xml);
+      const resource = parseResourceXml(xml);
       expect(refusal(serializeResourceXml, resource)?.code).toBe(code);
     }
 
@@ -226,7 +224,7 @@ describe("raised last, so no case moves onto the new code", () => {
       ],
     ];
     for (const [json, code] of tripsBoth) {
-      const { resource } = parseResource(json);
+      const resource = parseResource(json);
       expect(refusal(serializeResourceXml, resource)?.code).toBe(code);
       // And the JSON writer, which has only one refusal ahead of this, reports the new one.
       expect(refusal(serializeResource, resource)?.code).toBe(
@@ -242,7 +240,7 @@ describe("what it does not cover, measured rather than implied", () => {
     // R4 `Element` metadata, so there is nothing here to refuse.
     const source = '{"resourceType":"Observation","status":"final","_status":{"id":"a","id":"b"}}';
     const { resource, viaJson, viaXml } = bothWriters(source);
-    expect(parseResource(source).issues.map((issue) => issue.expression)).toEqual([
+    expect(parseResource(source).warnings.map((issue) => issue.position.expression)).toEqual([
       "Observation.status.id",
     ]);
     expect(viaJson).toBeUndefined();

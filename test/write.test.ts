@@ -124,7 +124,7 @@ describe("serializeResource: the write path", () => {
     const model = resource("X", [{ name: "note", value: primitive('a"b\n') }]);
     // The value is round-tripped through the reader to confirm canonical escaping.
     const out = serializeResource(model);
-    expect(parseResource(out).resource).toBeDefined();
+    expect(parseResource(out)).toBeDefined();
     expect(out).toContain('"note":"a\\"b\\n"');
   });
 });

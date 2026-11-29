@@ -19,12 +19,12 @@ import { nth } from "./_util.js";
 
 describe("parseResource: the read path", () => {
   it("resolves resourceType from any position", () => {
-    const { resource } = parseResource('{"id":"1","active":true,"resourceType":"Patient"}');
+    const resource = parseResource('{"id":"1","active":true,"resourceType":"Patient"}');
     expect(resourceType(resource)).toBe("Patient");
   });
 
   it("reads a number as a FhirDecimal, never a JS number", () => {
-    const { resource } = parseResource('{"resourceType":"X","v":0.010}');
+    const resource = parseResource('{"resourceType":"X","v":0.010}');
     const v = getProperty(resource, "v");
     expect(v && isPrimitive(v)).toBe(true);
     const value = (v as FhirPrimitive).value;
@@ -33,7 +33,7 @@ describe("parseResource: the read path", () => {
   });
 
   it("merges a single primitive with its _sibling id and extension", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","birthDate":"1970-01-01","_birthDate":{"id":"bd","extension":[{"url":"u","valueString":"s"}]}}',
     );
     const bd = getProperty(resource, "birthDate") as FhirPrimitive;
@@ -43,7 +43,7 @@ describe("parseResource: the read path", () => {
   });
 
   it("aligns a repeating primitive with its null-padded _sibling array", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","given":["A","B"],"_given":[null,{"id":"g2"}]}',
     );
     const given = getProperty(resource, "given") as FhirList;
@@ -58,7 +58,7 @@ describe("parseResource: the read path", () => {
   });
 
   it("reads a value-absent primitive (extension-only) with value undefined", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","_valueString":{"extension":[{"url":"u","valueCode":"masked"}]}}',
     );
     const vs = getProperty(resource, "valueString") as FhirPrimitive;
@@ -67,7 +67,7 @@ describe("parseResource: the read path", () => {
   });
 
   it("keeps complex arrays and nested complexes as structured nodes", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","name":[{"family":"Doe","given":["Jane"]}]}',
     );
     const name = getProperty(resource, "name") as FhirList;
@@ -78,7 +78,7 @@ describe("parseResource: the read path", () => {
   it("reads an array holding an object after a scalar (malformed) as complex, keeping the object", () => {
     // An object has no place in a primitive slot, so an array holding one is read as a complex list
     // whatever comes first: the object keeps its members, and the scalar keeps its own text.
-    const { resource } = parseResource('{"resourceType":"P","a":["x",{"k":1}],"_a":[null,null]}');
+    const resource = parseResource('{"resourceType":"P","a":["x",{"k":1}],"_a":[null,null]}');
     const a = getProperty(resource, "a") as FhirList;
     expect(isComplex(nth(a.items, 0))).toBe(true);
     expect(nth(a.items, 0)).toMatchObject({ nonObjectSource: '"x"' });
@@ -88,9 +88,8 @@ describe("parseResource: the read path", () => {
   });
 
   it("tolerates a non-object item inside a complex array (malformed) and flags it", () => {
-    const { resource, issues } = parseResource(
-      '{"resourceType":"P","name":[{"family":"Doe"},"oops"]}',
-    );
+    const resource = parseResource('{"resourceType":"P","name":[{"family":"Doe"},"oops"]}');
+    const issues = resource.warnings;
     const name = getProperty(resource, "name") as FhirList;
     expect(isComplex(nth(name.items, 0))).toBe(true);
     expect(isComplex(nth(name.items, 1))).toBe(true); // coerced to an empty complex
@@ -100,9 +99,10 @@ describe("parseResource: the read path", () => {
   it("preserves a complex array that carries a stray _sibling, flagging the sibling (no silent loss)", () => {
     // Regression: a `_`-sibling on a complex array must not misroute the objects to the primitive
     // path and delete them, they are preserved and the stray sibling is flagged.
-    const { resource, issues } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","contact":[{"name":{"text":"X"}}],"_contact":[{"id":"z"}]}',
     );
+    const issues = resource.warnings;
     const contact = getProperty(resource, "contact") as FhirList;
     expect(isList(contact)).toBe(true);
     expect(isComplex(nth(contact.items, 0))).toBe(true);
@@ -111,26 +111,30 @@ describe("parseResource: the read path", () => {
     );
     const misplaced = issues.filter((i) => i.code === ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION);
     expect(misplaced).toHaveLength(1);
-    expect(misplaced[0]?.expression).toBe("Patient.contact");
+    expect(misplaced[0]?.position.expression).toBe("Patient.contact");
   });
 
   it("flags the scalar and the sibling it cannot place in an array holding an object", () => {
-    const { issues } = parseResource('{"resourceType":"P","a":["x",{"k":1}],"_a":[null,null]}');
-    expect(issues.map((i) => `${i.code} at ${i.expression ?? ""}`)).toEqual([
+    const issues = parseResource(
+      '{"resourceType":"P","a":["x",{"k":1}],"_a":[null,null]}',
+    ).warnings;
+    expect(issues.map((i) => `${i.code} at ${i.position.expression ?? ""}`)).toEqual([
       `${ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION} at P.a`,
       `${ISSUE_CODES.UNKNOWN_PROPERTY} at P.a[0]`,
     ]);
   });
 
   it("flags an array embedded in a primitive array instead of dropping it silently", () => {
-    const { issues } = parseResource('{"resourceType":"P","a":["x",["k"]]}');
+    const issues = parseResource('{"resourceType":"P","a":["x",["k"]]}').warnings;
     expect(
-      issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY && i.expression === "P.a[1]"),
+      issues.some(
+        (i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY && i.position.expression === "P.a[1]",
+      ),
     ).toBe(true);
   });
 
   it("accepts an already-parsed RawJson tree as input", () => {
-    const { resource } = parseResource({
+    const resource = parseResource({
       t: "obj",
       members: [{ key: "resourceType", value: { t: "str", value: "Patient" } }],
     });
@@ -139,34 +143,36 @@ describe("parseResource: the read path", () => {
 
   describe("issues (value-free)", () => {
     it("raises DECIMAL_PRECISION_AT_RISK for a value a double would corrupt, at its location", () => {
-      const { issues } = parseResource(
+      const issues = parseResource(
         '{"resourceType":"Observation","valueQuantity":{"value":0.010}}',
-      );
+      ).warnings;
       expect(issues).toHaveLength(1);
       expect(nth(issues, 0).code).toBe(ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
-      expect(nth(issues, 0).expression).toBe("Observation.valueQuantity.value");
+      expect(nth(issues, 0).position.expression).toBe("Observation.valueQuantity.value");
     });
 
     it("does not raise it for a double-safe value", () => {
-      const { issues } = parseResource(
+      const issues = parseResource(
         '{"resourceType":"Observation","valueQuantity":{"value":0.5}}',
-      );
+      ).warnings;
       expect(issues).toHaveLength(0);
     });
 
     it("raises MISPLACED_PRIMITIVE_EXTENSION for a misplaced _sibling on an object", () => {
-      const { issues } = parseResource(
+      const issues = parseResource(
         '{"resourceType":"Patient","name":{"x":1},"_name":{"id":"z"}}',
-      );
+      ).warnings;
       const misplaced = issues.filter((i) => i.code === ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION);
       expect(misplaced).toHaveLength(1);
       // The location is the element, and it is a location and nothing else: an `expression` is a
       // FHIRPath subset, so a sentence explaining the finding belongs in the code, never in here.
-      expect(misplaced[0]?.expression).toBe("Patient.name");
+      expect(misplaced[0]?.position.expression).toBe("Patient.name");
     });
 
     it("flags unexpected keys inside a _sibling object", () => {
-      const { issues } = parseResource('{"resourceType":"P","a":"x","_a":{"id":"i","bogus":1}}');
+      const issues = parseResource(
+        '{"resourceType":"P","a":"x","_a":{"id":"i","bogus":1}}',
+      ).warnings;
       expect(issues.some((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY)).toBe(true);
     });
   });

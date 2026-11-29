@@ -35,9 +35,10 @@ import { parseResource, resourceType, serializeResource, validateResource } from
 const source =
   '{"resourceType":"Patient","id":"syn-0001","name":[{"family":"Synthfamily","given":["Synthgiven"]}],"gender":"unknown","birthDate":"1970-01-01"}';
 
-const { resource, issues } = parseResource(source);
+const resource = parseResource(source);
+const warnings = resource.warnings;
 
-issues; // => []
+warnings; // => []
 validateResource(resource).valid; // => true
 resourceType(resource); // => "Patient"
 
@@ -85,11 +86,12 @@ const source =
   large +
   '}],"name":[{"family":"Synthfamily"}]}';
 
-const { resource, issues } = parseResource(source);
+const resource = parseResource(source);
+const warnings = resource.warnings;
 const text = serializeResource(resource);
 
 text === source; // => true
-issues.map((issue) => issue.code); // => ["DECIMAL_PRECISION_AT_RISK", "DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK", "DECIMAL_PRECISION_AT_RISK"]
 
 /** @type {import("fhir/r4").Patient} */
 const patient = JSON.parse(text);
@@ -127,7 +129,7 @@ import {
   parseResource,
 } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","id":"syn-0002","extension":[{"url":"http://example.com/fhir/StructureDefinition/synthetic-score","valueDecimal":0.010}]}',
 );
 

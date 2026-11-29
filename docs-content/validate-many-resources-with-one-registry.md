@@ -26,7 +26,7 @@ const registry = buildRegistry([
 
 const widgets = ['{"resourceType":"Widget","status":"on"}', '{"resourceType":"Widget"}'];
 const results = widgets.map((text) =>
-  validateResource(parseResource(text).resource, { mode: "lenient", registry }),
+  validateResource(parseResource(text), { mode: "lenient", registry }),
 );
 results.map((result) => result.valid); // => [true, false]
 results[1]?.issues.map((issue) => issue.code); // => ["CARDINALITY_MIN"]
@@ -57,7 +57,7 @@ const registry = buildRegistry([
   },
 ]);
 
-const { resource } = parseResource('{"resourceType":"Patient","id":"syn-0001"}');
+const resource = parseResource('{"resourceType":"Patient","id":"syn-0001"}');
 validateResource(resource, { registry }).issues.map((issue) => issue.code); // => ["CARDINALITY_MIN"]
 validateResource(resource).valid; // => true
 ```

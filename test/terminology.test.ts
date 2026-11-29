@@ -170,7 +170,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
 
   /** A MedicationRequest whose medication coding is RxNorm, the system its binding expects. */
   function rxNormRequest(codingExtras = ""): FhirComplex {
-    const { resource } = parseResource(
+    const resource = parseResource(
       `{"resourceType":"MedicationRequest","medicationCodeableConcept":{"coding":[` +
         `{"system":"${RXNORM_SYSTEM}","code":"${NOT_A_MEMBER}"${codingExtras}}]}}`,
     );
@@ -360,7 +360,7 @@ describe("declared code-system release (per answer, caller-asserted, never from 
 
   it("carries no release record on the content-free system checks", () => {
     const allergy = (system: string): FhirComplex => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance","code":{"coding":[` +
           `{"system":"${system}","code":"T78.40XA"}]}}`,
       );

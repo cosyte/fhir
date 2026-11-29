@@ -25,7 +25,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 function loadSd(obj: unknown): StructureDefinition {

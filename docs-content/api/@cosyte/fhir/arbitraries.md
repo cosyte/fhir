@@ -21,7 +21,7 @@ import { resource } from "@cosyte/fhir/arbitraries";
 fc.assert(
   fc.property(resource(), (model) => {
     const text = serializeResource(model);
-    return serializeResource(parseResource(text).resource) === text;
+    return serializeResource(parseResource(text)) === text;
   }),
 );
 ```
@@ -351,7 +351,7 @@ import { resource } from "@cosyte/fhir/arbitraries";
 fc.assert(
   fc.property(resource(), (model) => {
     const text = serializeResource(model);
-    return serializeResource(parseResource(text).resource) === text;
+    return serializeResource(parseResource(text)) === text;
   }),
 );
 ```
@@ -455,7 +455,7 @@ import { parseResourceXml } from "@cosyte/fhir";
 import { resourceXml } from "@cosyte/fhir/arbitraries";
 
 fc.assert(
-  fc.property(resourceXml(), (text) => parseResourceXml(text).issues.length === 0),
+  fc.property(resourceXml(), (text) => parseResourceXml(text).warnings.length === 0),
 );
 ```
 

@@ -33,7 +33,7 @@ const CHOICE_SUFFIX = /^[A-Z]/;
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
  * import { resolvePath } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","category":[{"coding":[{"code":"vital-signs"}]}]}',
  * );
  * resolvePath(resource, "category.coding.code"); // → [ the "vital-signs" primitive node ]
@@ -75,7 +75,7 @@ function step(node: FhirNode, name: string): FhirNode[] {
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
  * import { pathExists } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
+ * const resource = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
  * pathExists(resource, "deceased[x]"); // true
  * ```
  */

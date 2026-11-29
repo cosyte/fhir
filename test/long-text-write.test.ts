@@ -44,7 +44,8 @@ describe("serializeResource on long values", () => {
   for (const length of [1, 1000, 4095, 4096, 4097, 70_000]) {
     it(`writes a document with ${String(length)} character values back byte for byte`, () => {
       const text = document(length);
-      const { resource, issues } = parseResource(text);
+      const resource = parseResource(text);
+      const issues = resource.warnings;
       expect(issues).toEqual([]);
       expect(serializeResource(resource)).toBe(text);
     });
@@ -57,8 +58,8 @@ describe("serializeResource on long values", () => {
       name: [{ given: [long, "SYNTHGIVEN", long] }],
       extension: [{ url: "http://example.org/fhir/x", valueString: long }],
     });
-    expect(serializeResource(parseResource(text).resource)).toBe(text);
+    expect(serializeResource(parseResource(text))).toBe(text);
     const nested = `{"resourceType":"Patient","name":[[{"family":"${long}"}],[{"family":"Roe"}]]}`;
-    expect(serializeResource(parseResource(nested).resource)).toBe(nested);
+    expect(serializeResource(parseResource(nested))).toBe(nested);
   });
 });

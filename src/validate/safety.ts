@@ -119,7 +119,7 @@ const RETRACTION_REPORTED_TYPES: ReadonlySet<string> = new Set([
  * @example
  * ```ts
  * import { collectSafetyIssues, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
+ * const resource = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
  * collectSafetyIssues(resource, "Observation"); // → one RETRACTED_RESOURCE issue
  * ```
  */

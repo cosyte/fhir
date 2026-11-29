@@ -27,7 +27,7 @@
  * @example
  * ```ts
  * import { parseResource, ISSUE_CODES } from "@cosyte/fhir";
- * const { issues } = parseResource(json);
+ * const issues = parseResource(json).warnings;
  * if (issues.some((i) => i.code === ISSUE_CODES.DECIMAL_PRECISION_AT_RISK)) {
  *   // a value here would have been corrupted by a naive JSON.parse, we preserved it
  * }
@@ -209,8 +209,105 @@ export const ISSUE_CODES = {
 /** Discriminant union of every {@link ISSUE_CODES} value. */
 export type IssueCode = (typeof ISSUE_CODES)[keyof typeof ISSUE_CODES];
 
-/** FHIR issue severities carried by a warning (the recoverable subset of the R4 set). */
+/**
+ * FHIR issue severities the deprecated {@link FhirIssue} carried.
+ *
+ * @deprecated A parse warning has no severity: read {@link FhirParseWarning} on the `warnings` of
+ *   the parsed resource. This type is removed in the next minor release.
+ */
 export type IssueSeverity = "warning" | "information";
+
+/**
+ * Where a parse warning points: a FHIRPath location into the document, the same bounded location
+ * the validator reports.
+ *
+ * `expression` names *where* and never *what* (`Patient.name[0].given[1]`). A segment whose name is
+ * not the published form of a FHIR name reads as the `WITHHELD` marker, `"<withheld>"`, so on
+ * non-conformant input the location can have a gap and will not resolve as FHIRPath. Every segment
+ * around the marker is intact. Test for the marker before handing `expression` to a FHIRPath
+ * engine.
+ *
+ * @example
+ * ```ts
+ * import { parseResource } from "@cosyte/fhir";
+ * const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
+ * resource.warnings[0]?.position.expression; // "Patient.active"
+ * ```
+ */
+export interface FhirPosition {
+  /** The FHIRPath location of the warning, value-free by construction. */
+  readonly expression: string;
+}
+
+/**
+ * One thing a lenient read tolerated: frozen plain data, never an `Error`, and never a value from
+ * the document. The code says what was tolerated, the message is that code's fixed text, and the
+ * position says where.
+ *
+ * A warning has no severity field. A read that cannot continue throws instead, so the two tiers
+ * are the severity.
+ *
+ * @example
+ * ```ts
+ * import { parseResource } from "@cosyte/fhir";
+ * const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
+ * for (const warning of resource.warnings) {
+ *   console.log(warning.code, warning.position.expression);
+ * }
+ * ```
+ */
+export interface FhirParseWarning {
+  /** The stable code of what was tolerated. The set is open: keep a default branch. */
+  readonly code: IssueCode;
+  /** The code's fixed description. It never holds a value from the document. */
+  readonly message: string;
+  /** Where in the document the warning points. */
+  readonly position: FhirPosition;
+}
+
+/**
+ * The fixed message of each warning code. A message comes from its code alone, so nothing a
+ * document carries can reach it.
+ */
+const WARNING_MESSAGES: Readonly<Record<IssueCode, string>> = {
+  DECIMAL_PRECISION_AT_RISK:
+    "A number here would lose precision as a JavaScript number; it was kept exactly as written.",
+  UNKNOWN_PROPERTY:
+    "Content the reader did not expect at this position was kept as written and not modeled as FHIR.",
+  UNEXPECTED_XML_CONTENT:
+    "XML content here is outside the vocabulary the reader expected, or is character data it did not keep.",
+  DUPLICATE_PROPERTY:
+    "A property name appears more than once on one object; the first value is read as the element's.",
+  NESTED_ARRAY:
+    "An array appears inside an array; its content was kept as text and is not readable as FHIR.",
+  MISPLACED_PRIMITIVE_EXTENSION:
+    "A primitive-extension sibling appears beside an element that is not a primitive; its content was not read.",
+  MIXED_XML_SPELLING:
+    "The occurrences of this element did not all arrive under one expanded XML name.",
+  UNDEFINED_JSON_NULL: "A JSON null appears where FHIR JSON does not define one.",
+};
+
+/**
+ * The frozen warning for one issue the reader recorded.
+ *
+ * @internal
+ */
+function toWarning(issue: FhirIssue): FhirParseWarning {
+  return Object.freeze({
+    code: issue.code,
+    message: WARNING_MESSAGES[issue.code],
+    position: Object.freeze({ expression: issue.expression }),
+  });
+}
+
+/**
+ * The frozen warnings for the issues a read recorded, in the order it recorded them.
+ *
+ * @internal
+ */
+export function toWarnings(issues: readonly FhirIssue[]): readonly FhirParseWarning[] {
+  return Object.freeze(issues.map(toWarning));
+}
 
 /**
  * A single value-free diagnostic accumulated during a lenient read.
@@ -227,6 +324,10 @@ export type IssueSeverity = "warning" | "information";
  * to a single node, and a location with a withheld segment does not. Every segment around the
  * marker is intact, so the nearest addressable ancestor is still there. Test for the marker before
  * handing an expression to a FHIRPath engine.
+ *
+ * @deprecated Read `warnings` on the parsed resource: each {@link FhirParseWarning} carries the
+ *   same code, a fixed message, and `position.expression` in place of `expression`, and no
+ *   severity. The `issues` this type describes are removed in the next minor release.
  */
 export interface FhirIssue {
   readonly code: IssueCode;
@@ -242,6 +343,8 @@ export interface FhirIssue {
  * import { decimalPrecisionAtRisk } from "@cosyte/fhir";
  * const issue = decimalPrecisionAtRisk("Observation.valueQuantity.value");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function decimalPrecisionAtRisk(expression: string): FhirIssue {
   return { code: ISSUE_CODES.DECIMAL_PRECISION_AT_RISK, severity: "information", expression };
@@ -255,6 +358,8 @@ export function decimalPrecisionAtRisk(expression: string): FhirIssue {
  * import { unknownProperty } from "@cosyte/fhir";
  * const issue = unknownProperty("Patient.wibble");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function unknownProperty(expression: string): FhirIssue {
   return { code: ISSUE_CODES.UNKNOWN_PROPERTY, severity: "warning", expression };
@@ -268,6 +373,8 @@ export function unknownProperty(expression: string): FhirIssue {
  * import { unexpectedXmlContent } from "@cosyte/fhir";
  * const issue = unexpectedXmlContent("Observation.status");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function unexpectedXmlContent(expression: string): FhirIssue {
   return { code: ISSUE_CODES.UNEXPECTED_XML_CONTENT, severity: "warning", expression };
@@ -284,6 +391,8 @@ export function unexpectedXmlContent(expression: string): FhirIssue {
  * import { duplicateProperty } from "@cosyte/fhir";
  * const issue = duplicateProperty("Observation.status");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function duplicateProperty(expression: string): FhirIssue {
   return { code: ISSUE_CODES.DUPLICATE_PROPERTY, severity: "warning", expression };
@@ -301,6 +410,8 @@ export function duplicateProperty(expression: string): FhirIssue {
  * import { nestedArray } from "@cosyte/fhir";
  * const issue = nestedArray("Patient.name[0]");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function nestedArray(expression: string): FhirIssue {
   return { code: ISSUE_CODES.NESTED_ARRAY, severity: "warning", expression };
@@ -317,6 +428,8 @@ export function nestedArray(expression: string): FhirIssue {
  * import { misplacedPrimitiveExtension } from "@cosyte/fhir";
  * const issue = misplacedPrimitiveExtension("Patient.name");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function misplacedPrimitiveExtension(expression: string): FhirIssue {
   return { code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION, severity: "warning", expression };
@@ -333,6 +446,8 @@ export function misplacedPrimitiveExtension(expression: string): FhirIssue {
  * import { mixedXmlSpelling } from "@cosyte/fhir";
  * const issue = mixedXmlSpelling("Observation.status");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function mixedXmlSpelling(expression: string): FhirIssue {
   return { code: ISSUE_CODES.MIXED_XML_SPELLING, severity: "warning", expression };
@@ -350,6 +465,8 @@ export function mixedXmlSpelling(expression: string): FhirIssue {
  * import { undefinedJsonNull } from "@cosyte/fhir";
  * const issue = undefinedJsonNull("Observation.valueQuantity.value");
  * ```
+ *
+ * @deprecated Read `warnings` on the parsed resource instead. Removed in the next minor release.
  */
 export function undefinedJsonNull(expression: string): FhirIssue {
   return { code: ISSUE_CODES.UNDEFINED_JSON_NULL, severity: "warning", expression };

@@ -10,7 +10,7 @@ function fixture(name: string): string {
 }
 
 function codes(json: string): string[] {
-  return collectBundleIssues(parseResource(json).resource).map((i) => i.code);
+  return collectBundleIssues(parseResource(json)).map((i) => i.code);
 }
 
 describe("collectBundleIssues: Bundle integrity findings", () => {
@@ -19,7 +19,7 @@ describe("collectBundleIssues: Bundle integrity findings", () => {
       parseResource(
         '{"resourceType":"Bundle","type":"collection","entry":[' +
           '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"2"}}]}',
-      ).resource,
+      ),
     );
     const mismatch = nth(issues, 0);
     expect(mismatch.code).toBe("FULLURL_ID_MISMATCH");
@@ -46,7 +46,7 @@ describe("collectBundleIssues: Bundle integrity findings", () => {
   });
 
   it("warns (never fatal) on a relative reference naming no Bundle entry", () => {
-    const { resource } = parseResource(fixture("bundle.json"));
+    const resource = parseResource(fixture("bundle.json"));
     const issues = collectBundleIssues(resource);
     // Only the Patient.managingOrganization → Organization/2 is unresolvable; Observation.subject
     // → Patient/1 resolves against the Patient entry.
@@ -83,7 +83,7 @@ describe("collectBundleIssues: Bundle integrity findings", () => {
           '{"resource":{"resourceType":"Observation","id":"root","contained":[' +
           '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#b"}]},' +
           '{"resourceType":"Observation","id":"b","hasMember":[{"reference":"#a"}]}]}}]}',
-      ).resource,
+      ),
     );
     const cycle = issues.filter((i) => i.code === "CONTAINED_CYCLE");
     expect(cycle).toHaveLength(1);
@@ -102,7 +102,7 @@ describe("collectBundleIssues: Bundle integrity findings", () => {
 
 describe("validateResource: Bundle-integrity layer wiring", () => {
   it("surfaces the bundle findings through validateResource and fails on an error", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Bundle","type":"collection","entry":[' +
         '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"2"}}]}',
     );
@@ -112,7 +112,7 @@ describe("validateResource: Bundle-integrity layer wiring", () => {
   });
 
   it("a warning-only Bundle finding does not by itself make the resource invalid", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Bundle","type":"collection","entry":[' +
         '{"resource":{"resourceType":"Patient","id":"1",' +
         '"managingOrganization":{"reference":"Organization/absent"}}}]}',

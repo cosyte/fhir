@@ -23,7 +23,7 @@ const NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout for an XML document. */
 function safetyOfXml(xml: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResourceXml(xml).resource);
+  return readSafety(parseResourceXml(xml));
 }
 
 /**
@@ -33,7 +33,7 @@ function safetyOfXml(xml: string): ReturnType<typeof readSafety> {
  * declared domain per FHIRPath root.
  */
 function findingsOfXml(xml: string): string[] {
-  const result = validateResource(parseResourceXml(xml).resource);
+  const result = validateResource(parseResourceXml(xml));
   return result.issues.map((issue) => `${issue.code}/${issue.severity} at ${issue.expression}`);
 }
 
@@ -178,7 +178,7 @@ interface Spelled {
 
 /** The JSON and XML readouts of one document, and the fields AC-12 holds equal. */
 function expectSameReading({ json, xml }: Spelled): ReturnType<typeof readSafety> {
-  const fromJson = readSafety(parseResource(json).resource);
+  const fromJson = readSafety(parseResource(json));
   const fromXml = safetyOfXml(xml);
   expect(fromXml.modifierElements, "modifierElements").toEqual(fromJson.modifierElements);
   expect(fromXml.intents, "intents").toEqual(fromJson.intents);

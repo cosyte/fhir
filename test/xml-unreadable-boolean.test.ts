@@ -25,7 +25,7 @@ function xmlMedicationRequest(doNotPerform: string): string {
 
 /** The readout of an XML `MedicationRequest` carrying the given `doNotPerform` element. */
 function safetyOfXml(doNotPerform: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResourceXml(xmlMedicationRequest(doNotPerform)).resource);
+  return readSafety(parseResourceXml(xmlMedicationRequest(doNotPerform)));
 }
 
 /**
@@ -81,9 +81,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
     // The written text is a sentinel rather than `"1"` so the value-free assertion below cannot be
     // satisfied by accident: the message legitimately carries a location COUNT, and `"1"` would
     // match that digit instead of proving the value stayed out.
-    const resource = parseResourceXml(
-      xmlMedicationRequest('<doNotPerform value="Zq7-SENTINEL"/>'),
-    ).resource;
+    const resource = parseResourceXml(xmlMedicationRequest('<doNotPerform value="Zq7-SENTINEL"/>'));
 
     expect(() => {
       assertSafeToSummarize(resource);
@@ -115,7 +113,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
 
   it("reports the standalone collector at the same location as the readout", () => {
     // The exported collector and the readout channel are one call, not two rules that can drift.
-    const { resource } = parseResourceXml(xmlMedicationRequest('<doNotPerform value="Y"/>'));
+    const resource = parseResourceXml(xmlMedicationRequest('<doNotPerform value="Y"/>'));
 
     expect(unreadableBooleans(resource, "MedicationRequest")).toEqual([
       "MedicationRequest.doNotPerform",
@@ -130,7 +128,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
     // a boolean is a JSON boolean (`json.html`), so both of these are non-conformant either way, and
     // both wrote something at `doNotPerform` that this library did not read.
     for (const written of ["1", '"Y"']) {
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"MedicationRequest","doNotPerform":${written}}`,
       );
 
@@ -144,7 +142,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
     // well, or an unreadable value becomes invisible by arriving second. One location however many
     // members: FHIRPath cannot address an individual member. (The duplicate is independently a
     // `shadowedProperties` finding; the point here is that the unreadable value is its own.)
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","doNotPerform":false,"doNotPerform":"Y"}',
     );
     const safety = readSafety(resource);
@@ -157,7 +155,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
     // `primitiveBooleans` reads through the wrapper, so the complement must look through it too:
     // `{"doNotPerform":["Y"]}` is exactly what a generic XML-to-JSON converter emits, and the value
     // it wrote is no more readable for being wrapped.
-    const { resource } = parseResource('{"resourceType":"MedicationRequest","doNotPerform":["Y"]}');
+    const resource = parseResource('{"resourceType":"MedicationRequest","doNotPerform":["Y"]}');
 
     expect(readSafety(resource).unreadableBooleans).toEqual(["MedicationRequest.doNotPerform"]);
   });
@@ -165,7 +163,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
   it("reports the unreadable member beside a readable one in the same wrapper", () => {
     // A wrapper holding `["true","Y"]` yields the negation AND the report: the `true` is read, the
     // `Y` is not, and one value being readable does not make the other one absent.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","doNotPerform":["true","Y"]}',
     );
     const safety = readSafety(resource);
@@ -180,7 +178,7 @@ describe("a doNotPerform value outside the boolean lexical space is reported", (
     const bundle = parseResource(
       '{"resourceType":"Bundle","type":"collection","entry":[{"resource":' +
         '{"resourceType":"MedicationRequest","doNotPerform":"Y"}}]}',
-    ).resource;
+    );
 
     expect(readSafety(bundle).unreadableBooleans).toEqual([
       "Bundle.entry[0].resource.doNotPerform",
@@ -229,9 +227,7 @@ describe("what is not an unreadable boolean", () => {
     // neither does this. The value is written, this layer declined to read it, and that is what the
     // channel is for. R4 defines no `doNotPerform` on Patient, so no conformant document reaches
     // here; refusing to affirm over a non-conformant one is the fail-safe direction.
-    const { resource } = parseResourceXml(
-      `<Patient ${FHIR_NS}><doNotPerform value="Y"/></Patient>`,
-    );
+    const resource = parseResourceXml(`<Patient ${FHIR_NS}><doNotPerform value="Y"/></Patient>`);
     const safety = readSafety(resource);
 
     expect(safety.unreadableBooleans).toEqual(["Patient.doNotPerform"]);
@@ -239,7 +235,7 @@ describe("what is not an unreadable boolean", () => {
   });
 
   it("leaves a conformant JSON MedicationRequest untouched on every channel", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","doNotPerform":true,' +
         '"medicationCodeableConcept":{"text":"amoxicillin"},"subject":{"reference":"Patient/1"}}',
     );
@@ -253,10 +249,10 @@ describe("what is not an unreadable boolean", () => {
   it("keeps this package's own XML round trip clean", () => {
     // The writer emits `<doNotPerform value="true"/>`, which reads. If the report ever fired on the
     // library's own output it would refuse to summarize everything it had just written.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","doNotPerform":false}',
     );
-    const back = parseResourceXml(serializeResourceXml(resource)).resource;
+    const back = parseResourceXml(serializeResourceXml(resource));
 
     expect(readSafety(back).doNotPerform).toBe(false);
     expect(readSafety(back).unreadableBooleans).toEqual([]);
@@ -289,7 +285,7 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
     // wire both spellings draw TYPE_MISMATCH, which is why neither sentence may be written without
     // naming its wire. The safety layer knows the datatype unconditionally, which is why the report
     // belongs there and not here.
-    const unreadable = parseResourceXml(xmlMedicationRequest('<doNotPerform value="Y"/>')).resource;
+    const unreadable = parseResourceXml(xmlMedicationRequest('<doNotPerform value="Y"/>'));
     // Every element the fixture writes, so the only issue left is the one under test. Deliberately
     // NOT the built-in table: it is the caller-supplied arm, and it stays the caller-supplied arm.
     const schemas = [
@@ -324,9 +320,7 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
     // still reads as an absent instruction under `safeToSummarize: true`. Not folded in: an object
     // where a primitive belongs is a shape question, and answering it here would put a second,
     // differently-shaped rule on a channel whose whole guarantee is that it mirrors the read.
-    const asObject = parseResource(
-      '{"resourceType":"MedicationRequest","doNotPerform":{}}',
-    ).resource;
+    const asObject = parseResource('{"resourceType":"MedicationRequest","doNotPerform":{}}');
 
     expect(readSafety(asObject).unreadableBooleans).toEqual([]);
     expect(readSafety(asObject).safeToSummarize).toBe(true);
@@ -336,9 +330,8 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
     // `{"doNotPerform":null}` draws `UNDEFINED_JSON_NULL` at parse time and leaves a value-less
     // primitive, so it is on a channel already, but not on this one, and not on `safeToSummarize`.
     // That gap is `UNDEFINED_JSON_NULL`'s, deliberately open and pinned where it was closed.
-    const { resource, issues } = parseResource(
-      '{"resourceType":"MedicationRequest","doNotPerform":null}',
-    );
+    const resource = parseResource('{"resourceType":"MedicationRequest","doNotPerform":null}');
+    const issues = resource.warnings;
 
     expect(issues.map((issue) => issue.code)).toEqual(["UNDEFINED_JSON_NULL"]);
     expect(readSafety(resource).unreadableBooleans).toEqual([]);
@@ -351,7 +344,7 @@ describe("declared residuals of the unreadable-boolean report, pinned", () => {
     // there RETIRES a `MUST_SUPPORT_ABSENT`. They are not on this channel either: `SafetyReadout` is
     // the safety spine's readout and a StructureDefinition is not a safety resource, so a report
     // for them needs a home this change does not build. Both remain lost, silently.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<StructureDefinition ${FHIR_NS}><url value="http://example.org/StructureDefinition/probe"/>` +
         '<type value="Observation"/><kind value="resource"/><differential><element>' +
         '<path value="Observation.status"/><mustSupport value="1"/>' +

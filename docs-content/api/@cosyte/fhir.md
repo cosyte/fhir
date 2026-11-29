@@ -380,7 +380,7 @@ nothing this library cannot establish. Neither does a readable `use`, which is s
 
 ```ts
 import { assertSafeToSummarize, FhirSafetyError, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/x"}]}',
 );
 try {
@@ -978,7 +978,7 @@ bound and the same root rule as [ModifierElementReport](#modifierelementreport)'
 
 ```ts
 import { parseResource, readSafety, type DatatypeUseReport } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","identifier":[{"use":"old","value":"S1"}]}',
 );
 const uses: readonly DatatypeUseReport[] = readSafety(resource).datatypeUses;
@@ -1244,6 +1244,10 @@ lenient), and the members the first-wins rule did not put in `properties` are ke
 can see that the document was ambiguous. [duplicates](#duplicates) is absent on every conformant
 document.
 
+#### Extended by
+
+- [`FhirResource`](#fhirresource)
+
 #### Properties
 
 ##### droppedText?
@@ -1287,8 +1291,9 @@ and on every document read from JSON.
 Set when the XML document's **root** element resolved to a vocabulary that is neither FHIR's nor
 none at all: `<Observation xmlns="urn:vendor">` or `<v:Observation xmlns:v="urn:vendor">`. The
 reader already reports that position (../xml/issues.js ISSUE\_CODES.UNEXPECTED\_XML\_CONTENT),
-but a report lives in the issue list and the issue list is not carried on the model, so a writer
-handed the model alone could not tell a vendor-rooted resource from one authored in FHIR.
+but a report lives in the read's `warnings`, which no writer reads and no model built or copied
+from it carries, so a writer handed the model alone could not tell a vendor-rooted resource from
+one authored in FHIR.
 
 **A marker that the root named another vocabulary, NOT the vocabulary.** It is a literal `true`:
 the namespace URI is document content and is deliberately not kept, so nothing here can be
@@ -1355,7 +1360,7 @@ writer's output to the input **byte for byte** will still see a difference here.
 
 ***
 
-### FhirIssue
+### ~~FhirIssue~~
 
 A single value-free diagnostic accumulated during a lenient read.
 
@@ -1372,17 +1377,23 @@ to a single node, and a location with a withheld segment does not. Every segment
 marker is intact, so the nearest addressable ancestor is still there. Test for the marker before
 handing an expression to a FHIRPath engine.
 
+#### Deprecated
+
+Read `warnings` on the parsed resource: each [FhirParseWarning](#fhirparsewarning) carries the
+  same code, a fixed message, and `position.expression` in place of `expression`, and no
+  severity. The `issues` this type describes are removed in the next minor release.
+
 #### Properties
 
-##### code
+##### ~~code~~
 
 > `readonly` **code**: [`IssueCode`](#issuecode)
 
-##### expression
+##### ~~expression~~
 
 > `readonly` **expression**: `string`
 
-##### severity
+##### ~~severity~~
 
 > `readonly` **severity**: [`IssueSeverity`](#issueseverity)
 
@@ -1403,6 +1414,76 @@ value array and its `_`-sibling array is captured structurally.
 ##### kind
 
 > `readonly` **kind**: `"list"`
+
+***
+
+### FhirParseWarning
+
+One thing a lenient read tolerated: frozen plain data, never an `Error`, and never a value from
+the document. The code says what was tolerated, the message is that code's fixed text, and the
+position says where.
+
+A warning has no severity field. A read that cannot continue throws instead, so the two tiers
+are the severity.
+
+#### Example
+
+```ts
+import { parseResource } from "@cosyte/fhir";
+const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
+for (const warning of resource.warnings) {
+  console.log(warning.code, warning.position.expression);
+}
+```
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`IssueCode`](#issuecode)
+
+The stable code of what was tolerated. The set is open: keep a default branch.
+
+##### message
+
+> `readonly` **message**: `string`
+
+The code's fixed description. It never holds a value from the document.
+
+##### position
+
+> `readonly` **position**: [`FhirPosition`](#fhirposition)
+
+Where in the document the warning points.
+
+***
+
+### FhirPosition
+
+Where a parse warning points: a FHIRPath location into the document, the same bounded location
+the validator reports.
+
+`expression` names *where* and never *what* (`Patient.name[0].given[1]`). A segment whose name is
+not the published form of a FHIR name reads as the `WITHHELD` marker, `"<withheld>"`, so on
+non-conformant input the location can have a gap and will not resolve as FHIRPath. Every segment
+around the marker is intact. Test for the marker before handing `expression` to a FHIRPath
+engine.
+
+#### Example
+
+```ts
+import { parseResource } from "@cosyte/fhir";
+const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
+resource.warnings[0]?.position.expression; // "Patient.active"
+```
+
+#### Properties
+
+##### expression
+
+> `readonly` **expression**: `string`
+
+The FHIRPath location of the warning, value-free by construction.
 
 ***
 
@@ -1543,6 +1624,202 @@ A single named property of a [FhirComplex](#fhircomplex).
 ##### value
 
 > `readonly` **value**: [`FhirNode`](#fhirnode)
+
+***
+
+### FhirResource
+
+What a read returns: the resource's model, with the warnings the read recorded on it.
+
+It is the model's root node, so everything that takes a [FhirComplex](#fhircomplex) takes it as it is.
+`warnings` lists, in the order the reader met them, what the lenient read tolerated; it is empty
+for a spec-clean document and never holds a value from the document.
+
+#### Example
+
+```ts
+import { parseResource, serializeResource } from "@cosyte/fhir";
+const resource = parseResource('{"resourceType":"Patient","_active":"x"}');
+resource.warnings.map((w) => w.code); // ["UNKNOWN_PROPERTY"]
+serializeResource(resource); // the same document back
+```
+
+#### Extends
+
+- [`FhirComplex`](#fhircomplex)
+
+#### Properties
+
+##### droppedText?
+
+> `readonly` `optional` **droppedText?**: `true`
+
+Set when the XML document wrote **character data directly on this element**, which a FHIR
+element has no slot for (xml.html §2.6.1: a value travels in the `value` attribute, and an
+element's other content is child elements). The text is dropped, so this node holds only what
+the attributes and child elements carried. A marker that content was present and could not be
+placed, not a representation of it. Absent on every conformant document and on every document
+read from JSON. See [isDroppedText](#isdroppedtext).
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`droppedText`](#droppedtext)
+
+##### duplicates?
+
+> `readonly` `optional` **duplicates?**: readonly [`FhirProperty`](#fhirproperty)[]
+
+The members a repeated property name shadowed, in document order, each still carrying the name
+it was written under. Present only on a non-conformant document. Read them with
+[getAllProperties](#getallproperties); a consumer that ignores this field is reading one arbitrary value out
+of several the sender wrote.
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`duplicates`](#duplicates)
+
+##### foreignNamespace?
+
+> `readonly` `optional` **foreignNamespace?**: `true`
+
+Set when the XML document wrote this element in a **namespace other than its parent's**, under
+any spelling: a bound prefix (`<v:status xmlns:v="urn:vendor">`), a default declaration
+(`<status xmlns="urn:vendor">`), an undeclared default (`<status xmlns="">`), or a prefix bound
+to nothing. The narrative `<div>` in the XHTML namespace is the one element FHIR puts there and
+is never marked. A default declaration leaves the tag spelled exactly as the FHIR element, so
+the model holds it under that name; the marker is what says the format does not define it, and
+the safety readout and the validator read it. Both writers refuse a model carrying it, since
+neither format can spell it and the re-read would read safe. Absent on every conformant document
+and on every document read from JSON.
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`foreignNamespace`](#foreignnamespace)
+
+##### foreignRoot?
+
+> `readonly` `optional` **foreignRoot?**: `true`
+
+Set when the XML document's **root** element resolved to a vocabulary that is neither FHIR's nor
+none at all: `<Observation xmlns="urn:vendor">` or `<v:Observation xmlns:v="urn:vendor">`. The
+reader already reports that position (../xml/issues.js ISSUE\_CODES.UNEXPECTED\_XML\_CONTENT),
+but a report lives in the read's `warnings`, which no writer reads and no model built or copied
+from it carries, so a writer handed the model alone could not tell a vendor-rooted resource from
+one authored in FHIR.
+
+**A marker that the root named another vocabulary, NOT the vocabulary.** It is a literal `true`:
+the namespace URI is document content and is deliberately not kept, so nothing here can be
+echoed into a diagnostic and no walker gains a position. What it buys is that
+../xml/write.js serializeResourceXml refuses rather than emitting a FHIR-namespaced
+document whose re-read carries an empty issue list, and ../codec/write.js serializeResource
+refuses rather than emitting it as an ordinary FHIR resource.
+
+**Set at a document root and nowhere else.** An element that merely inherits a foreign namespace
+from its parent is flagged where the document leaves the vocabulary and is not marked here, and
+a root whose prefix resolves to **nothing** is not marked either: that root reads under its
+verbatim tag, and its XML write is refused at the tag sites on a code of its own rather than
+through this marker. A root declaring no
+namespace at all is read as FHIR, unflagged and unmarked. Absent on every conformant document
+and on every document read from JSON. See [isForeignRoot](#isforeignroot).
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`foreignRoot`](#foreignroot)
+
+##### ~~issues~~
+
+> `readonly` **issues**: readonly [`FhirIssue`](#fhirissue)[]
+
+The read's diagnostics in their old shape.
+
+###### Deprecated
+
+Use [FhirResource.warnings](#warnings). Removed in the next minor release.
+
+##### kind
+
+> `readonly` **kind**: `"complex"`
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`kind`](#kind)
+
+##### nestedArray?
+
+> `readonly` `optional` **nestedArray?**: `true`
+
+Set when the JSON document put an **array** at this position, where FHIR JSON gives an array no
+meaning (an array inside an array). The array's contents are **not** modeled as FHIR: this is a
+marker that content was present and could not be placed, not a representation of it, and the
+node stays the empty element it has always been. Absent on every conformant document.
+See [isNestedArray](#isnestedarray).
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`nestedArray`](#nestedarray)
+
+##### nestedArraySource?
+
+> `readonly` `optional` **nestedArraySource?**: `string`
+
+The JSON text of the array the sender wrote at this position, never interpreted as FHIR. See
+[NestedArrayContent](#nestedarraycontent) for what "the text" is exact about, and [nestedArrayContent](#nestedarraycontent-1) to
+read it.
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`nestedArraySource`](#nestedarraysource)
+
+##### nonObjectSource?
+
+> `readonly` `optional` **nonObjectSource?**: `string`
+
+The JSON text of a **non-object, non-array** value the sender wrote at a position where FHIR
+JSON has an object: a string, a number, a boolean, or `null` (json.html §2.6.2 gives a complex
+element an object and nothing else). The value is **not** modeled as FHIR, and deliberately not
+as a primitive either: putting it in the tree would make it visible to every walker at a
+position that walker reads as a complex element, which is a redefinition of the model rather
+than a preservation of the document. The node stays the empty element the reader had to produce
+there, and the text hangs off it where the writer can hand it back. The reader raises
+[ISSUE\_CODES.UNKNOWN\_PROPERTY](#unknown_property) at the same position. An **array** is the neighboring case
+and has its own field ([nestedArraySource](#nestedarraysource)) plus a marker, because it additionally carries
+[ISSUE\_CODES.NESTED\_ARRAY](#nested_array). Absent on every conformant document and on every document read
+from XML.
+
+**The text is value-exact, not byte-exact**, exactly as [NestedArrayContent](#nestedarraycontent) is: it is the
+value re-rendered the way this library renders every other JSON value it emits, so a number's
+exact source survives and a string's escaping does not (`"Jamés"` comes back as `"Jamés"`,
+`"a/b"` as `"a/b"`). Both denote the same string, so nothing is lost; a caller comparing the
+writer's output to the input **byte for byte** will still see a difference here.
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`nonObjectSource`](#nonobjectsource)
+
+##### properties
+
+> `readonly` **properties**: readonly [`FhirProperty`](#fhirproperty)[]
+
+###### Inherited from
+
+[`FhirComplex`](#fhircomplex).[`properties`](#properties)
+
+##### ~~resource~~
+
+> `readonly` **resource**: [`FhirComplex`](#fhircomplex)
+
+The resource itself.
+
+###### Deprecated
+
+The parse result is now the resource: use it directly. Removed in the next minor
+  release.
+
+##### warnings
+
+> `readonly` **warnings**: readonly [`FhirParseWarning`](#fhirparsewarning)[]
+
+What the lenient read tolerated, in the order it met them. Frozen, and empty when clean.
 
 ***
 
@@ -1702,7 +1979,8 @@ below a memory hazard.
 ### NdjsonRecord
 
 One NDJSON line's outcome. Exactly one of `resource` / `error` is present: a good line yields the
-parsed `resource` (plus any value-free codec `issues`), a bad line yields an isolated `error`.
+parsed `resource`, with the read's value-free warnings on it, and a bad line yields an isolated
+`error`.
 
 #### Properties
 
@@ -1712,11 +1990,15 @@ parsed `resource` (plus any value-free codec `issues`), a bad line yields an iso
 
 The isolated failure, when the line did not read.
 
-##### issues?
+##### ~~issues?~~
 
 > `readonly` `optional` **issues?**: readonly [`FhirIssue`](#fhirissue)[]
 
-Value-free codec diagnostics gathered reading the line (e.g. `DECIMAL_PRECISION_AT_RISK`).
+Value-free codec diagnostics gathered reading the line, present only when there were some.
+
+###### Deprecated
+
+Read `resource.warnings`. Removed in the next minor release.
 
 ##### line
 
@@ -1726,9 +2008,9 @@ The 1-based line number.
 
 ##### resource?
 
-> `readonly` `optional` **resource?**: [`FhirComplex`](#fhircomplex)
+> `readonly` `optional` **resource?**: [`FhirResource`](#fhirresource)
 
-The parsed resource, when the line read cleanly.
+The parsed resource, with the read's warnings on it, when the line read.
 
 ***
 
@@ -1904,7 +2186,7 @@ one on somebody else's deployment.
 
 ```ts
 import { parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
+const resource = parseResource('{"resourceType":"Patient"}', { limits: { maxDepth: 32 } });
 ```
 
 #### Properties
@@ -1928,7 +2210,7 @@ the lenient read with the reader's own bounds.
 ```ts
 import { FhirCodecError, parseResource } from "@cosyte/fhir";
 try {
-  parseResource('{"resourceType":"Patient","nickname":"x"}', { strict: true });
+  parseResource('{"resourceType":"Patient","_active":"x"}', { strict: true });
 } catch (err) {
   if (err instanceof FhirCodecError) console.log(err.code); // UNKNOWN_PROPERTY
 }
@@ -1947,8 +2229,9 @@ Bounds tighter than the reader's own; see [ParseLimits](#parselimits).
 > `readonly` `optional` **strict?**: `boolean`
 
 Throw `FhirCodecError` at the first warning the lenient read reports, with that warning's code
-and location, instead of returning the warning. An `information` issue, such as
-`DECIMAL_PRECISION_AT_RISK`, is not a warning and is still returned. Off by default.
+and location, instead of returning the warning. `DECIMAL_PRECISION_AT_RISK` is the one
+exception: it says a spec-clean number was kept exactly, so it is still returned. Off by
+default.
 
 ***
 
@@ -2374,19 +2657,24 @@ A JSON string node, already unescaped to its logical value.
 
 ***
 
-### ReadResult
+### ~~ReadResult~~
 
-The result of reading a FHIR resource: the model plus any value-free issues gathered en route.
+The old result of reading a FHIR resource: the model beside its issues.
+
+#### Deprecated
+
+`parseResource` and `parseResourceXml` return [FhirResource](#fhirresource), which still
+  carries `resource` and `issues` for one minor release. Removed in the next minor release.
 
 #### Properties
 
-##### issues
+##### ~~issues~~
 
 > `readonly` **issues**: readonly [`FhirIssue`](#fhirissue)[]
 
 Value-free diagnostics accumulated during the lenient read (never contains PHI).
 
-##### resource
+##### ~~resource~~
 
 > `readonly` **resource**: [`FhirComplex`](#fhircomplex)
 
@@ -2917,7 +3205,7 @@ R4 `boolean` lexical space** (`true` / `false`, datatypes.html), so the element 
 sender filled it in, and the read still returns `undefined`. `<doNotPerform value="1"/>` and
 `value="Y"` are ordinary v2 / C-CDA converter output and land here; without the location they
 read exactly like `value="0"`, and a "do not administer" is indistinguishable from its opposite.
-Its content is **not readable**, as [nestedArrays](#nestedarrays-1)' and [droppedText](#droppedtext-3)' is, and like
+Its content is **not readable**, as [nestedArrays](#nestedarrays-1)' and [droppedText](#droppedtext-4)' is, and like
 them it carries locations and no values. **How many channels share that property is deliberately
 not written down**: that census has gone stale here before.
 The element read is `doNotPerform`, at any resource root, on any type; it is the only `boolean`
@@ -3838,7 +4126,7 @@ ContactPointUse `home` `work` `temp` `old` `mobile`).
 
 ```ts
 import { parseResource, readSafety, type DatatypeUseCode } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","name":[{"use":"old"}]}');
+const resource = parseResource('{"resourceType":"Patient","name":[{"use":"old"}]}');
 const codes: DatatypeUseCode[] = readSafety(resource).datatypeUses.map((u) => u.code);
 codes; // ["old"]
 ```
@@ -4003,11 +4291,16 @@ Discriminant union of every [ISSUE\_CODES](#issue_codes) value.
 
 ***
 
-### IssueSeverity
+### ~~IssueSeverity~~
 
 > **IssueSeverity** = `"warning"` \| `"information"`
 
-FHIR issue severities carried by a warning (the recoverable subset of the R4 set).
+FHIR issue severities the deprecated [FhirIssue](#fhirissue) carried.
+
+#### Deprecated
+
+A parse warning has no severity: read [FhirParseWarning](#fhirparsewarning) on the `warnings` of
+  the parsed resource. This type is removed in the next minor release.
 
 ***
 
@@ -4030,7 +4323,7 @@ A `MedicationRequest.intent` code this library surfaces: exactly the eight conce
 
 ```ts
 import { parseResource, readSafety, type MedicationRequestIntent } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"MedicationRequest","intent":"proposal"}');
+const resource = parseResource('{"resourceType":"MedicationRequest","intent":"proposal"}');
 const codes: MedicationRequestIntent[] = readSafety(resource).intents.map((i) => i.code);
 codes; // ["proposal"]
 ```
@@ -4052,7 +4345,7 @@ surfaced as a code on its own field rather than reported on presence ([IntentRep
 
 ```ts
 import { parseResource, readSafety, type ModifierElementName } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
+const resource = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
 const names: ModifierElementName[] = readSafety(resource).modifierElements.map((r) => r.element);
 names; // ["deceased"]
 ```
@@ -4792,7 +5085,7 @@ defines and never draws this.**
 
 ```ts
 import { parseResource, ISSUE_CODES } from "@cosyte/fhir";
-const { issues } = parseResource(json);
+const issues = parseResource(json).warnings;
 if (issues.some((i) => i.code === ISSUE_CODES.DECIMAL_PRECISION_AT_RISK)) {
   // a value here would have been corrupted by a naive JSON.parse, we preserved it
 }
@@ -5310,7 +5603,7 @@ import {
   parseResource,
   serializeResourceXml,
 } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","text":{"status":"generated","div":"<v:div>x</v:div>"}}',
 );
 try {
@@ -5466,7 +5759,7 @@ import {
   parseResource,
   serializeResourceXml,
 } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","gender":"a\\u0000"}');
+const resource = parseResource('{"resourceType":"Patient","gender":"a\\u0000"}');
 try {
   serializeResourceXml(resource);
 } catch (err) {
@@ -5505,7 +5798,7 @@ import {
   parseResource,
   serializeResourceXml,
 } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","1abc":"v"}');
+const resource = parseResource('{"resourceType":"Patient","1abc":"v"}');
 try {
   serializeResourceXml(resource);
 } catch (err) {
@@ -5608,7 +5901,7 @@ applies only to a Patient that is an animal.
 
 ```ts
 import { STARTER_PROFILES, parseResource, validateResource } from "@cosyte/fhir";
-const { resource } = parseResource(observationJson);
+const resource = parseResource(observationJson);
 const { issues } = validateResource(resource, { profiles: [...STARTER_PROFILES] });
 ```
 
@@ -6339,7 +6632,7 @@ The readable markers, in walk order, one entry per distinct reason at a location
 
 ```ts
 import { absenceMarkers, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","_status":{"extension":[{"url":' +
     '"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"unknown"}]}}',
 );
@@ -6424,7 +6717,7 @@ The locations of the array-wrapped scalar elements, in **walk order**: each reso
 
 ```ts
 import { arrayWrappedScalars, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","status":["entered-in-error"]}');
+const resource = parseResource('{"resourceType":"Observation","status":["entered-in-error"]}');
 arrayWrappedScalars(resource, "Observation"); // ["Observation.status"]
 ```
 
@@ -6471,7 +6764,7 @@ when any of the shapes named above is present.
 
 ```ts
 import { assertSafeToSummarize, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Condition","clinicalStatus":{}}');
+const resource = parseResource('{"resourceType":"Condition","clinicalStatus":{}}');
 assertSafeToSummarize(resource); // ok, no unhandled modifier
 ```
 
@@ -6567,7 +6860,7 @@ A `Bundle` resource model.
 
 ```ts
 import { parseResource, buildBundleIndex, resolveReference } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"collection","entry":[' +
     '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"1"}}]}',
 );
@@ -6644,7 +6937,7 @@ The chosen code, or `undefined` when there is none.
 
 ```ts
 import { codeOf, getProperty, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Condition","clinicalStatus":{"coding":[{"code":"active"}]}}',
 );
 codeOf(getProperty(resource, "clinicalStatus")); // "active"
@@ -6709,7 +7002,7 @@ The `(system, code)` pairs, in document order.
 
 ```ts
 import { codingsOf, getProperty, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Condition","clinicalStatus":{"coding":[{"system":"s","code":"active"}]}}',
 );
 codingsOf(getProperty(resource, "clinicalStatus")); // [{ system: "s", code: "active" }]
@@ -6742,7 +7035,7 @@ The value-free [ValidationIssue](#validationissue)s, in document order.
 
 ```ts
 import { parseResource, collectBundleIssues } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"collection","entry":[' +
     '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"2"}}]}',
 );
@@ -6788,9 +7081,9 @@ The value-free invariant [ValidationIssue](#validationissue)s (`INVARIANT_VIOLAT
 
 ```ts
 import { collectInvariantIssues, loadStructureDefinition, parseResource } from "@cosyte/fhir";
-const profile = loadStructureDefinition(parseResource(usCoreProfileJson).resource);
+const profile = loadStructureDefinition(parseResource(usCoreProfileJson));
 if (profile !== undefined) {
-  const issues = collectInvariantIssues(parseResource(instanceJson).resource, profile);
+  const issues = collectInvariantIssues(parseResource(instanceJson), profile);
 }
 ```
 
@@ -6833,9 +7126,9 @@ The value-free profile [ValidationIssue](#validationissue)s. Empty when the prof
 
 ```ts
 import { collectProfileIssues, loadStructureDefinition, parseResource } from "@cosyte/fhir";
-const profile = loadStructureDefinition(parseResource(usCoreAllergyJson).resource);
+const profile = loadStructureDefinition(parseResource(usCoreAllergyJson));
 if (profile !== undefined) {
-  const issues = collectProfileIssues(parseResource(allergyJson).resource, profile);
+  const issues = collectProfileIssues(parseResource(allergyJson), profile);
 }
 ```
 
@@ -6913,7 +7206,7 @@ The value-free Quantity [ValidationIssue](#validationissue)s, in document order.
 
 ```ts
 import { collectQuantityIssues, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"vital-signs"}]}],' +
     '"code":{"coding":[{"system":"http://loinc.org","code":"8480-6"}]},' +
     '"valueQuantity":{"value":120,"system":"http://unitsofmeasure.org","code":"mmHg"}}',
@@ -6956,7 +7249,7 @@ The value-free safety [ValidationIssue](#validationissue)s, in a stable order.
 
 ```ts
 import { collectSafetyIssues, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
+const resource = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
 collectSafetyIssues(resource, "Observation"); // → one RETRACTED_RESOURCE issue
 ```
 
@@ -6999,7 +7292,7 @@ The value-free terminology [ValidationIssue](#validationissue)s, in document ord
 
 ```ts
 import { collectTerminologyIssues, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"AllergyIntolerance",' +
     '"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10-cm","code":"T78.40XA"}]}}',
 );
@@ -7079,7 +7372,7 @@ The locations, in walk order, each once however many markers sit there.
 
 ```ts
 import { conflictingAbsenceMarkers, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","_status":{"extension":[{"url":' +
     '"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"unknown"}]}}',
 );
@@ -7112,7 +7405,7 @@ The containing resource model.
 
 ```ts
 import { parseResource, containedIndex, resolveReference } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","contained":[{"resourceType":"Patient","id":"p1"}],' +
     '"subject":{"reference":"#p1"}}',
 );
@@ -7185,7 +7478,7 @@ const weight = decimal("70.0"); // one-decimal-place precision, preserved
 
 ***
 
-### decimalPrecisionAtRisk()
+### ~~decimalPrecisionAtRisk()~~
 
 > **decimalPrecisionAtRisk**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -7207,6 +7500,10 @@ Build a [ISSUE\_CODES.DECIMAL\_PRECISION\_AT\_RISK](#decimal_precision_at_risk) 
 import { decimalPrecisionAtRisk } from "@cosyte/fhir";
 const issue = decimalPrecisionAtRisk("Observation.valueQuantity.value");
 ```
+
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
 
 ***
 
@@ -7249,7 +7546,7 @@ const finalOnly = defineProfile({
   type: "Observation",
   differential: [{ path: "Observation.status", fixed: { type: "Code", value: primitive("final") } }],
 });
-const { resource } = parseResource('{"resourceType":"Observation","status":"preliminary"}');
+const resource = parseResource('{"resourceType":"Observation","status":"preliminary"}');
 validateResource(resource, { profiles: [finalOnly] }); // → one PROFILE_FIXED_MISMATCH
 ```
 
@@ -7329,7 +7626,7 @@ The locations of the dropped text, in walk order, each location once however man
 
 ```ts
 import { droppedText, parseResourceXml } from "@cosyte/fhir";
-const { resource } = parseResourceXml(
+const resource = parseResourceXml(
   '<Observation xmlns="http://hl7.org/fhir"><status>entered-in-error</status></Observation>',
 );
 droppedText(resource, "Observation"); // ["Observation.status"]
@@ -7337,7 +7634,7 @@ droppedText(resource, "Observation"); // ["Observation.status"]
 
 ***
 
-### duplicateProperty()
+### ~~duplicateProperty()~~
 
 > **duplicateProperty**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -7362,6 +7659,10 @@ repeated JSON name is not addressable, so both the surviving and the shadowed me
 import { duplicateProperty } from "@cosyte/fhir";
 const issue = duplicateProperty("Observation.status");
 ```
+
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
 
 ***
 
@@ -7439,7 +7740,7 @@ The [InvariantResult](#invariantresult).
 
 ```ts
 import { evaluateInvariant, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","valueString":"x","dataAbsentReason":{}}');
+const resource = parseResource('{"resourceType":"Observation","valueString":"x","dataAbsentReason":{}}');
 evaluateInvariant("dataAbsentReason.empty() or value.empty()", resource, resource);
 // → { unchecked: false, satisfied: false }  (obs-6 violated: both present)
 ```
@@ -7522,7 +7823,7 @@ readonly [`FhirNode`](#fhirnode)[]
 
 ```ts
 import { getAllProperties, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","status":"final","status":"entered-in-error"}');
+const resource = parseResource('{"resourceType":"Observation","status":"final","status":"entered-in-error"}');
 getAllProperties(resource, "status").length; // 2, both values are readable
 ```
 
@@ -7558,7 +7859,7 @@ unsafe.
 
 ```ts
 import { getProperty, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","active":true}');
+const resource = parseResource('{"resourceType":"Patient","active":true}');
 getProperty(resource, "active"); // the `active` primitive node
 ```
 
@@ -7594,7 +7895,7 @@ The code to match, regardless of system.
 
 ```ts
 import { ENTERED_IN_ERROR, getProperty, hasCodeAnySystem, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":"entered-in-error"}]}}',
 );
 hasCodeAnySystem(getProperty(resource, "verificationStatus"), ENTERED_IN_ERROR); // true
@@ -7638,7 +7939,7 @@ The code to match.
 
 ```ts
 import { getProperty, hasCoding, parseResource, SNOMED_SCT } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}}',
 );
 hasCoding(getProperty(resource, "code"), SNOMED_SCT, "716186003"); // true
@@ -7676,7 +7977,7 @@ The resource whose `contained` set to check.
 
 ```ts
 import { parseResource, hasContainedCycle } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","contained":[' +
     '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#b"}]},' +
     '{"resourceType":"Observation","id":"b","hasMember":[{"reference":"#a"}]}]}',
@@ -7876,7 +8177,7 @@ Any model node.
 
 ```ts
 import { getProperty, isDroppedText, parseResourceXml } from "@cosyte/fhir";
-const { resource } = parseResourceXml(
+const resource = parseResourceXml(
   '<Observation xmlns="http://hl7.org/fhir"><status>entered-in-error</status></Observation>',
 );
 isDroppedText(getProperty(resource, "status")!); // true
@@ -7893,7 +8194,7 @@ namespace reached by a default declaration or by a bound prefix.
 
 The reader models such a root as the FHIR resource its local name spells and reports the position,
 because it is schema-free and lenient and the local name is the only thing it has to go on. That
-report is a warning in the issue list and the model carries no issue list, so before this marker
+report is a warning in the read's `warnings`, which no writer reads, so before this marker
 existed a caller could write the model back to XML and get a document in the FHIR namespace whose
 re-read said nothing at all: one round trip and a vendor document was indistinguishable from FHIR.
 ../xml/write.js serializeResourceXml refuses a marked model rather than emit that, and
@@ -7925,7 +8226,7 @@ Any model node.
 
 ```ts
 import { isForeignRoot, parseResourceXml } from "@cosyte/fhir";
-const { resource } = parseResourceXml('<Observation xmlns="urn:vendor"><id value="o1"/></Observation>');
+const resource = parseResourceXml('<Observation xmlns="urn:vendor"><id value="o1"/></Observation>');
 isForeignRoot(resource); // true
 ```
 
@@ -8024,7 +8325,7 @@ conformant JSON document.
 
 ```ts
 import { isNestedArray, parseResource, getProperty, isList } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
 const name = getProperty(resource, "name");
 isList(name!) && isNestedArray(name.items[0]!); // true
 ```
@@ -8134,7 +8435,7 @@ The resource model.
 
 ```ts
 import { isRetracted, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
+const resource = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
 isRetracted(resource); // true
 ```
 
@@ -8183,7 +8484,7 @@ Any model node.
 
 ```ts
 import { getProperty, isUndefinedNull, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","status":null}');
+const resource = parseResource('{"resourceType":"Observation","status":null}');
 isUndefinedNull(getProperty(resource, "status")!); // true
 ```
 
@@ -8243,7 +8544,7 @@ The modeled [StructureDefinition](#structuredefinition), or `undefined` when the
 ```ts
 import { parseResource } from "@cosyte/fhir";
 import { loadStructureDefinition } from "@cosyte/fhir";
-const { resource } = parseResource(usCoreAllergyProfileJson);
+const resource = parseResource(usCoreAllergyProfileJson);
 const sd = loadStructureDefinition(resource); // → { url, type: "AllergyIntolerance", differential, … }
 ```
 
@@ -8281,7 +8582,7 @@ The located dose quantities, in document order.
 
 ```ts
 import { locateDoseQuantities, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"MedicationRequest","dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"code":"mg"}}]}]}',
 );
 locateDoseQuantities(resource, "MedicationRequest")[0]?.path;
@@ -8433,7 +8734,7 @@ values.assignments; // e.g. ["valueQuantity"]
 
 ***
 
-### misplacedPrimitiveExtension()
+### ~~misplacedPrimitiveExtension()~~
 
 > **misplacedPrimitiveExtension**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -8459,9 +8760,13 @@ import { misplacedPrimitiveExtension } from "@cosyte/fhir";
 const issue = misplacedPrimitiveExtension("Patient.name");
 ```
 
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
+
 ***
 
-### mixedXmlSpelling()
+### ~~mixedXmlSpelling()~~
 
 > **mixedXmlSpelling**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -8486,6 +8791,10 @@ raised once for that element rather than once per occurrence.
 import { mixedXmlSpelling } from "@cosyte/fhir";
 const issue = mixedXmlSpelling("Observation.status");
 ```
+
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
 
 ***
 
@@ -8521,7 +8830,7 @@ The modifier elements present, in document order, one per distinct location.
 
 ```ts
 import { modifierElements, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","valueQuantity":{"value":0.01,"comparator":"<","unit":"mg"}}',
 );
 modifierElements(resource); // [{ element: "comparator", location: "Observation.valueQuantity.comparator" }]
@@ -8599,13 +8908,13 @@ The locations of the near-miss negation codes, in walk order.
 
 ```ts
 import { nearMissNegationCodes, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Procedure","status":"NOT-DONE"}');
+const resource = parseResource('{"resourceType":"Procedure","status":"NOT-DONE"}');
 nearMissNegationCodes(resource, "Procedure"); // ["Procedure.status"]
 ```
 
 ***
 
-### nestedArray()
+### ~~nestedArray()~~
 
 > **nestedArray**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -8631,6 +8940,10 @@ FHIRPath cannot address.
 import { nestedArray } from "@cosyte/fhir";
 const issue = nestedArray("Patient.name[0]");
 ```
+
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
 
 ***
 
@@ -8669,7 +8982,7 @@ The preserved arrays, `[]` when the node carries none.
 
 ```ts
 import { getProperty, isList, nestedArrayContent, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
 const name = getProperty(resource, "name");
 isList(name!) && nestedArrayContent(name.items[0]!); // [{ channel: "value", json: '[{"family":"Roe"}]' }]
 ```
@@ -8744,7 +9057,7 @@ The locations of the nested arrays, in walk order (an element's own properties b
 
 ```ts
 import { nestedArrays, parseResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
 nestedArrays(resource, "Patient"); // ["Patient.name[0]"]
 ```
 
@@ -8786,7 +9099,7 @@ const json = parseResource('{"resourceType":"Patient","active":true,"name":[{"gi
 const xml = parseResourceXml(
   '<Patient xmlns="http://hl7.org/fhir"><active value="true"/><name><given value="Jane"/></name></Patient>',
 );
-nodesEquivalent(json.resource, xml.resource); // true
+nodesEquivalent(json, xml); // true
 ```
 
 ***
@@ -8899,10 +9212,10 @@ parseReference("urn:uuid:1-2-3"); // { kind: "logical", ... }
 
 ### parseResource()
 
-> **parseResource**(`input`, `options?`): [`ReadResult`](#readresult)
+> **parseResource**(`input`, `options?`): [`FhirResource`](#fhirresource)
 
 Read a FHIR resource from JSON text or an already-parsed [RawJson](#rawjson) tree into the immutable
-model, gathering value-free issues. Throws [FhirCodecError](#fhircodecerror) on malformed JSON or broken
+model, with the value-free warnings the read recorded on it as `warnings`. Throws [FhirCodecError](#fhircodecerror) on malformed JSON or broken
 `_`-sibling alignment.
 
 Strings of 13 or more characters are slices of the input text, so a parsed resource can keep the
@@ -8926,7 +9239,7 @@ Strict mode and tighter limits; see [ParseOptions](#parseoptions). A limit appli
 
 #### Returns
 
-[`ReadResult`](#readresult)
+[`FhirResource`](#fhirresource)
 
 #### Throws
 
@@ -8953,17 +9266,19 @@ FhirCodecError with the first warning's code, in strict mode.
 
 ```ts
 import { parseResource } from "@cosyte/fhir";
-const { resource, issues } = parseResource('{"resourceType":"Observation","valueQuantity":{"value":0.010}}');
+const resource = parseResource('{"resourceType":"Observation","valueQuantity":{"value":0.010}}');
+resource.warnings[0]?.code; // "DECIMAL_PRECISION_AT_RISK": 0.010 is kept exactly as written
 ```
 
 ***
 
 ### parseResourceXml()
 
-> **parseResourceXml**(`input`, `options?`): [`ReadResult`](#readresult)
+> **parseResourceXml**(`input`, `options?`): [`FhirResource`](#fhirresource)
 
 Read a FHIR resource from XML text (or an already-parsed [XmlElement](#xmlelement) tree) into the immutable
-model, gathering value-free issues, the same [ReadResult](#readresult) the JSON ../codec/read.js parseResource returns. Throws ./issues.js FhirXmlError on malformed XML or a refused
+model, with the value-free warnings the read recorded on it, the same [FhirResource](#fhirresource) the JSON
+../codec/read.js parseResource returns. Throws ./issues.js FhirXmlError on malformed XML or a refused
 DTD/entity (XXE / billion-laughs safe).
 
 #### Parameters
@@ -8983,7 +9298,7 @@ Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A li
 
 #### Returns
 
-[`ReadResult`](#readresult)
+[`FhirResource`](#fhirresource)
 
 #### Throws
 
@@ -8994,7 +9309,7 @@ Strict mode and tighter limits, as for `parseResource`; see `ParseOptions`. A li
 
 ```ts
 import { parseResourceXml, serializeResource } from "@cosyte/fhir";
-const { resource } = parseResourceXml(
+const resource = parseResourceXml(
   '<Patient xmlns="http://hl7.org/fhir"><active value="true"/></Patient>',
 );
 serializeResource(resource); // → '{"resourceType":"Patient","active":"true"}'
@@ -9035,7 +9350,7 @@ A dotted element path relative to `node`.
 ```ts
 import { parseResource } from "@cosyte/fhir";
 import { pathExists } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
+const resource = parseResource('{"resourceType":"Patient","deceasedBoolean":true}');
 pathExists(resource, "deceased[x]"); // true
 ```
 
@@ -9102,7 +9417,7 @@ The [BundleReadout](#bundlereadout). Nothing is executed, see the module doc.
 
 ```ts
 import { parseResource, readBundle } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"transaction","entry":[' +
     '{"fullUrl":"urn:uuid:1","resource":{"resourceType":"Patient","id":"1"},' +
     '"request":{"method":"POST","url":"Patient"}}]}',
@@ -9140,7 +9455,7 @@ The interpretation codings across every `interpretation` CodeableConcept (`[]` w
 
 ```ts
 import { parseResource, readInterpretations } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","interpretation":[{"coding":[{"code":"H"}]}]}',
 );
 readInterpretations(resource)[0]?.code; // "H"
@@ -9178,7 +9493,7 @@ The dose quantities in document order (`[]` when none / not a medication resourc
 
 ```ts
 import { parseResource, readMedicationDoses, resourceType } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"MedicationRequest","dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"system":"http://unitsofmeasure.org","code":"mg"}}]}]}',
 );
 readMedicationDoses(resource, resourceType(resource))[0]?.code; // "mg"
@@ -9213,7 +9528,7 @@ The discriminated [ObservationValue](#observationvalue), or `undefined` when the
 
 ```ts
 import { parseResource, readObservationValue } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Observation","valueString":"POSITIVE"}');
+const resource = parseResource('{"resourceType":"Observation","valueString":"POSITIVE"}');
 const v = readObservationValue(resource);
 v?.type;     // "String", NOT a Quantity; reading it as a number would be wrong
 v?.quantity; // undefined
@@ -9233,7 +9548,7 @@ Returns `undefined` when the resource is not a Patient or carries no such extens
 part is its CodeableConcept, or `undefined` when absent; a missing `species` (`1..1`) is reported
 as `CARDINALITY_MIN` at `Patient.extension[n].extension:species`. A part the document gives more
 than one answer for, or gives in another type, is not read and is reported instead (see
-[PatientAnimal.issues](#issues-1)). The extension is draft (maturity level 1) and its bindings are
+[PatientAnimal.issues](#issues-2)). The extension is draft (maturity level 1) and its bindings are
 examples only, so no code is checked.
 
 #### Parameters
@@ -9254,7 +9569,7 @@ The parts read, with their issues, or `undefined` when there is no animal extens
 
 ```ts
 import { parseResource, readPatientAnimal } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     extension: [
@@ -9299,7 +9614,7 @@ The [Quantity](#quantity-1), or `undefined` when the node is not a complex eleme
 
 ```ts
 import { getProperty, parseResource, readQuantity } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","valueQuantity":{"value":120,"unit":"mmHg","system":"http://unitsofmeasure.org","code":"mm[Hg]"}}',
 );
 const q = readQuantity(getProperty(resource, "valueQuantity"));
@@ -9399,7 +9714,7 @@ The reference ranges in document order (`[]` when none).
 
 ```ts
 import { parseResource, readReferenceRanges } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","referenceRange":[{"low":{"value":70,"code":"mg/dL"}}]}',
 );
 readReferenceRanges(resource)[0]?.low?.code; // "mg/dL"
@@ -9449,7 +9764,7 @@ The complete [SafetyReadout](#safetyreadout).
 
 ```ts
 import { parseResource, readSafety } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"MedicationRequest","status":"active","doNotPerform":true,' +
     '"medicationCodeableConcept":{"text":"amoxicillin"}}',
 );
@@ -9566,7 +9881,7 @@ The selected nodes, in document order.
 ```ts
 import { parseResource } from "@cosyte/fhir";
 import { resolvePath } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","category":[{"coding":[{"code":"vital-signs"}]}]}',
 );
 resolvePath(resource, "category.coding.code"); // → [ the "vital-signs" primitive node ]
@@ -9685,7 +10000,7 @@ The `resourceType` of a complex node, if it carries one as a string primitive. F
 
 ```ts
 import { parseResource, resourceType } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","id":"1"}');
+const resource = parseResource('{"resourceType":"Patient","id":"1"}');
 resourceType(resource); // "Patient"
 ```
 
@@ -9756,7 +10071,7 @@ With `UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
 
 ```ts
 import { parseResource, serializeResource } from "@cosyte/fhir";
-const { resource } = parseResource(input);
+const resource = parseResource(input);
 const json = serializeResource(resource); // round-trips a spec-clean input byte-for-byte
 ```
 
@@ -10049,7 +10364,7 @@ With `UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
 
 ```ts
 import { parseResource, serializeResourceXml } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","active":true}');
+const resource = parseResource('{"resourceType":"Patient","active":true}');
 serializeResourceXml(resource);
 // → '<Patient xmlns="http://hl7.org/fhir"><active value="true"/></Patient>'
 ```
@@ -10101,7 +10416,7 @@ The locations of the shadowed members, in document order.
 
 ```ts
 import { parseResource, shadowedProperties } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","status":"entered-in-error"}',
 );
 shadowedProperties(resource, "Observation"); // ["Observation.status"]
@@ -10295,7 +10610,7 @@ serializeResource(outcome); // → {"resourceType":"OperationOutcome","issue":[�
 
 ***
 
-### undefinedJsonNull()
+### ~~undefinedJsonNull()~~
 
 > **undefinedJsonNull**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -10322,9 +10637,13 @@ import { undefinedJsonNull } from "@cosyte/fhir";
 const issue = undefinedJsonNull("Observation.valueQuantity.value");
 ```
 
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
+
 ***
 
-### unexpectedXmlContent()
+### ~~unexpectedXmlContent()~~
 
 > **unexpectedXmlContent**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -10346,6 +10665,10 @@ Build a [ISSUE\_CODES.UNEXPECTED\_XML\_CONTENT](#unexpected_xml_content) issue a
 import { unexpectedXmlContent } from "@cosyte/fhir";
 const issue = unexpectedXmlContent("Observation.status");
 ```
+
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
 
 ***
 
@@ -10381,7 +10704,7 @@ The locations of unhandled `modifierExtension`s, in document order.
 
 ```ts
 import { parseResource, unhandledModifierExtensions } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/x"}]}',
 );
 unhandledModifierExtensions(resource, "Patient"); // ["Patient.modifierExtension[0]"]
@@ -10389,7 +10712,7 @@ unhandledModifierExtensions(resource, "Patient"); // ["Patient.modifierExtension
 
 ***
 
-### unknownProperty()
+### ~~unknownProperty()~~
 
 > **unknownProperty**(`expression`): [`FhirIssue`](#fhirissue)
 
@@ -10411,6 +10734,10 @@ Build a [ISSUE\_CODES.UNKNOWN\_PROPERTY](#unknown_property) issue at `expression
 import { unknownProperty } from "@cosyte/fhir";
 const issue = unknownProperty("Patient.wibble");
 ```
+
+#### Deprecated
+
+Read `warnings` on the parsed resource instead. Removed in the next minor release.
 
 ***
 
@@ -10450,7 +10777,7 @@ The locations, in walk order, each once however many unreadable markers sit ther
 
 ```ts
 import { parseResource, unreadableAbsenceMarkers } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","_status":{"extension":[{"url":' +
     '"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"UNKNOWN"}]}}',
 );
@@ -10525,7 +10852,7 @@ The locations of the unreadable boolean values, in walk order.
 
 ```ts
 import { parseResourceXml, unreadableBooleans } from "@cosyte/fhir";
-const { resource } = parseResourceXml(
+const resource = parseResourceXml(
   '<MedicationRequest xmlns="http://hl7.org/fhir"><doNotPerform value="1"/></MedicationRequest>',
 );
 unreadableBooleans(resource, "MedicationRequest"); // ["MedicationRequest.doNotPerform"]
@@ -10590,7 +10917,7 @@ The locations of the unreadable negation-code positions, in walk order.
 
 ```ts
 import { parseResource, unreadableNegationCodes } from "@cosyte/fhir";
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Procedure","status":{"value":"not-done"}}',
 );
 unreadableNegationCodes(resource, "Procedure"); // ["Procedure.status"]
@@ -10683,7 +11010,7 @@ The value-free [ValidationResult](#validationresult).
 
 ```ts
 import { parseResource, validateResource } from "@cosyte/fhir";
-const { resource } = parseResource('{"resourceType":"Patient","gender":"masculine"}');
+const resource = parseResource('{"resourceType":"Patient","gender":"masculine"}');
 const { issues } = validateResource(resource); // → one CODE_INVALID at Patient.gender
 ```
 

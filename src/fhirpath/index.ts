@@ -50,7 +50,7 @@ export interface InvariantResult {
  * @example
  * ```ts
  * import { evaluateInvariant, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","valueString":"x","dataAbsentReason":{}}');
+ * const resource = parseResource('{"resourceType":"Observation","valueString":"x","dataAbsentReason":{}}');
  * evaluateInvariant("dataAbsentReason.empty() or value.empty()", resource, resource);
  * // → { unchecked: false, satisfied: false }  (obs-6 violated: both present)
  * ```

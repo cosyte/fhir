@@ -44,13 +44,13 @@ function sd(
           type,
           snapshot: { element: [{ id: type, path: type }, ...elements] },
         }),
-      ).resource,
+      ),
     ),
   );
 }
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** The profile layer's findings, as [code, location, unchecked kind or invariant key]. */
@@ -396,7 +396,7 @@ describe("minValue and maxValue", () => {
             '"type":"Observation","snapshot":{"element":[{"id":"Observation","path":"Observation"},' +
             '{"id":"Observation.value[x]","path":"Observation.value[x]","type":[{"code":"decimal"}],' +
             '"minValueDecimal":0.25,"maxValueDecimal":2.5e1}]}}',
-        ).resource,
+        ),
       ),
     );
     const at = (value: string): [string, string, string?][] =>
@@ -404,7 +404,7 @@ describe("minValue and maxValue", () => {
         collectProfileIssues(
           parseResource(
             `{"resourceType":"Observation","status":"final","code":{"text":"fake"},"valueDecimal":${value}}`,
-          ).resource,
+          ),
           decimals,
         ),
       );
@@ -447,13 +447,13 @@ describe("minValue and maxValue", () => {
             '<type value="Patient"/><snapshot><element><path value="Patient"/></element>' +
             '<element><path value="Patient.multipleBirth[x]"/><type><code value="integer"/></type>' +
             '<maxValueInteger value="3"/></element></snapshot></StructureDefinition>',
-        ).resource,
+        ),
       ),
     );
     const xmlDoc = (n: string): FhirComplex =>
       parseResourceXml(
         `<Patient xmlns="http://hl7.org/fhir"><multipleBirthInteger value="${n}"/></Patient>`,
-      ).resource;
+      );
     expect(profileFindings(collectProfileIssues(xmlDoc("4"), xmlProfile))).toEqual([
       ["PROFILE_MAX_VALUE", "Patient.multipleBirth[x]"],
     ]);
@@ -1161,7 +1161,7 @@ describe("the edges of each check", () => {
     expect(findings(bound({ value: 1 }), { ...OBS, valueInteger: 1 })).toEqual(notChecked);
     const xml = parseResourceXml(
       '<Patient xmlns="http://hl7.org/fhir"><multipleBirthInteger value="fake"/></Patient>',
-    ).resource;
+    );
     const profile = sd("Patient", [
       {
         id: "Patient.multipleBirth[x]",

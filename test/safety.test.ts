@@ -17,8 +17,8 @@ function fixture(name: string): string {
 }
 
 /** Parse a fixture into a resource model. */
-function load(name: string): ReturnType<typeof parseResource>["resource"] {
-  return parseResource(fixture(name)).resource;
+function load(name: string): ReturnType<typeof parseResource> {
+  return parseResource(fixture(name));
 }
 
 describe("readSafety: surfacing the modifier / status / negation elements", () => {
@@ -62,7 +62,7 @@ describe("readSafety: surfacing the modifier / status / negation elements", () =
             ],
           },
         }),
-      ).resource,
+      ),
     );
     expect(condition.negations).toContain<NegationKind>("refuted");
     // The surfaced code prefers the standard system's coding, not the first (local) one.
@@ -90,7 +90,7 @@ describe("readSafety: surfacing the modifier / status / negation elements", () =
             ],
           },
         }),
-      ).resource,
+      ),
     );
     expect(allergy.negations).toContain<NegationKind>("refuted");
   });
@@ -104,7 +104,7 @@ describe("readSafety: surfacing the modifier / status / negation elements", () =
     expect(viaVerification.negations).toContain<NegationKind>("entered-in-error");
 
     const eieStatus = readSafety(
-      parseResource('{"resourceType":"DiagnosticReport","status":"entered-in-error"}').resource,
+      parseResource('{"resourceType":"DiagnosticReport","status":"entered-in-error"}'),
     );
     expect(eieStatus.retracted).toBe(true);
   });
@@ -134,18 +134,16 @@ describe("readSafety: surfacing the modifier / status / negation elements", () =
     // types that carry `not-done`. The grounding and the boundaries are in
     // `test/negation-status-codes.test.ts`.
     const surfaced = readSafety(
-      parseResource('{"resourceType":"Observation","status":"not-done"}').resource,
+      parseResource('{"resourceType":"Observation","status":"not-done"}'),
     );
     expect(surfaced.negations).toEqual(["not-done"]);
     // What is still not a negation is any other status the code does not name.
-    const live = readSafety(
-      parseResource('{"resourceType":"Observation","status":"final"}').resource,
-    );
+    const live = readSafety(parseResource('{"resourceType":"Observation","status":"final"}'));
     expect(live.negations).toEqual([]);
   });
 
   it("leaves modifier slots undefined for a non-safety resource type", () => {
-    const safety = readSafety(parseResource('{"resourceType":"Patient","active":true}').resource);
+    const safety = readSafety(parseResource('{"resourceType":"Patient","active":true}'));
     expect(safety.resourceType).toBe("Patient");
     expect(safety.status).toBeUndefined();
     expect(safety.clinicalStatus).toBeUndefined();
@@ -196,7 +194,7 @@ describe("readSafety: carries status or refuses (the fail-closed contract)", () 
           },
         ],
       }),
-    ).resource;
+    );
     const safety = readSafety(nested);
     expect(safety.safeToSummarize).toBe(false);
     expect(safety.unhandledModifierExtensions).toEqual([
@@ -211,7 +209,7 @@ describe("readSafety: carries status or refuses (the fail-closed contract)", () 
         clinicalStatus: { coding: [] },
         extension: [{ url: "http://example.org/anything", valueString: "ok" }],
       }),
-    ).resource;
+    );
     expect(readSafety(withExtension).safeToSummarize).toBe(true);
   });
 });
@@ -219,8 +217,7 @@ describe("readSafety: carries status or refuses (the fail-closed contract)", () 
 describe("readSafety: edge cases", () => {
   it("leaves doNotPerform undefined for a MedicationRequest that omits it", () => {
     const safety = readSafety(
-      parseResource('{"resourceType":"MedicationRequest","status":"active","intent":"order"}')
-        .resource,
+      parseResource('{"resourceType":"MedicationRequest","status":"active","intent":"order"}'),
     );
     expect(safety.doNotPerform).toBeUndefined();
     expect(safety.negations).toEqual([]);
@@ -228,7 +225,7 @@ describe("readSafety: edge cases", () => {
 
   it("handles a resource with no resourceType (path falls back to $this)", () => {
     const safety = readSafety(
-      parseResource('{"id":"x","modifierExtension":[{"url":"http://example.org/x"}]}').resource,
+      parseResource('{"id":"x","modifierExtension":[{"url":"http://example.org/x"}]}'),
     );
     expect(safety.resourceType).toBeUndefined();
     expect(safety.unhandledModifierExtensions).toEqual(["$this.modifierExtension[0]"]);
@@ -236,14 +233,14 @@ describe("readSafety: edge cases", () => {
 
   it("flags a single-object (non-array) modifierExtension and one with no url", () => {
     const singleObject = readSafety(
-      parseResource('{"resourceType":"Patient","modifierExtension":{"url":"http://example.org/x"}}')
-        .resource,
+      parseResource(
+        '{"resourceType":"Patient","modifierExtension":{"url":"http://example.org/x"}}',
+      ),
     );
     expect(singleObject.unhandledModifierExtensions).toEqual(["Patient.modifierExtension"]);
 
     const noUrl = readSafety(
-      parseResource('{"resourceType":"Patient","modifierExtension":[{"valueBoolean":true}]}')
-        .resource,
+      parseResource('{"resourceType":"Patient","modifierExtension":[{"valueBoolean":true}]}'),
     );
     expect(noUrl.unhandledModifierExtensions).toEqual(["Patient.modifierExtension[0]"]);
   });
@@ -263,7 +260,7 @@ describe("negation never collapses to positive across a round-trip", () => {
     it(`preserves ${negation} through parse → serialize → parse`, () => {
       const before = readSafety(load(file));
       expect(before.negations).toContain(negation);
-      const roundTripped = readSafety(parseResource(serializeResource(load(file))).resource);
+      const roundTripped = readSafety(parseResource(serializeResource(load(file))));
       expect(roundTripped.negations).toContain(negation);
       // The negation set is identical, nothing added, nothing dropped.
       expect([...roundTripped.negations].sort()).toEqual([...before.negations].sort());

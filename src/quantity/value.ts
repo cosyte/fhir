@@ -132,7 +132,7 @@ const OBSERVATION_VALUE_NAMES: readonly string[] = OBSERVATION_VALUE_TYPES.map(
  * @example
  * ```ts
  * import { parseResource, readObservationValue } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","valueString":"POSITIVE"}');
+ * const resource = parseResource('{"resourceType":"Observation","valueString":"POSITIVE"}');
  * const v = readObservationValue(resource);
  * v?.type;     // "String", NOT a Quantity; reading it as a number would be wrong
  * v?.quantity; // undefined
@@ -333,7 +333,7 @@ export interface ObservationReferenceRange {
  * @example
  * ```ts
  * import { parseResource, readReferenceRanges } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","referenceRange":[{"low":{"value":70,"code":"mg/dL"}}]}',
  * );
  * readReferenceRanges(resource)[0]?.low?.code; // "mg/dL"
@@ -365,7 +365,7 @@ export function readReferenceRanges(observation: FhirComplex): ObservationRefere
  * @example
  * ```ts
  * import { parseResource, readInterpretations } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","interpretation":[{"coding":[{"code":"H"}]}]}',
  * );
  * readInterpretations(resource)[0]?.code; // "H"

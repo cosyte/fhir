@@ -15,7 +15,7 @@ import {
 import { req } from "./_util.js";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 /** A `category`-style CodeableConcept occurrence with one coding. */
@@ -278,7 +278,7 @@ describe("a re-slice decides its parent slice's membership", () => {
             code: { coding: codes.map((code) => ({ system: "http://loinc.org", code })) },
           })),
         }),
-      ).resource,
+      ),
     );
   }
 
@@ -384,7 +384,7 @@ describe("a slice's constraints apply only to the occurrences assigned to it", (
           code: { text: "blood pressure" },
           component: components,
         }),
-      ).resource,
+      ),
     );
   }
 
@@ -515,7 +515,7 @@ describe("a slice whose sliced element declares no slicing", () => {
         { code: { text: "synthetic b" }, valueString: "b" },
       ],
     }),
-  ).resource;
+  );
 
   it("reports the slice as not checked when the sliced element declares no slicing", () => {
     const issues = collectProfileIssues(
@@ -560,7 +560,7 @@ describe("a slice whose sliced element declares no slicing", () => {
     ]);
     const noComponent = parseResource(
       JSON.stringify({ resourceType: "Observation", status: "final", code: { text: "x" } }),
-    ).resource;
+    );
     expect(collectProfileIssues(noComponent, nested)).toEqual([]);
   });
 

@@ -206,7 +206,7 @@ function readEntry(entryNode: FhirNode, index: number): BundleEntry {
  * @example
  * ```ts
  * import { parseResource, readBundle } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Bundle","type":"transaction","entry":[' +
  *     '{"fullUrl":"urn:uuid:1","resource":{"resourceType":"Patient","id":"1"},' +
  *     '"request":{"method":"POST","url":"Patient"}}]}',

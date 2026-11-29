@@ -12,9 +12,9 @@ import {
   readRawJson,
   readSafety,
   serializeResource,
-  type FhirIssue,
+  type FhirParseWarning,
   type FhirNode,
-  type ReadResult,
+  type FhirResource,
 } from "../src/index.js";
 import { propertyRun } from "./_property-run.js";
 
@@ -39,7 +39,7 @@ const REPORTED =
   '{"resourceType":"Patient","extension":["x",{"url":"http://example.com/syn-ext","valueString":"syn"}]}';
 
 /** Both read paths of one document, each with its own fresh input. */
-function readBoth(text: string): readonly [ReadResult, ReadResult] {
+function readBoth(text: string): readonly [FhirResource, FhirResource] {
   return [parseResource(text), parseResource(readRawJson(text))];
 }
 
@@ -48,8 +48,8 @@ function canonical(text: string): string {
   return rawJsonText(readRawJson(text));
 }
 
-function codes(issues: readonly FhirIssue[]): string[] {
-  return issues.map((issue) => `${issue.code} at ${issue.expression ?? ""}`);
+function codes(warnings: readonly FhirParseWarning[]): string[] {
+  return warnings.map((warning) => `${warning.code} at ${warning.position.expression}`);
 }
 
 function items(node: FhirNode | undefined): readonly FhirNode[] {
@@ -59,19 +59,19 @@ function items(node: FhirNode | undefined): readonly FhirNode[] {
 
 describe("an object after a scalar in one array", () => {
   it("keeps the object as an element on both read paths", () => {
-    for (const { resource, issues } of readBoth(REPORTED)) {
+    for (const resource of readBoth(REPORTED)) {
       const second = items(getProperty(resource, "extension"))[1];
       expect(second !== undefined && isComplex(second)).toBe(true);
       if (second === undefined || !isComplex(second)) return;
       expect(second.properties.map((p) => p.name)).toEqual(["url", "valueString"]);
       // The string the sender wrote first is the shape the element cannot hold: that position, and
       // only that one, is reported.
-      expect(codes(issues)).toEqual(["UNKNOWN_PROPERTY at Patient.extension[0]"]);
+      expect(codes(resource.warnings)).toEqual(["UNKNOWN_PROPERTY at Patient.extension[0]"]);
     }
   });
 
   it("round-trips the document as written on both read paths", () => {
-    for (const { resource } of readBoth(REPORTED)) {
+    for (const resource of readBoth(REPORTED)) {
       expect(serializeResource(resource)).toBe(REPORTED);
     }
   });
@@ -81,10 +81,10 @@ describe("an object after a scalar in one array", () => {
       '{"resourceType":"Patient","extension":[{"url":"http://example.com/syn-ext","valueString":"syn"},"x"]}';
     const [forward] = readBoth(REPORTED);
     const [backward] = readBoth(reversed);
-    const objectOf = (result: ReadResult, at: number): FhirNode | undefined =>
-      items(getProperty(result.resource, "extension"))[at];
+    const objectOf = (result: FhirResource, at: number): FhirNode | undefined =>
+      items(getProperty(result, "extension"))[at];
     expect(objectOf(forward, 1)).toEqual(objectOf(backward, 0));
-    expect(serializeResource(backward.resource)).toBe(reversed);
+    expect(serializeResource(backward)).toBe(reversed);
   });
 
   it("keeps an object among strings the text read first scans as a plain array", () => {
@@ -92,12 +92,12 @@ describe("an object after a scalar in one array", () => {
     // object among them sends the whole array to the tree reader, which keeps it.
     const json =
       '{"resourceType":"Patient","extension":["a","b",{"url":"http://example.com/syn-ext","valueString":"syn"},"c"]}';
-    for (const { resource, issues } of readBoth(json)) {
+    for (const resource of readBoth(json)) {
       const third = items(getProperty(resource, "extension"))[2];
       expect(third !== undefined && isComplex(third)).toBe(true);
       if (third === undefined || !isComplex(third)) return;
       expect(third.properties.map((p) => p.name)).toEqual(["url", "valueString"]);
-      expect(codes(issues)).toEqual([
+      expect(codes(resource.warnings)).toEqual([
         "UNKNOWN_PROPERTY at Patient.extension[0]",
         "UNKNOWN_PROPERTY at Patient.extension[1]",
         "UNKNOWN_PROPERTY at Patient.extension[3]",
@@ -113,7 +113,7 @@ describe("an object after a scalar in one array", () => {
 
   it("lets the safety readout reach a modifier inside the object", () => {
     const json = '{"resourceType":"Practitioner","identifier":["x",{"use":"old"}]}';
-    for (const { resource } of readBoth(json)) {
+    for (const resource of readBoth(json)) {
       expect(readSafety(resource).modifierElements).toEqual([
         { element: "use", location: "Practitioner.identifier[1].use" },
       ]);
@@ -135,7 +135,7 @@ describe("a scalar or null beside an object in one array", () => {
   for (const [array, location] of cases) {
     it(`is not assessed at ${location} in ${array}`, () => {
       const json = `{"resourceType":"Practitioner","identifier":${array}}`;
-      for (const { resource } of readBoth(json)) {
+      for (const resource of readBoth(json)) {
         const safety = readSafety(resource);
         expect(safety.notAssessed).toEqual([location]);
         expect(safety.safeToSummarize).toBe(false);
@@ -147,7 +147,7 @@ describe("a scalar or null beside an object in one array", () => {
     // Nothing under an undefined element is checked against the definitions, so the scalar inside
     // it is not listed again on its own.
     const json = '{"resourceType":"Patient","zz":["x",{"a":"syn"},null]}';
-    for (const { resource } of readBoth(json)) {
+    for (const resource of readBoth(json)) {
       const safety = readSafety(resource);
       expect(safety.notAssessed).toEqual(["Patient.zz"]);
       expect(safety.safeToSummarize).toBe(false);
@@ -264,7 +264,7 @@ const documentArbitrary = fc.tuple(propertyText, propertyText).map(([extension, 
 });
 
 /** A read of `input`, or `undefined` when the reader refuses it plainly with a `FhirCodecError`. */
-function readOrRefuse(input: Parameters<typeof parseResource>[0]): ReadResult | undefined {
+function readOrRefuse(input: Parameters<typeof parseResource>[0]): FhirResource | undefined {
   try {
     return parseResource(input);
   } catch (error) {
@@ -282,11 +282,11 @@ describe("property: no member of a mixed array is lost silently", () => {
         const fromTree = readOrRefuse(readRawJson(text));
         expect(fromTree === undefined).toBe(fromText === undefined);
         if (fromText === undefined || fromTree === undefined) return;
-        expect(fromTree.resource).toEqual(fromText.resource);
-        expect(codes(fromTree.issues)).toEqual(codes(fromText.issues));
+        expect(fromTree).toEqual(fromText);
+        expect(codes(fromTree.warnings)).toEqual(codes(fromText.warnings));
         let written: string;
         try {
-          written = serializeResource(fromText.resource);
+          written = serializeResource(fromText);
         } catch (error) {
           // A refusal is plain, never a silent loss.
           expect(error).toBeInstanceOf(FhirSerializeError);
@@ -295,9 +295,9 @@ describe("property: no member of a mixed array is lost silently", () => {
         // A `_`-sibling the read discarded is named by a finding at its property; nothing else is
         // missing from the write.
         const dropped = new Set(
-          fromText.issues
+          fromText.warnings
             .filter((issue) => issue.code === "MISPLACED_PRIMITIVE_EXTENSION")
-            .map((issue) => (issue.expression ?? "").replace(/^Patient\./, "")),
+            .map((issue) => issue.position.expression.replace(/^Patient\./, "")),
         );
         expect(document.written(dropped)).toContain(canonical(written));
       }),

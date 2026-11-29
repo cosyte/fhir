@@ -52,7 +52,7 @@ const BASIC: ResourceSchema = {
 const SCHEMAS: readonly ResourceSchema[] = [WIDGET, STRICT_OBSERVATION, BASIC];
 
 function model(json: string): FhirComplex {
-  return parseResource(json).resource;
+  return parseResource(json);
 }
 
 /** What a caller can observe of one validation. */
@@ -143,7 +143,7 @@ describe("a registry validates exactly as the schemas it was built from, over th
   for (const doc of corpus) {
     try {
       const read = doc.format === "json" ? parseResource(doc.text) : parseResourceXml(doc.text);
-      models.push({ name: doc.name, resource: read.resource });
+      models.push({ name: doc.name, resource: read });
     } catch {
       // A document the reader refuses has no model to validate.
     }

@@ -218,7 +218,7 @@ resource, so it is not safe to summarize:
 ```ts runnable
 import { parseResource, readSafety, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "NutritionProduct",
     id: "syn-np-0001",
@@ -241,7 +241,7 @@ The same status on an `Observation`, a type we model, is an error:
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","id":"syn-0002","status":"not-a-status","code":{"text":"Synthetic reading"}}',
 );
 validateResource(resource).issues.map((issue) => issue.code); // => ["CODE_INVALID"]
@@ -275,7 +275,7 @@ JSON writes back to JSON with its types, and the XML writer takes a model from e
 ```ts runnable
 import { parseResourceXml, serializeResource } from "@cosyte/fhir";
 
-const { resource } = parseResourceXml(
+const resource = parseResourceXml(
   '<Patient xmlns="http://hl7.org/fhir"><id value="syn-0001"/><active value="true"/></Patient>',
 );
 serializeResource(resource); // => '{"resourceType":"Patient","id":"syn-0001","active":"true"}'
@@ -293,7 +293,7 @@ unchanged.
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     id: "syn-0003",

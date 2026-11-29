@@ -240,7 +240,7 @@ describe("the built-in schema registry over the safety-critical resource types",
       parseResource(
         '{"resourceType":"ServiceRequest","status":"active","intent":"order",' +
           '"code":{"text":"synthetic"},"subject":{"reference":"Patient/synthetic-1"}}',
-      ).resource,
+      ),
       { mode: "strict" },
     );
     expect(result.issues.map((issue) => issue.code)).toEqual(["RESOURCE_NOT_MODELED"]);
@@ -444,7 +444,7 @@ function check(
   json: string,
   options?: Parameters<typeof validateResource>[1],
 ): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
 
 /** The findings at exactly one location, as `code/severity` strings. */
@@ -659,8 +659,8 @@ describe("a conformant minimal document of a newly modeled type", () => {
 
     it(`${row.type}: draws no issue at all, from any layer`, () => {
       const parsed = parseResource(minimal);
-      expect(parsed.issues, `${row.type}: the reader reported something`).toEqual([]);
-      const result = validateResource(parsed.resource);
+      expect(parsed.warnings, `${row.type}: the reader reported something`).toEqual([]);
+      const result = validateResource(parsed);
       expect(result.issues, `${row.type}: a conformant document drew a finding`).toEqual([]);
       expect(result.valid).toBe(true);
     });

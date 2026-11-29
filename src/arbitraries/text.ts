@@ -293,7 +293,7 @@ function xmlStyle(): Arbitrary<XmlStyle> {
  * import { resourceXml } from "@cosyte/fhir/arbitraries";
  *
  * fc.assert(
- *   fc.property(resourceXml(), (text) => parseResourceXml(text).issues.length === 0),
+ *   fc.property(resourceXml(), (text) => parseResourceXml(text).warnings.length === 0),
  * );
  * ```
  */
@@ -301,7 +301,7 @@ export function resourceXml(options: ResourceOptions = {}): Arbitrary<string> {
   return fc
     .tuple(resourceTree(options), xmlStyle())
     .map(([tree, style]) =>
-      styleXml(serializeResourceXml(parseResource(writeCompact(tree)).resource), style),
+      styleXml(serializeResourceXml(parseResource(writeCompact(tree))), style),
     );
 }
 

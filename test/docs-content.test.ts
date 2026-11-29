@@ -130,7 +130,8 @@ const FIRST_USE = [
     snippets: extractRunnableSnippets(README_TEXT),
   },
 ] as const;
-const DIAGNOSTIC_CLAIM = 'issues.map((issue) => issue.code); // => ["DECIMAL_PRECISION_AT_RISK"]';
+const DIAGNOSTIC_CLAIM =
+  'warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK"]';
 /**
  * The snippet harness strips types without checking them, so compiling is checked separately, the
  * way a reader's new TypeScript project compiles a block, against the source entry point the
@@ -185,7 +186,7 @@ describe("the first-use examples", () => {
       () => {
         const code = example.fence?.body ?? "";
         expect(code.split(DIAGNOSTIC_CLAIM).length - 1).toBe(1);
-        const broken = DIAGNOSTIC_CLAIM.replace("issue.code)", "issue.codes)");
+        const broken = DIAGNOSTIC_CLAIM.replace("warning.code)", "warning.codes)");
         expect(compileErrors(root, SOURCE_PATHS, code.replace(DIAGNOSTIC_CLAIM, broken))).toEqual([
           expect.stringMatching(/TS2551|TS2339/),
         ]);

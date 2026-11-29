@@ -10,7 +10,7 @@
  */
 
 export { parseResource } from "./read.js";
-export type { ReadResult } from "./read.js";
+export type { FhirResource, ReadResult } from "./read.js";
 export { serializeResource } from "./write.js";
 export { FhirSerializeError, SERIALIZE_ERROR_CODES } from "./serialize-guard.js";
 export type { SerializeErrorCode } from "./serialize-guard.js";
@@ -36,4 +36,11 @@ export {
   FhirCodecError,
   ISSUE_CODES,
 } from "./issues.js";
-export type { FatalCode, FhirIssue, IssueCode, IssueSeverity } from "./issues.js";
+export type {
+  FatalCode,
+  FhirIssue,
+  FhirParseWarning,
+  FhirPosition,
+  IssueCode,
+  IssueSeverity,
+} from "./issues.js";

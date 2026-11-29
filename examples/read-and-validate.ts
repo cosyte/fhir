@@ -25,8 +25,9 @@ const text = readFileSync(
 );
 
 // Reading never throws on a readable document: diagnostics come back beside the model.
-const { resource, issues } = parseResource(text);
-const readCodes = issues.map((issue) => issue.code);
+const resource = parseResource(text);
+const warnings = resource.warnings;
+const readCodes = warnings.map((warning) => warning.code);
 console.log("Read diagnostics:", readCodes.join(", "));
 
 // value[x] is discriminated before any magnitude is touched, and the magnitude keeps the exact

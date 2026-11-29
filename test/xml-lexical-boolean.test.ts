@@ -55,19 +55,18 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
     const json =
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","doNotPerform":true,' +
       '"medicationCodeableConcept":{"text":"amoxicillin"},"subject":{"reference":"Patient/1"}}';
-    const fromJson = parseResource(json).resource;
+    const fromJson = parseResource(json);
     const roundTripped = parseResourceXml(serializeResourceXml(fromJson));
 
-    expect(roundTripped.issues).toEqual([]);
+    expect(roundTripped.warnings).toEqual([]);
     expect(readSafety(fromJson).negations).toEqual(["do-not-perform"]);
-    expect(readSafety(roundTripped.resource).negations).toEqual(["do-not-perform"]);
-    expect(readSafety(roundTripped.resource).doNotPerform).toBe(true);
+    expect(readSafety(roundTripped).negations).toEqual(["do-not-perform"]);
+    expect(readSafety(roundTripped).doNotPerform).toBe(true);
   });
 
   it("reads the negation off an XML MedicationRequest that was never JSON", () => {
-    const { resource, issues } = parseResourceXml(
-      xmlMedicationRequest('<doNotPerform value="true"/>'),
-    );
+    const resource = parseResourceXml(xmlMedicationRequest('<doNotPerform value="true"/>'));
+    const issues = resource.warnings;
     const safety = readSafety(resource);
 
     expect(issues).toEqual([]);
@@ -79,7 +78,7 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
     // The two readings are not interchangeable: `undefined` says the prescriber wrote nothing,
     // `false` says they wrote "this may be performed". Only one of them is what the document says.
     const safety = readSafety(
-      parseResourceXml(xmlMedicationRequest('<doNotPerform value="false"/>')).resource,
+      parseResourceXml(xmlMedicationRequest('<doNotPerform value="false"/>')),
     );
 
     expect(safety.doNotPerform).toBe(false);
@@ -89,7 +88,7 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
   it("finds the negation in the value a repeated property name shadowed", () => {
     // First-wins would surface the conformant `false`; the read is across every value written, so a
     // `true` anywhere wins. Over-surfacing a "do not give" is safe; missing one is not.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","doNotPerform":false,"doNotPerform":"true"}',
     );
     const safety = readSafety(resource);
@@ -101,9 +100,7 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
   it("finds the negation inside a generic converter's array wrapper", () => {
     // `{"doNotPerform":["true"]}` is what a generic XML-to-JSON converter emits, and it is both
     // shapes at once: the wrapper AND the lexical form. Neither may hide the instruction.
-    const { resource } = parseResource(
-      '{"resourceType":"MedicationRequest","doNotPerform":["true"]}',
-    );
+    const resource = parseResource('{"resourceType":"MedicationRequest","doNotPerform":["true"]}');
     const safety = readSafety(resource);
 
     expect(safety.doNotPerform).toBe(true);
@@ -116,7 +113,7 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
     // is a JSON boolean, so that document is non-conformant, but the instruction IS written at
     // MedicationRequest.doNotPerform and reporting it absent was the worse of the two readings.
     const safety = readSafety(
-      parseResource('{"resourceType":"MedicationRequest","doNotPerform":"true"}').resource,
+      parseResource('{"resourceType":"MedicationRequest","doNotPerform":"true"}'),
     );
 
     expect(safety.doNotPerform).toBe(true);
@@ -136,7 +133,7 @@ describe("a doNotPerform written in XML is read, not reported absent", () => {
  */
 describe("the profile booleans written in XML are still unread, deliberately", () => {
   it("reads no mustSupport off an XML StructureDefinition", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       xmlStructureDefinition('<min value="1"/><max value="1"/><mustSupport value="true"/>'),
     );
     const definition = loadStructureDefinition(resource);
@@ -147,7 +144,7 @@ describe("the profile booleans written in XML are still unread, deliberately", (
   });
 
   it("reads no slicing.ordered off an XML StructureDefinition", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       xmlStructureDefinition(
         '<slicing><discriminator><type value="value"/><path value="code"/></discriminator>' +
           '<rules value="closed"/><ordered value="true"/></slicing>',
@@ -166,14 +163,14 @@ describe("the profile booleans written in XML are still unread, deliberately", (
     // The counterpart to the read above, and the reason no diagnostic moves in this change:
     // `MUST_SUPPORT_ABSENT` is the only issue any of the censused boolean reads feeds, and this
     // one is unchanged, so `collectProfileIssues` returns the same thing base did.
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       xmlStructureDefinition('<mustSupport value="true"/>').replace(
         "Observation.status",
         "Observation.note",
       ),
     );
     const profile = loadStructureDefinition(resource);
-    const observation = parseResource('{"resourceType":"Observation","status":"final"}').resource;
+    const observation = parseResource('{"resourceType":"Observation","status":"final"}');
 
     expect(profile).toBeDefined();
     if (profile === undefined) return;
@@ -188,7 +185,7 @@ describe("the profile booleans written in XML are still unread, deliberately", (
         '{"resourceType":"StructureDefinition","url":"http://example.org/StructureDefinition/probe",' +
           '"type":"Observation","kind":"resource","differential":{"element":[' +
           '{"path":"Observation.status","min":1,"max":"1","mustSupport":true}]}}',
-      ).resource,
+      ),
     );
 
     expect(definition?.differential?.[0]?.mustSupport).toBe(true);
@@ -206,7 +203,7 @@ describe("what is still not a boolean", () => {
   for (const text of ["TRUE", "True", "1", "yes", "Y", " true", ""]) {
     it(`does not read ${JSON.stringify(text)} as a boolean`, () => {
       const safety = readSafety(
-        parseResourceXml(xmlMedicationRequest(`<doNotPerform value="${text}"/>`)).resource,
+        parseResourceXml(xmlMedicationRequest(`<doNotPerform value="${text}"/>`)),
       );
 
       expect(safety.doNotPerform).toBeUndefined();
@@ -220,16 +217,14 @@ describe("what is still not a boolean", () => {
     // is the direction the read is allowed to be wrong in -- it adds a negation a caller can ignore,
     // where a gate subtracts one nobody ever sees. `test/negation-read-scope.test.ts` holds the
     // conformant half.
-    const { resource } = parseResourceXml(
-      `<Patient ${FHIR_NS}><doNotPerform value="true"/></Patient>`,
-    );
+    const resource = parseResourceXml(`<Patient ${FHIR_NS}><doNotPerform value="true"/></Patient>`);
 
     expect(readSafety(resource).doNotPerform).toBe(true);
     expect(readSafety(resource).negations).toEqual(["do-not-perform"]);
   });
 
   it("does not read a decimal's lexical form as a boolean", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<MedicationRequest ${FHIR_NS}><doNotPerform value="1.0"/></MedicationRequest>`,
     );
 
@@ -250,9 +245,7 @@ describe("declared residuals of the schema-free boolean read, pinned", () => {
     // a lexical `true` is the whole R4 boolean lexical space, the read succeeds, and there is
     // nothing left over to decline. The `"1"` half moved and now lives in
     // `test/xml-unreadable-boolean.test.ts`.
-    const resource = parseResourceXml(
-      xmlMedicationRequest('<doNotPerform value="true"/>'),
-    ).resource;
+    const resource = parseResourceXml(xmlMedicationRequest('<doNotPerform value="true"/>'));
     const safety = readSafety(resource);
 
     expect(safety.safeToSummarize).toBe(true);
@@ -269,9 +262,7 @@ describe("declared residuals of the schema-free boolean read, pinned", () => {
     // rewritten rather than deleted so the closure is visible from where the gap was declared; the
     // measurements live in `test/xml-profile-min.test.ts`, including `<min value="0"/>`, which reads
     // faithfully as `0`: the lexical space read is R4's `unsignedInt`, whole.
-    const { resource } = parseResourceXml(
-      xmlStructureDefinition('<min value="1"/><max value="1"/>'),
-    );
+    const resource = parseResourceXml(xmlStructureDefinition('<min value="1"/><max value="1"/>'));
     const definition = loadStructureDefinition(resource);
 
     expect(definition?.differential?.[0]?.min).toBe(1);
@@ -288,10 +279,8 @@ describe("declared residuals of the schema-free boolean read, pinned", () => {
     // one, and the model carries no provenance to scope it.
     const fromXml = parseResourceXml(
       `<MedicationRequest ${FHIR_NS}><doNotPerform value="false"/></MedicationRequest>`,
-    ).resource;
-    const fromJson = parseResource(
-      '{"resourceType":"MedicationRequest","doNotPerform":false}',
-    ).resource;
+    );
+    const fromJson = parseResource('{"resourceType":"MedicationRequest","doNotPerform":false}');
     const asColl = (name: string, resource: Parameters<typeof getProperty>[0]): FpColl => {
       const node = getProperty(resource, name);
       return node === undefined ? [] : [{ t: "node", node }];

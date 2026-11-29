@@ -597,7 +597,7 @@ describe("every arm goes red on a seeded control", () => {
               "```ts",
               'import { parseResource } from "@cosyte/fhir";',
               "",
-              'const { resource } = parseResource(\'{"resourceType":"Patient"}\');',
+              'const resource = parseResource(\'{"resourceType":"Patient"}\');',
               "resource.noSuchMember;",
               "```",
               "",

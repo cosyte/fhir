@@ -1560,8 +1560,9 @@ describe("the certified public surface matches the package entry point", () => {
     // One runtime name and three types added with the type slicing discriminator:
     // SLICE_UNCHECKED_REASONS, SliceUncheckedReason, SliceContext and SliceEnvironment. One type
     // with the profile element checks: ProfileUncheckedConstraint. Two with the parse options:
-    // ParseOptions and ParseLimits.
-    expect(INVENTORY.types).toHaveLength(113);
+    // ParseOptions and ParseLimits. Three with the warnings on the parsed resource: FhirResource,
+    // FhirParseWarning and FhirPosition.
+    expect(INVENTORY.types).toHaveLength(116);
     expect(INVENTORY.exportSubpaths).toHaveLength(3);
   });
 
@@ -1761,7 +1762,7 @@ describe("the observables the audit names as break candidates are real", () => {
     // against its own R4 elements and reads `valid: false`. That is a document a consumer's feed
     // could have been passing, failing after a version they took as a patch.
     const result = entryPoint.validateResource(
-      entryPoint.parseResource('{"resourceType":"MedicationRequest","id":"synthetic-1"}').resource,
+      entryPoint.parseResource('{"resourceType":"MedicationRequest","id":"synthetic-1"}'),
     );
     expect(result.valid).toBe(false);
     expect(result.issues.map((issue) => issue.code)).toContain("CARDINALITY_MIN");
@@ -1770,7 +1771,7 @@ describe("the observables the audit names as break candidates are real", () => {
     // The control: a type still outside the registry keeps the old, permissive reading, so the
     // change above is the registry widening and not a global tightening.
     const control = entryPoint.validateResource(
-      entryPoint.parseResource('{"resourceType":"ServiceRequest","id":"synthetic-1"}').resource,
+      entryPoint.parseResource('{"resourceType":"ServiceRequest","id":"synthetic-1"}'),
     );
     expect(control.valid).toBe(true);
     expect(control.issues.map((issue) => issue.code)).toEqual(["RESOURCE_NOT_MODELED"]);
@@ -1783,15 +1784,13 @@ describe("the observables the audit names as break candidates are real", () => {
       '<v:Observation xmlns:v="urn:vendor"><v:id value="o1"/><v:status value="final"/>' +
       '<v:code><v:text value="synthetic"/></v:code></v:Observation>';
     const read = entryPoint.parseResourceXml(source);
-    expect(entryPoint.validateResource(read.resource).valid).toBe(true);
-    expect(() => entryPoint.serializeResourceXml(read.resource)).toThrow(
-      entryPoint.FhirSerializeError,
-    );
+    expect(entryPoint.validateResource(read).valid).toBe(true);
+    expect(() => entryPoint.serializeResourceXml(read)).toThrow(entryPoint.FhirSerializeError);
     // The published code a consumer switches on, named as the audit names it.
     expect(Object.keys(entryPoint.SERIALIZE_ERROR_CODES)).toContain("UNSERIALIZABLE_FOREIGN_ROOT");
     let thrownCode: string | undefined;
     try {
-      entryPoint.serializeResourceXml(read.resource);
+      entryPoint.serializeResourceXml(read);
     } catch (error) {
       thrownCode = (error as { code?: string }).code;
     }
@@ -1802,7 +1801,7 @@ describe("the observables the audit names as break candidates are real", () => {
       '<Observation xmlns="http://hl7.org/fhir"><id value="o1"/><status value="final"/>' +
         '<code><text value="synthetic"/></code></Observation>',
     );
-    expect(() => entryPoint.serializeResourceXml(fhirRooted.resource)).not.toThrow();
+    expect(() => entryPoint.serializeResourceXml(fhirRooted)).not.toThrow();
   });
 });
 

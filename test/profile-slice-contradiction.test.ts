@@ -18,14 +18,14 @@ import {
 
 /** Parse a JSON document into the resource model, failing loudly rather than returning `undefined`. */
 function json(document: unknown): FhirComplex {
-  const { resource } = parseResource(JSON.stringify(document));
+  const resource = parseResource(JSON.stringify(document));
   if (resource === undefined) throw new Error("fixture did not parse");
   return resource;
 }
 
 /** Parse an XML document into the resource model, failing loudly rather than returning `undefined`. */
 function xml(document: string): FhirComplex {
-  const { resource } = parseResourceXml(document);
+  const resource = parseResourceXml(document);
   if (resource === undefined) throw new Error("fixture did not parse");
   return resource;
 }

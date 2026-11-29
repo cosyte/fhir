@@ -8,7 +8,7 @@
   },
   "counts": {
     "values": 176,
-    "types": 113,
+    "types": 116,
     "exportSubpaths": 3
   },
   "values": [
@@ -223,8 +223,11 @@
     "FhirIssue",
     "FhirList",
     "FhirNode",
+    "FhirParseWarning",
+    "FhirPosition",
     "FhirPrimitive",
     "FhirProperty",
+    "FhirResource",
     "FpColl",
     "FpItem",
     "IntentReport",

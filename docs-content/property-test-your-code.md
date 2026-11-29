@@ -116,14 +116,14 @@ function sourceOf(model: FhirComplex): unknown {
 fc.assert(
   fc.property(resource(), stringValue(), (model, source) => {
     const tagged = tagSource(model, source);
-    const fromJson = parseResource(serializeResource(tagged)).resource;
-    const fromXml = parseResourceXml(serializeResourceXml(tagged)).resource;
+    const fromJson = parseResource(serializeResource(tagged));
+    const fromXml = parseResourceXml(serializeResourceXml(tagged));
     return sourceOf(fromJson) === source && sourceOf(fromXml) === source;
   }),
   { numRuns: 50 },
 );
 
-sourceOf(tagSource(parseResource('{"resourceType":"Patient"}').resource, "lab-a")); // => "lab-a"
+sourceOf(tagSource(parseResource('{"resourceType":"Patient"}'), "lab-a")); // => "lab-a"
 ```
 
 ## Feed your code messy and hostile input
@@ -152,7 +152,7 @@ import { hostileInput, resourceJson } from "@cosyte/fhir/arbitraries";
 // Your code: read the resource type off an incoming document without ever crashing the listener.
 function typeOf(text: string): string | undefined {
   try {
-    return readSafety(parseResource(text).resource).resourceType;
+    return readSafety(parseResource(text)).resourceType;
   } catch (err) {
     if (err instanceof FhirCodecError) return undefined;
     throw err;

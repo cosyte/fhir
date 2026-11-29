@@ -44,7 +44,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** R4 `per-1`, verbatim, over every `Period` the resource carries. */

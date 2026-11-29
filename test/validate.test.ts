@@ -16,7 +16,7 @@ function check(
   json: string,
   options?: Parameters<typeof validateResource>[1],
 ): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
 
 /** The set of codes present in a result, for order-independent assertions. */

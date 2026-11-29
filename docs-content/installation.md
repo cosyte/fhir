@@ -96,8 +96,8 @@ import { VERSION, parseResource } from "@cosyte/fhir";
 typeof VERSION; // => "string"
 
 const read = parseResource('{"resourceType":"Patient","id":"syn-0001"}');
-read.resource.kind; // => "complex"
-read.issues; // => []
+read.kind; // => "complex"
+read.warnings; // => []
 ```
 
 If that runs clean, go to the [quickstart](./quickstart.md), which takes a resource from an

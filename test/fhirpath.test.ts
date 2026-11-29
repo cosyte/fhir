@@ -13,7 +13,7 @@ import {
 import { evaluate, focusCollection } from "../src/fhirpath/evaluate.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** Evaluate an expression against a resource; the focus is the resource itself. */

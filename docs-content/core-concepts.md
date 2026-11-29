@@ -26,7 +26,7 @@ give up is the compile-time shape of a typed model, and small helpers earn most 
 ```ts runnable
 import { getProperty, isPrimitive, parseResource, resourceType } from "@cosyte/fhir";
 
-const { resource } = parseResource('{"resourceType":"Observation","status":"final"}');
+const resource = parseResource('{"resourceType":"Observation","status":"final"}');
 
 resourceType(resource); // => "Observation"
 
@@ -58,13 +58,14 @@ byte for byte:
 import { parseResource, serializeResource } from "@cosyte/fhir";
 
 const source = '{"resourceType":"Observation","status":"final","valueQuantity":{"value":0.010}}';
-const { resource, issues } = parseResource(source);
+const resource = parseResource(source);
+const warnings = resource.warnings;
 
 serializeResource(resource); // => '{"resourceType":"Observation","status":"final","valueQuantity":{"value":0.010}}'
-issues.map((issue) => issue.code); // => ["DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["DECIMAL_PRECISION_AT_RISK"]
 ```
 
-`DECIMAL_PRECISION_AT_RISK` is informational. It says a value arrived that a naive reader would have
+`DECIMAL_PRECISION_AT_RISK` reports a spec-clean number. It says a value arrived that a naive reader would have
 corrupted, which is useful to log and never a reason to reject a document.
 
 When you need arithmetic, ask for it explicitly. The decimal type exposes its exact text and an
@@ -79,10 +80,10 @@ already works with the other:
 ```ts runnable
 import { nodesEquivalent, parseResource, parseResourceXml } from "@cosyte/fhir";
 
-const fromJson = parseResource('{"resourceType":"Observation","status":"final"}').resource;
+const fromJson = parseResource('{"resourceType":"Observation","status":"final"}');
 const fromXml = parseResourceXml(
   '<Observation xmlns="http://hl7.org/fhir"><status value="final"/></Observation>',
-).resource;
+);
 
 nodesEquivalent(fromJson, fromXml); // => true
 ```
@@ -125,8 +126,8 @@ read('<Observation xmlns="http://hl7.org/fhir"><status value="&x;"/></Observatio
 
 Both readers take `options` as their second argument. `strict: true` turns the first warning the
 lenient read reports into a thrown `FhirCodecError` with that warning's code and location, for a
-sender you expect to be conformant. An `information` issue, such as `DECIMAL_PRECISION_AT_RISK`, is
-not a warning and is still returned.
+sender you expect to be conformant. `DECIMAL_PRECISION_AT_RISK` is the one exception: it reports a
+spec-clean number kept exactly, so it is still returned.
 
 `limits.maxDepth` lowers the depth bound for both readers. A limit only tightens: a value that is not
 a whole number from 1 to `DEFAULT_MAX_DEPTH` (256) is refused with `INVALID_OPTIONS` before any input
@@ -189,7 +190,7 @@ value it was raised over:
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/local-flag"}]}',
 );
 
@@ -211,7 +212,7 @@ a FHIR server expects to receive:
 ```ts runnable
 import { parseResource, serializeResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource('{"resourceType":"Observation","status":"final"}');
+const resource = parseResource('{"resourceType":"Observation","status":"final"}');
 const outcome = validateResource(resource).toOperationOutcome();
 
 serializeResource(outcome).includes("OperationOutcome"); // => true

@@ -476,7 +476,7 @@ export function loadInputDocuments(names: readonly string[]): Map<string, InputL
     }
     try {
       const parsed = name.endsWith(".json") ? parseResource(text) : parseResourceXml(text);
-      out.set(name, { kind: "loaded", resource: parsed.resource });
+      out.set(name, { kind: "loaded", resource: parsed });
     } catch (err) {
       out.set(name, {
         kind: "refused",

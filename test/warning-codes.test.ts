@@ -32,17 +32,21 @@ describe("issue & fatal code registries (stable public contract)", () => {
     // written against the old one. These are the two positions a `null` already reported at, and
     // both must still report exactly what they always did.
     const beside = parseResource('{"resourceType":"Patient","identifier":[{"system":"s"},null]}');
-    expect(beside.issues).toEqual([
-      { code: "UNKNOWN_PROPERTY", severity: "warning", expression: "Patient.identifier[1]" },
+    expect(beside.warnings).toEqual([
+      {
+        code: "UNKNOWN_PROPERTY",
+        message: expect.any(String) as string,
+        position: { expression: "Patient.identifier[1]" },
+      },
     ]);
     const inExtension = parseResource(
       '{"resourceType":"Patient","active":true,"_active":{"extension":[null]}}',
     );
-    expect(inExtension.issues).toEqual([
+    expect(inExtension.warnings).toEqual([
       {
         code: "UNKNOWN_PROPERTY",
-        severity: "warning",
-        expression: "Patient.active.extension[0]",
+        message: expect.any(String) as string,
+        position: { expression: "Patient.active.extension[0]" },
       },
     ]);
   });
@@ -69,13 +73,18 @@ describe("issue & fatal code registries (stable public contract)", () => {
     });
   });
 
-  it("DECIMAL_PRECISION_AT_RISK is information severity; UNKNOWN_PROPERTY is warning", () => {
-    const { issues } = parseResource(
+  it("a warning carries its code's fixed message and a position, and no severity", () => {
+    const { warnings } = parseResource(
       '{"resourceType":"Observation","v":0.010,"a":1,"_a":{"nope":1}}',
     );
-    const precision = issues.find((i) => i.code === ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
-    const unknown = issues.find((i) => i.code === ISSUE_CODES.UNKNOWN_PROPERTY);
-    expect(precision?.severity).toBe("information");
-    expect(unknown?.severity).toBe("warning");
+    const precision = warnings.find((w) => w.code === ISSUE_CODES.DECIMAL_PRECISION_AT_RISK);
+    const unknown = warnings.find((w) => w.code === ISSUE_CODES.UNKNOWN_PROPERTY);
+    expect(precision).toEqual({
+      code: ISSUE_CODES.DECIMAL_PRECISION_AT_RISK,
+      message:
+        "A number here would lose precision as a JavaScript number; it was kept exactly as written.",
+      position: { expression: "Observation.v" },
+    });
+    expect(Object.keys(unknown ?? {}).sort()).toEqual(["code", "message", "position"]);
   });
 });

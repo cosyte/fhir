@@ -50,13 +50,13 @@ describe("pinned gap: a narrative div with no namespace, written as XML", () => 
     // re-read raised nothing. The reader marks a `div` in a namespace other than its parent's, and
     // both writers now refuse a model carrying that mark, so there is no output to re-read.
     const first = parseResourceXml(PREFIXED);
-    expect(first.issues.map((i) => `${i.code} ${i.expression}`)).toEqual([
+    expect(first.warnings.map((i) => `${i.code} ${i.position.expression}`)).toEqual([
       "UNEXPECTED_XML_CONTENT Patient.text.div",
     ]);
     for (const write of [serializeResourceXml, serializeResource]) {
       let refused: unknown;
       try {
-        write(first.resource);
+        write(first);
       } catch (err) {
         refused = err;
       }
@@ -73,27 +73,27 @@ describe("pinned gap: a narrative div with no namespace, written as XML", () => 
     // (empty) namespace, so nothing marks it. The writer puts it in the FHIR default namespace, and
     // the next read records that declaration in the `div` string. Still open.
     const first = parseResourceXml(UNSCOPED_ROOT);
-    const once = serializeResourceXml(first.resource);
+    const once = serializeResourceXml(first);
     expect(once).toBe(
       '<Patient xmlns="http://hl7.org/fhir"><text><status value="generated"/><div><p>synthetic</p></div></text></Patient>',
     );
-    const twice = serializeResourceXml(parseResourceXml(once).resource);
+    const twice = serializeResourceXml(parseResourceXml(once));
     expect(twice).not.toBe(once);
     expect(twice).toContain('<div xmlns="http://hl7.org/fhir"><p>synthetic</p></div>');
-    expect(serializeResourceXml(parseResourceXml(twice).resource)).toBe(twice);
+    expect(serializeResourceXml(parseResourceXml(twice))).toBe(twice);
   });
 
   it("from JSON: a div with no namespace reads with no finding and is written in the FHIR namespace", () => {
     const read = parseResource(
       '{"resourceType":"Patient","text":{"status":"generated","div":"<div><p>synthetic</p></div>"}}',
     );
-    expect(read.issues).toEqual([]);
-    const validation = validateResource(read.resource);
+    expect(read.warnings).toEqual([]);
+    const validation = validateResource(read);
     expect(validation.valid).toBe(false);
     expect(validation.issues.map((i) => `${i.code} ${i.expression}`)).toContain(
       "NARRATIVE_ROOT_INVALID Patient.text.div",
     );
-    expect(serializeResourceXml(read.resource)).toBe(
+    expect(serializeResourceXml(read)).toBe(
       '<Patient xmlns="http://hl7.org/fhir"><text><status value="generated"/><div><p>synthetic</p></div></text></Patient>',
     );
   });

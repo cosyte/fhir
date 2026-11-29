@@ -545,7 +545,7 @@ function codingScalar(node: FhirNode | undefined): string | undefined {
  * @example
  * ```ts
  * import { codingsOf, getProperty, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Condition","clinicalStatus":{"coding":[{"system":"s","code":"active"}]}}',
  * );
  * codingsOf(getProperty(resource, "clinicalStatus")); // [{ system: "s", code: "active" }]
@@ -726,7 +726,7 @@ function onlyMember(node: FhirComplex, name: string): FhirNode | undefined | typ
  * @example
  * ```ts
  * import { getProperty, hasCoding, parseResource, SNOMED_SCT } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}}',
  * );
  * hasCoding(getProperty(resource, "code"), SNOMED_SCT, "716186003"); // true
@@ -745,7 +745,7 @@ export function hasCoding(node: FhirNode | undefined, system: string, code: stri
  * @example
  * ```ts
  * import { ENTERED_IN_ERROR, getProperty, hasCodeAnySystem, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":"entered-in-error"}]}}',
  * );
  * hasCodeAnySystem(getProperty(resource, "verificationStatus"), ENTERED_IN_ERROR); // true
@@ -765,7 +765,7 @@ export function hasCodeAnySystem(node: FhirNode | undefined, code: string): bool
  * @example
  * ```ts
  * import { codeOf, getProperty, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Condition","clinicalStatus":{"coding":[{"code":"active"}]}}',
  * );
  * codeOf(getProperty(resource, "clinicalStatus")); // "active"
@@ -1079,7 +1079,7 @@ export const NEGATION_CODE_READS: readonly NegationCodeRead[] = [
  * @example
  * ```ts
  * import { isRetracted, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
+ * const resource = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
  * isRetracted(resource); // true
  * ```
  */
@@ -1122,7 +1122,7 @@ export function typeOf(resource: FhirComplex): string | undefined {
  * @example
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":["MedicationStatement"],"status":"not-taken"}');
+ * const resource = parseResource('{"resourceType":["MedicationStatement"],"status":"not-taken"}');
  * typesOf(resource); // ["MedicationStatement"], where `typeOf` reads `undefined`
  * ```
  */

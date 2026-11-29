@@ -240,7 +240,7 @@ describe("defineProfile: dogfoods the public path (no privileged internal shape)
         ],
       },
     };
-    const loaded = req(loadStructureDefinition(parseResource(JSON.stringify(json)).resource));
+    const loaded = req(loadStructureDefinition(parseResource(JSON.stringify(json))));
 
     expect(authored).toEqual(loaded);
   });
@@ -255,7 +255,7 @@ describe("defineProfile: flows into validateResource", () => {
         { path: "Observation.status", fixed: { type: "Code", value: primitive("final") } },
       ],
     });
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"preliminary","code":{"text":"x"}}',
     );
     const { issues } = validateResource(resource, { profiles: [profile] });

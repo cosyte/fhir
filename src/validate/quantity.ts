@@ -58,7 +58,7 @@ import { ISSUE_SEVERITIES, validationIssue, type ValidationIssue } from "./issue
  * @example
  * ```ts
  * import { collectQuantityIssues, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"vital-signs"}]}],' +
  *     '"code":{"coding":[{"system":"http://loinc.org","code":"8480-6"}]},' +
  *     '"valueQuantity":{"value":120,"system":"http://unitsofmeasure.org","code":"mmHg"}}',
