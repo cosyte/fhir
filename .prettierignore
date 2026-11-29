@@ -28,3 +28,8 @@ release/
 # change the input under test.
 test/__fixtures__/
 test/__data__/
+
+# Checkouts the shared workflows make inside the repository
+.cosyte-release-tooling/
+.cosyte-ci-tooling/
+.cosyte-mutation-tooling/
