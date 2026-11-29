@@ -750,13 +750,13 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
   }, 60_000);
 
   /**
-   * The corpus is swept in bounded batches: the scanner ends in `process.exit`, which can drop the
-   * tail of a report still pending on a pipe, and a dropped tail would read as a path the sweep
-   * never opened. Every non-exempt tracked path is still asserted to be named, and every exempt one
-   * to be silent while hits are reported.
+   * The corpus is swept in batches, each one scan, to keep the run inside its budget on a Windows
+   * runner. The scanner sets `process.exitCode` rather than calling `process.exit`, so a report
+   * written to a pipe is flushed whole and a batch's size cannot drop its tail. Every non-exempt
+   * tracked path is still asserted to be named, and every exempt one to be silent while hits are
+   * reported.
    */
-  const BATCH_PATHS = 8;
-  const REPORT_CEILING = 4096;
+  const BATCH_PATHS = 40;
 
   it("fires on every tracked path that is not exempt", () => {
     const all = realTrackedPaths();
@@ -788,7 +788,6 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
       expect(r.code, `${r.stdout}${r.stderr}`).toBe(1);
       for (const p of exempt) expect(reported(r.stderr, p), p).toBe(false);
       for (const p of batch) if (!reported(r.stderr, p)) missed.push(p);
-      expect(Buffer.byteLength(r.stderr)).toBeLessThan(REPORT_CEILING);
       commitBatch(batch, clean);
     }
     expect(missed, `paths the sweep never reported: ${missed.join(", ")}`).toEqual([]);

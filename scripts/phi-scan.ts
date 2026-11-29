@@ -60,7 +60,9 @@
  *
  * EXIT CODES. 0 clean, 1 hits found, 2 the scan refused or could not run. The engine is loaded by
  * the dynamic import at the bottom of this file, inside the handler, so an engine that is not
- * installed refuses at 2 instead of taking node's own exit 1, which means hits found.
+ * installed refuses at 2 instead of taking node's own exit 1, which means hits found. The code is
+ * set on `process.exitCode` rather than passed to `process.exit`, which can end the process before
+ * a long report written to a pipe is flushed.
  */
 
 import { readFileSync, realpathSync } from "node:fs";
@@ -908,5 +910,7 @@ if (invokedAsCommand()) {
       });
     })
     .catch(refuseOnFailure)
-    .then((exitCode) => process.exit(exitCode));
+    .then((exitCode) => {
+      process.exitCode = exitCode;
+    });
 }
