@@ -70,5 +70,10 @@ assert.deepEqual(statuses, [
   "https://other.example/fhir/Patient/9 -> external",
 ]);
 assert.deepEqual(dangling, ["Bundle.entry[0].resource.managingOrganization.reference"]);
-assert.deepEqual(lines, ["line 1: ok", "line 2: ok", "line 4: FHIR_MALFORMED_JSON", "line 5: ok"]);
+assert.deepEqual(lines, [
+  "line 1: ok",
+  "line 2: ok",
+  "line 4: FHIR_NDJSON_MALFORMED_JSON",
+  "line 5: ok",
+]);
 console.log("bundles-and-ndjson: ok");
