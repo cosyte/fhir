@@ -19,8 +19,8 @@
  *   codec can attach the same metadata without a JSON-shaped assumption leaking into the
  *   model.
  *
- * Every node is deeply `readonly`: the model is immutable, and the reader never hands back a
- * structure a consumer can mutate in place.
+ * Every node is deeply `readonly`: the model is immutable, and both readers deep-freeze the tree
+ * they return, so it cannot be changed in place at run time either.
  *
  * @packageDocumentation
  */

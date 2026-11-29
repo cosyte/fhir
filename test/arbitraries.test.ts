@@ -185,9 +185,11 @@ describe("resourceType and resource", () => {
     expect(printed.endsWith('")')).toBe(true);
   });
 
-  it("clones by parsing again, so code that changes a resource cannot change the case fast-check replays", () => {
+  it("clones by parsing again, and hands out a frozen model as a parse does", () => {
     const [model] = draw(resource(), 1);
     if (model === undefined) throw new Error("no model");
+    expect(Object.isFrozen(model)).toBe(true);
+    expect(Object.isFrozen(model.properties)).toBe(true);
     const clone = (model as unknown as Record<symbol, () => FhirComplex>)[fc.cloneMethod]?.();
     expect(clone).not.toBe(model);
     expect(clone).toEqual(model);

@@ -730,17 +730,19 @@ export function cleanResourceJson(options: ResourceOptions = {}): Arbitrary<stri
 /**
  * Parse generated text into a resource fast-check can print and clone: printed, a failing resource
  * reads as the `parseResource(...)` call that rebuilds it; cloned, it is parsed again, so code under
- * test that changes a resource cannot change the case fast-check replays.
+ * test cannot share one case with the next.
  *
  * @internal
  */
 export function parsedResource(text: string): FhirComplex {
-  const model = parseResource(text);
+  // A parsed resource is frozen, so the two hooks go on a copy of its root, which is then frozen
+  // as well; everything under the root is the parse's own frozen tree.
+  const model: FhirComplex = { ...parseResource(text) };
   Object.defineProperty(model, fc.toStringMethod, {
     value: () => `parseResource(${JSON.stringify(text)})`,
   });
   Object.defineProperty(model, fc.cloneMethod, { value: () => parsedResource(text) });
-  return model;
+  return Object.freeze(model);
 }
 
 /**
@@ -750,8 +752,7 @@ export function parsedResource(text: string): FhirComplex {
  * it validates with no error, strict mode included. Values are biased toward what a codec gets
  * wrong: decimals with trailing zeros, more digits than a double holds and exponents, strings with
  * characters JSON and XML escape, extensions on primitives with `null`-aligned metadata arrays, and
- * a narrative. Every value is random. Each case is a new model, so the code under test may change
- * it.
+ * a narrative. Every value is random. Each case is a new, deep-frozen model, as a parse returns.
  *
  * @param options The resource types, extensions, narrative and list sizes.
  * @returns An arbitrary of the resource model.

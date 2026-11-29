@@ -58,7 +58,8 @@ const [sample] = fc.sample(resource({ types: ["Observation"] }), { numRuns: 1, s
 sample?.properties[0]?.name; // => "resourceType"
 ```
 
-Each case is a new model, so your code may change the one it is given. `bundle()` does the same for
+Each case is a new model, deep-frozen as every parsed resource is: build a new object to change
+one. `bundle()` does the same for
 a collection or search set of such resources.
 
 ## Check that what you write reads back

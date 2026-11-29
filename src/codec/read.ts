@@ -200,7 +200,40 @@ export function withWarnings(root: FhirComplex, issues: readonly FhirIssue[]): F
     resource: { value: resource },
     issues: { value: Object.freeze(issues.map((issue) => Object.freeze({ ...issue }))) },
   });
+  deepFreeze(resource);
   return resource as FhirResource;
+}
+
+/**
+ * Freeze a model in place, every node, property, list and value object under it, so a returned
+ * model cannot be changed at run time any more than its `readonly` types allow at compile time.
+ *
+ * @internal
+ */
+export function deepFreeze(node: FhirNode): void {
+  Object.freeze(node);
+  if (node.kind === "complex") {
+    freezeProperties(node.properties);
+    if (node.duplicates !== undefined) freezeProperties(node.duplicates);
+  } else if (node.kind === "list") {
+    Object.freeze(node.items);
+    for (const item of node.items) deepFreeze(item);
+  } else {
+    if (typeof node.value === "object") Object.freeze(node.value);
+    if (node.extension !== undefined) {
+      Object.freeze(node.extension);
+      for (const extension of node.extension) deepFreeze(extension);
+    }
+  }
+}
+
+/** Freeze a property list, each property, and each property's value. */
+function freezeProperties(properties: readonly FhirProperty[]): void {
+  Object.freeze(properties);
+  for (const property of properties) {
+    Object.freeze(property);
+    deepFreeze(property.value);
+  }
 }
 
 /** A member a repeated JSON property name shadowed, kept rather than discarded. */
@@ -930,7 +963,8 @@ function buildArrayAt(tape: JsonTape, index: number, trail: Trail, issues: FhirI
 
 /**
  * Read a FHIR resource from JSON text or an already-parsed {@link RawJson} tree into the immutable
- * model, with the value-free warnings the read recorded on it as `warnings`. Throws {@link FhirCodecError} on malformed JSON or broken
+ * model, with the value-free warnings the read recorded on it as `warnings`. The returned tree is
+ * deep-frozen: every node, property, list and value object in it. Throws {@link FhirCodecError} on malformed JSON or broken
  * `_`-sibling alignment.
  *
  * Strings of 13 or more characters are slices of the input text, so a parsed resource can keep the

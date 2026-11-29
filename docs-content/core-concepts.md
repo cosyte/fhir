@@ -18,6 +18,10 @@ A parsed resource is a small, immutable tree of three node kinds:
 - a **list** node, a repeating element with its positions preserved;
 - a **primitive** node, one value plus the metadata FHIR allows beside it.
 
+Both readers deep-freeze the tree they return, so it is immutable at run time as well as in its
+`readonly` types: an assignment to any node, property, or list throws in strict-mode code. To change
+a resource, build a new tree with `complex`, `list` and `primitive`.
+
 There is no generated class per resource type, and no schema is consulted to build the tree. That is
 a deliberate trade. A schema-free read cannot silently drop the element it has no field for, which
 is the failure mode that matters when the sender is a production system you do not control. What you
