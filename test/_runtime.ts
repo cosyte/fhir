@@ -45,17 +45,19 @@ export const TSX_CLI = join(dirname(require.resolve("tsx/package.json")), "dist"
 
 /**
  * The command and arguments that run `args` under tsx, to pass to `spawnSync` as they are, with
- * no shell. On Windows that is this Node, tsx's entry file, then `args`; elsewhere it is the
- * `node_modules/.bin/tsx` shim, as before, which Bun and Deno run through their own `node`.
+ * no shell: this runtime, tsx's entry file, then `args`. Under Deno, where `process.execPath` is
+ * Deno itself, it is the `node_modules/.bin/tsx` shim, as before.
  *
  * @example
  * const [command, argv] = tsx(["scripts/phi-scan.ts"]);
  * spawnSync(command, argv, { encoding: "utf8" });
  */
 export function tsx(args: readonly string[]): [string, string[]] {
-  if (IS_WINDOWS) return [process.execPath, [TSX_CLI, ...args]];
-  return [
-    join(fileURLToPath(new URL("..", import.meta.url)), "node_modules", ".bin", "tsx"),
-    [...args],
-  ];
+  if (IS_DENO) {
+    return [
+      join(fileURLToPath(new URL("..", import.meta.url)), "node_modules", ".bin", "tsx"),
+      [...args],
+    ];
+  }
+  return [process.execPath, [TSX_CLI, ...args]];
 }

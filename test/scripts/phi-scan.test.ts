@@ -26,9 +26,10 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+import { tsx } from "../_runtime.js";
+
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
-const TSX_BIN = join(REPO_ROOT, "node_modules", ".bin", "tsx");
 
 /**
  * WHY THE SWEEP SPAWNS `node` AND NOT `tsx`, THOUGH `pnpm phi-scan` USES `tsx`.
@@ -289,11 +290,12 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
     symlinkSync(join("..", TARGET_NAME), join(root, "src", "leak.ts"));
 
     const viaNode = runIn(root, []);
-    const tsx = spawnSync(TSX_BIN, [SCANNER_PATH], { cwd: root, encoding: "utf8", shell: false });
+    const [command, argv] = tsx([SCANNER_PATH]);
+    const viaTsxRun = spawnSync(command, argv, { cwd: root, encoding: "utf8", shell: false });
     const viaTsx: RunResult = {
-      code: tsx.status ?? -1,
-      stdout: tsx.stdout ?? "",
-      stderr: tsx.stderr ?? "",
+      code: viaTsxRun.status ?? -1,
+      stdout: viaTsxRun.stdout ?? "",
+      stderr: viaTsxRun.stderr ?? "",
     };
 
     expect(viaTsx.code, `tsx stderr: ${viaTsx.stderr}`).toBe(2);
