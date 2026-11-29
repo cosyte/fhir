@@ -201,11 +201,24 @@ function reEscape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The one-based line of an offset. */
-function lineAt(text: string, offset: number): number {
-  let line = 1;
-  for (let i = text.indexOf("\n"); i !== -1 && i < offset; i = text.indexOf("\n", i + 1)) line++;
-  return line;
+/**
+ * The one-based line of an offset in `text`, as a function. The line starts are found once per
+ * text and binary-searched, so a file with a value on every line costs time in proportion to its
+ * length: counting the newlines from the start on every call made a 40,000-line file take seconds.
+ */
+export function lineIndex(text: string): (offset: number) => number {
+  const starts = [0];
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  return (offset) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if ((starts[mid] ?? 0) <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
 }
 
 /** Unicode-aware name tokenizer: significant tokens only (middle initials dropped). */
@@ -320,9 +333,10 @@ function floorComplement(
   allow: Declared,
   sink: Sink,
 ): void {
+  const lineOf = lineIndex(text);
   for (const m of text.matchAll(DASHED_SSN)) {
     const declared = allow.ids.has(m[0].toUpperCase()) || allow.ids.has(m[0].replace(/\D/g, ""));
-    if (declared) sink.add("(ssn)", "ssn", lineAt(text, m.index));
+    if (declared) sink.add("(ssn)", "ssn", lineOf(m.index));
   }
   const fileEmails = engineAllow.fileEmails.get(path);
   for (const m of text.matchAll(EMAIL)) {
@@ -330,7 +344,7 @@ function floorComplement(
     if (allow.emailDomains.has(domain)) continue;
     const spellings = [m[0].toLowerCase(), withRunBefore(text, m.index, m[0]).toLowerCase()];
     const cleared = spellings.some((s) => engineAllow.emails.has(s) || fileEmails?.has(s) === true);
-    if (cleared) sink.add("(email)", "email", lineAt(text, m.index));
+    if (cleared) sink.add("(email)", "email", lineOf(m.index));
   }
 }
 
@@ -541,11 +555,12 @@ function scanSourceLiterals(content: string, allow: Declared, sink: Sink): void 
   const text = content
     .replace(TEMPLATE_SUBSTITUTION, (span) => ` ${span.replace(/[^\n]/g, "")}`)
     .replace(XML_ENTITY_REF, " ");
+  const lineOf = lineIndex(text);
 
   for (const m of text.matchAll(SOURCE_LITERAL_KEYS)) {
     const key = m[1];
     if (key === undefined) continue;
-    const line = lineAt(text, m.index + m[0].length);
+    const line = lineOf(m.index + m[0].length);
     for (const value of readLiteralValues(text, m.index + m[0].length)) {
       dispatchSourceValue(key, value, allow, sink, line);
     }
@@ -554,7 +569,7 @@ function scanSourceLiterals(content: string, allow: Declared, sink: Sink): void 
   // The XML spelling, read by the same extractor the fixture XML scan uses.
   for (const key of ["family", "given", "birthDate", "deceasedDateTime", "line"] as const) {
     for (const [value, at] of xmlValues(text, key)) {
-      dispatchSourceValue(key, decodeSourceEscapes(value), allow, sink, lineAt(text, at));
+      dispatchSourceValue(key, decodeSourceEscapes(value), allow, sink, lineOf(at));
     }
   }
 }
@@ -721,22 +736,23 @@ function scanNdjsonText(text: string, allow: Declared, sink: Sink): void {
 // ---------------------------------------------------------------------------
 
 function scanXmlText(text: string, allow: Declared, sink: Sink): void {
+  const lineOf = lineIndex(text);
   // FHIR XML represents a primitive as `<element value="..."/>`. Only the PHI-bearing element
   // names are read, mirroring the JSON element map.
   for (const [v, at] of xmlValues(text, "family")) {
-    checkNameString(sink, "name.family", v, allow, lineAt(text, at));
+    checkNameString(sink, "name.family", v, allow, lineOf(at));
   }
   for (const [v, at] of xmlValues(text, "given")) {
-    checkNameString(sink, "name.given", v, allow, lineAt(text, at));
+    checkNameString(sink, "name.given", v, allow, lineOf(at));
   }
   for (const [v, at] of xmlValues(text, "birthDate")) {
-    checkDate(sink, "birthDate", "birth-date", v, allow, lineAt(text, at));
+    checkDate(sink, "birthDate", "birth-date", v, allow, lineOf(at));
   }
   for (const [v, at] of xmlValues(text, "deceasedDateTime")) {
-    checkDate(sink, "deceasedDateTime", "date", v, allow, lineAt(text, at));
+    checkDate(sink, "deceasedDateTime", "date", v, allow, lineOf(at));
   }
   for (const [v, at] of xmlValues(text, "line")) {
-    checkAddressLine(sink, "address.line", v, allow, lineAt(text, at));
+    checkAddressLine(sink, "address.line", v, allow, lineOf(at));
   }
   // ContactPoint.value and Identifier.value serialize as `<value value="..."/>`, and so does
   // `Quantity.value` (`<value value="70.0"/>`). The value is read only inside a `<telecom>` or
@@ -747,7 +763,7 @@ function scanXmlText(text: string, allow: Declared, sink: Sink): void {
       const inner = block[1] ?? "";
       const innerAt = block.index + block[0].indexOf(">") + 1;
       for (const [v, at] of xmlValues(inner, "value")) {
-        checkContactValue(sink, `${tag}.value`, v, allow, lineAt(text, innerAt + at));
+        checkContactValue(sink, `${tag}.value`, v, allow, lineOf(innerAt + at));
       }
     }
   }

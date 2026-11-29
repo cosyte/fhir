@@ -42,7 +42,7 @@ import { decodeSourceLiterals, isSourceLiteralContainer } from "@cosyte/script-u
 import type { AllowList, PhiFinding } from "@cosyte/script-utils/phi-scan";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { addressOnlyDeclarations, fhirDetector } from "../../scripts/phi-scan.js";
+import { addressOnlyDeclarations, fhirDetector, lineIndex } from "../../scripts/phi-scan.js";
 import { tsx } from "../_runtime.js";
 
 const REPO_ROOT = process.cwd();
@@ -362,6 +362,49 @@ describe("fhirDetector: the source-literal recognizer", () => {
   it("does not key `text`, `value` or a computed key", () => {
     const body = `const p = { text: "${SURNAME}", telecom: [{ value: "${PHONE}" }], ["family"]: "${SURNAME}" };\n`;
     expect(detect(path, body)).toEqual([]);
+  });
+});
+
+describe("fhirDetector: time in proportion to the file, not its square", () => {
+  // Measured on the first draft, which counted newlines from the start of the file for every
+  // value it read: 40,000 lines took 34.8 s as object literals and 12.8 s as XML, where the
+  // scanner it replaced took under 0.3 s. The bound is generous, so a slow runner passes and a
+  // quadratic reader does not.
+  const LINES = 40_000;
+  const BOUND_MS = 5_000;
+
+  function timed(path: string, text: string, lines: readonly string[] = []): number {
+    const started = performance.now();
+    detect(path, text, lines);
+    return performance.now() - started;
+  }
+
+  it("reads 40,000 lines of declared object literals within the bound", { timeout: 60_000 }, () => {
+    const text = 'export const p = { family: "DOE", given: ["JANE"] };\n'.repeat(LINES);
+    expect(timed("test/big.test.ts", text)).toBeLessThan(BOUND_MS);
+  });
+
+  it("reads 40,000 lines of declared XML values within the bound", { timeout: 60_000 }, () => {
+    const text = `<Patient>\n${'  <name><given value="JANE"/></name>\n'.repeat(LINES)}</Patient>\n`;
+    expect(timed("test/__fixtures__/big.xml", text)).toBeLessThan(BOUND_MS);
+  });
+
+  it("reports a finding on each of 40,000 lines within the bound", { timeout: 60_000 }, () => {
+    const text = `const p = { family: "${SURNAME}" };\n`.repeat(LINES);
+    const started = performance.now();
+    const found = detect("test/big.test.ts", text);
+    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(found).toHaveLength(LINES);
+    expect(found[LINES - 1]).toEqual({ place: "source:name.family", rule: "name", line: LINES });
+  });
+});
+
+describe("lineIndex", () => {
+  it("gives the one-based line of an offset, at line starts, ends and past the last newline", () => {
+    const text = "a\nbc\r\n\nd";
+    const lineOf = lineIndex(text);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map(lineOf)).toEqual([1, 1, 2, 2, 2, 2, 3, 4]);
+    expect(lineIndex("")(0)).toBe(1);
   });
 });
 
