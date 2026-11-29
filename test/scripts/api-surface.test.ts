@@ -1,5 +1,6 @@
 /**
- * Tests for the public export surface gate: `scripts/api-surface.ts` and the committed inventory at
+ * Tests for the public export surface gate: the shared `cosyte-api-surface` bin from
+ * `@cosyte/script-utils`, run as `pnpm api-surface`, and the committed inventory at
  * `release/public-api.json`.
  *
  * WHY THIS FILE EXISTS. `dist/index.d.ts` is the type surface every consumer's editor and compiler
@@ -15,7 +16,7 @@
  *     nothing and still let case 2 look meaningful for whatever it did cover. The floor is asserted
  *     directly, by count and by naming exports this package cannot lose without noticing.
  *  2. END TO END, AGAINST A FRESH BUILD. The declarations are built by the real `tsup` with the
- *     repo's real config into a throwaway directory, and the real script is run against them as a
+ *     repo's real config into a throwaway directory, and the real bin is run against them as a
  *     subprocess. Reading a `dist/` that happens to be lying around would prove only that somebody
  *     built at some point, and `pnpm test` runs before `pnpm build` in `prepublishOnly`, so that
  *     `dist/` is routinely absent exactly when this matters. The temp out-dir also means this file
@@ -27,7 +28,7 @@
  *  4. MISSING INPUTS REFUSE, AND AN EMPTY SURFACE IS NEVER A MATCH. `tsup` writes JS before
  *     declarations, so every build has a window where `dist/` holds no `.d.ts` at all; the same
  *     window is why the shared `attw` gate carries a preflight. Absent, empty and export-less
- *     declarations each have their own case, because they fail in different places in the script
+ *     declarations each have their own case, because they fail in different places in the check
  *     and a single one of them would leave the other two unproven.
  *
  * SECURITY: every subprocess call uses spawnSync with array args. No exec, no shell-form.
@@ -44,16 +45,28 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const REPO_ROOT = process.cwd();
 // Spawned with the running Node rather than through `node_modules/.bin`, whose entry Node cannot
 // start on Windows.
-const TSX_CLI = binPath(createRequire(join(REPO_ROOT, "package.json")), "tsx");
+const API_SURFACE_BIN = scriptUtilsBin("cosyte-api-surface");
 const TSUP_BIN = tsupBinPath();
-const SCRIPT_PATH = join(REPO_ROOT, "scripts", "api-surface.ts");
 const INVENTORY_PATH = join(REPO_ROOT, "release", "public-api.json");
 /** The second entry point's inventory: `@cosyte/fhir/arbitraries`, built to `arbitraries.d.ts`. */
 const ARBITRARIES_INVENTORY_PATH = join(REPO_ROOT, "release", "public-api-arbitraries.json");
 
 /** The file a package's `bin` field names for `name`, read from its own manifest. */
 function binPath(require: NodeJS.Require, name: string): string {
-  const manifestPath = require.resolve(`${name}/package.json`);
+  return binIn(require.resolve(`${name}/package.json`), name);
+}
+
+/**
+ * A bin of `@cosyte/script-utils`. Its `exports` map has no `./package.json`, so the manifest is
+ * read beside its root entry, `index.js`, which sits at the package root.
+ */
+function scriptUtilsBin(name: string): string {
+  const entry = createRequire(join(REPO_ROOT, "package.json")).resolve("@cosyte/script-utils");
+  return binIn(join(dirname(entry), "package.json"), name);
+}
+
+/** The file the manifest at `manifestPath` names for the bin `name`. */
+function binIn(manifestPath: string, name: string): string {
   const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
   const bin: unknown =
     typeof parsed === "object" && parsed !== null && "bin" in parsed ? parsed.bin : undefined;
@@ -101,7 +114,7 @@ interface Run {
 }
 
 function runCheck(args: readonly string[]): Run {
-  const result = spawnSync(process.execPath, [TSX_CLI, SCRIPT_PATH, ...args], {
+  const result = spawnSync(process.execPath, [API_SURFACE_BIN, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,
@@ -320,7 +333,7 @@ describe("the @cosyte/fhir/arbitraries inventory", () => {
 
     expect(run.status).toBe(1);
     expect(run.output).toContain("added:   resource");
-    expect(run.output).toContain("tsx scripts/api-surface.ts --entry arbitraries --write");
+    expect(run.output).toContain("cosyte-api-surface --entry arbitraries --write");
     expect(readFileSync(copyPath, "utf8")).toBe(copyBefore);
   });
 
