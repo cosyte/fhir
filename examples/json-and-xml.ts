@@ -28,8 +28,8 @@ const fixture = (name: string): string =>
   readFileSync(new URL(`../test/__fixtures__/${name}`, import.meta.url), "utf8");
 
 const xmlText = fixture("observation-decimals.xml");
-const fromJson = parseResource(fixture("observation-decimals.json")).resource;
-const fromXml = parseResourceXml(xmlText).resource;
+const fromJson = parseResource(fixture("observation-decimals.json"));
+const fromXml = parseResourceXml(xmlText);
 
 const equivalent = nodesEquivalent(fromJson, fromXml);
 console.log("JSON and XML read to equivalent models:", equivalent);
@@ -58,5 +58,5 @@ console.log("A document with a DTD is refused:", refusal);
 assert.equal(equivalent, true);
 assert.equal(magnitude, "70.0");
 assert.equal(rewritten, xmlText);
-assert.equal(refusal, "DTD_FORBIDDEN");
+assert.equal(refusal, "FHIR_DTD_FORBIDDEN");
 console.log("json-and-xml: ok");

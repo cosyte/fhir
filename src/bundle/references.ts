@@ -133,7 +133,7 @@ function containedResources(resource: FhirComplex): readonly FhirComplex[] {
  * @example
  * ```ts
  * import { parseResource, containedIndex, resolveReference } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","contained":[{"resourceType":"Patient","id":"p1"}],' +
  *     '"subject":{"reference":"#p1"}}',
  * );
@@ -161,7 +161,7 @@ export function containedIndex(resource: FhirComplex): ContainedIndex {
  * @example
  * ```ts
  * import { parseResource, buildBundleIndex, resolveReference } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Bundle","type":"collection","entry":[' +
  *     '{"fullUrl":"https://ex/Patient/1","resource":{"resourceType":"Patient","id":"1"}}]}',
  * );
@@ -204,7 +204,7 @@ export function buildBundleIndex(bundle: FhirComplex): BundleIndex {
  *
  * Resolution is honest about its closure: a `#fragment` resolves only within `contained`; a relative
  * `Type/id` only within the Bundle. A local miss is `"unresolved"` (the caller flags it,
- * `REFERENCE_UNRESOLVED`, and preserves the reference). An absolute or logical reference that is not
+ * `FHIR_REFERENCE_UNRESOLVED`, and preserves the reference). An absolute or logical reference that is not
  * in the Bundle is `"external"`, it points somewhere this library was never given, which is **not** a
  * defect, so it draws no finding.
  *
@@ -361,14 +361,14 @@ interface Frame {
  * each `#fragment` reference, and runs an iterative three-color DFS. Because the DFS is heap-based
  * (not recursive) and marks visited nodes, it **always terminates**: a cycle is reported, never
  * followed. This is the DoS guard: a reference cycle becomes a typed
- * `CONTAINED_CYCLE` finding, never an infinite loop or a stack overflow.
+ * `FHIR_CONTAINED_CYCLE` finding, never an infinite loop or a stack overflow.
  *
  * @param resource - The resource whose `contained` set to check.
  * @returns `true` when a containment cycle exists.
  * @example
  * ```ts
  * import { parseResource, hasContainedCycle } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","contained":[' +
  *     '{"resourceType":"Observation","id":"a","hasMember":[{"reference":"#b"}]},' +
  *     '{"resourceType":"Observation","id":"b","hasMember":[{"reference":"#a"}]}]}',

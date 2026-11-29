@@ -1,24 +1,24 @@
 /**
- * `defineProfile()`, author a {@link StructureDefinition} in code.
+ * `defineFhirProfile()`, author a {@link StructureDefinition} in code.
  *
  * The profile engine validates a resource against a {@link StructureDefinition}. Until now
  * the only way to obtain one was to `parseResource(structureDefinitionJson)` and
  * `loadStructureDefinition()` it, i.e. a caller had to hand-write (or fetch) raw FHIR
- * `StructureDefinition` JSON. `defineProfile()` is the **programmatic authoring** front door: it takes
+ * `StructureDefinition` JSON. `defineFhirProfile()` is the **programmatic authoring** front door: it takes
  * an ergonomic {@link ProfileSpec} and returns the exact same {@link StructureDefinition} object the
  * engine consumes, so a consumer who hits a resource the base does not constrain can write the
  * constraint in TypeScript and feed it straight into `validateResource({ profiles })`.
  *
  * **One public path, no privileged internal shape.** The built-in starter profiles ({@link
  * ./starter-kit.js}) are authored through *this same function*, there is no separate, blessed internal
- * representation for "our" profiles versus a user's. `defineProfile(spec)` is byte-for-byte equivalent
- * to `loadStructureDefinition(parseResource(equivalentJson).resource)` for every valid spec (proven in
+ * representation for "our" profiles versus a user's. `defineFhirProfile(spec)` is byte-for-byte equivalent
+ * to `loadStructureDefinition(parseResource(equivalentJson))` for every valid spec (proven in
  * the test suite): the two authoring routes converge on one model. That equivalence is the whole
  * point: dogfooding the public API keeps it honest.
  *
  * **The writer is conservative (Postel's Law, emit side).** Unlike `loadStructureDefinition` (a
- * lenient *reader* of possibly-messy supplied JSON, which degrades malformed input), `defineProfile` is
- * an *authoring* surface: it throws {@link InvalidProfileError} on an author mistake, a missing `url`
+ * lenient *reader* of possibly-messy supplied JSON, which degrades malformed input), `defineFhirProfile` is
+ * an *authoring* surface: it throws {@link FhirInvalidProfileError} on an author mistake, a missing `url`
  * / `type` / element `path`, a negative or non-integer cardinality, a `max` below `min`, so the error
  * surfaces at authoring time, not as a silent no-op at validation time. Every message is value-free
  * (profile metadata, URLs, paths, numbers, never instance data).
@@ -26,6 +26,7 @@
  * @packageDocumentation
  */
 
+import { FHIR_PROFILE_ERROR_CODES } from "./errors.js";
 import { UNBOUNDED } from "../validate/schema.js";
 import type {
   Derivation,
@@ -39,29 +40,46 @@ import type {
 } from "./structure-definition.js";
 
 /**
- * Thrown by {@link defineProfile} when a spec is malformed, the conservative-writer guard. The
+ * Thrown by {@link defineFhirProfile} when a spec is malformed, the conservative-writer guard. The
  * message is value-free: it names profile metadata (a `url`, an element `path`, a cardinality number),
  * never instance data. A profile is not PHI, but the same value-free discipline is kept throughout.
  *
  * @example
  * ```ts
- * import { defineProfile, InvalidProfileError } from "@cosyte/fhir";
+ * import { defineFhirProfile, FhirInvalidProfileError } from "@cosyte/fhir";
  * try {
- *   defineProfile({ url: "", type: "Patient" });
+ *   defineFhirProfile({ url: "", type: "Patient" });
  * } catch (e) {
- *   if (e instanceof InvalidProfileError) console.error(e.message); // "profile url is required"
+ *   if (e instanceof FhirInvalidProfileError) console.error(e.message); // "profile url is required"
  * }
  * ```
  */
-export class InvalidProfileError extends Error {
+export class FhirInvalidProfileError extends Error {
+  /** Always `FHIR_PROFILE_SPEC_INVALID`: the spec cannot be authored into a StructureDefinition. */
+  public readonly code: typeof FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID =
+    FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_SPEC_INVALID;
+
   /**
    * @param message - A value-free description of the authoring error.
    */
   public constructor(message: string) {
     super(message);
-    this.name = "InvalidProfileError";
+    this.name = "FhirInvalidProfileError";
   }
 }
+
+/**
+ * The same class under its old name: `instanceof InvalidProfileError` still matches.
+ *
+ * @deprecated Use {@link FhirInvalidProfileError}. Removed in the next minor release.
+ */
+export const InvalidProfileError = FhirInvalidProfileError;
+/**
+ * The same class type under its old name.
+ *
+ * @deprecated Use {@link FhirInvalidProfileError}. Removed in the next minor release.
+ */
+export type InvalidProfileError = FhirInvalidProfileError;
 
 /**
  * One `constraint` (invariant) in a {@link ProfileElementSpec}. `severity` defaults to `"error"` (as
@@ -153,9 +171,9 @@ function normalizeMax(max: number | "*"): number {
 
 /** Validate + normalize one {@link ProfileConstraintSpec} into an {@link ElementConstraint}. */
 function toConstraint(spec: ProfileConstraintSpec, path: string): ElementConstraint {
-  if (spec.key === "") throw new InvalidProfileError(`constraint on ${path} is missing a key`);
+  if (spec.key === "") throw new FhirInvalidProfileError(`constraint on ${path} is missing a key`);
   if (spec.expression === "") {
-    throw new InvalidProfileError(`constraint ${spec.key} on ${path} is missing an expression`);
+    throw new FhirInvalidProfileError(`constraint ${spec.key} on ${path} is missing an expression`);
   }
   const constraint: { -readonly [K in keyof ElementConstraint]: ElementConstraint[K] } = {
     key: spec.key,
@@ -168,28 +186,30 @@ function toConstraint(spec: ProfileConstraintSpec, path: string): ElementConstra
 
 /** Validate + normalize one {@link ProfileElementSpec} into an {@link ElementDefinition}. */
 function toElementDefinition(spec: ProfileElementSpec): ElementDefinition {
-  if (spec.path === "") throw new InvalidProfileError("every profile element needs a path");
+  if (spec.path === "") throw new FhirInvalidProfileError("every profile element needs a path");
   const id = spec.id ?? spec.path;
   const sliceName = spec.sliceName ?? sliceNameFromId(id);
 
   if (spec.min !== undefined && (!Number.isInteger(spec.min) || spec.min < 0)) {
-    throw new InvalidProfileError(`min on ${spec.path} must be a non-negative integer`);
+    throw new FhirInvalidProfileError(`min on ${spec.path} must be a non-negative integer`);
   }
   let max: number | undefined;
   if (spec.max !== undefined) {
     // A numeric max must be a non-negative integer or {@link UNBOUNDED} (Infinity), accepting the
-    // latter keeps `defineProfile` idempotent on an already-normalized `ElementDefinition` (whose `*`
+    // latter keeps `defineFhirProfile` idempotent on an already-normalized `ElementDefinition` (whose `*`
     // is UNBOUNDED), so re-authoring a loaded profile round-trips.
     if (
       typeof spec.max === "number" &&
       spec.max !== UNBOUNDED &&
       (!Number.isInteger(spec.max) || spec.max < 0)
     ) {
-      throw new InvalidProfileError(`max on ${spec.path} must be a non-negative integer or "*"`);
+      throw new FhirInvalidProfileError(
+        `max on ${spec.path} must be a non-negative integer or "*"`,
+      );
     }
     max = normalizeMax(spec.max);
     if (spec.min !== undefined && max !== UNBOUNDED && max < spec.min) {
-      throw new InvalidProfileError(`max on ${spec.path} is below its min`);
+      throw new FhirInvalidProfileError(`max on ${spec.path} is below its min`);
     }
   }
 
@@ -216,29 +236,29 @@ function toElementDefinition(spec: ProfileElementSpec): ElementDefinition {
  * Author a {@link StructureDefinition} programmatically from an ergonomic {@link ProfileSpec}.
  *
  * The result is the *same* model the profile engine consumes, pass it straight to
- * `validateResource(resource, { profiles: [defineProfile(spec)] })`. It is identical to what
+ * `validateResource(resource, { profiles: [defineFhirProfile(spec)] })`. It is identical to what
  * `loadStructureDefinition` produces from the equivalent FHIR `StructureDefinition` JSON: one model,
  * two authoring routes.
  *
  * @param spec - The ergonomic profile spec.
  * @returns The modeled {@link StructureDefinition}.
- * @throws {InvalidProfileError} when the spec is malformed (missing `url`/`type`/element `path`, a bad
+ * @throws {FhirInvalidProfileError} when the spec is malformed (missing `url`/`type`/element `path`, a bad
  *   cardinality, or a `max` below `min`).
  * @example
  * ```ts
- * import { defineProfile, primitive, validateResource, parseResource } from "@cosyte/fhir";
- * const finalOnly = defineProfile({
+ * import { defineFhirProfile, primitive, validateResource, parseResource } from "@cosyte/fhir";
+ * const finalOnly = defineFhirProfile({
  *   url: "http://example.org/StructureDefinition/final-observation",
  *   type: "Observation",
  *   differential: [{ path: "Observation.status", fixed: { type: "Code", value: primitive("final") } }],
  * });
- * const { resource } = parseResource('{"resourceType":"Observation","status":"preliminary"}');
- * validateResource(resource, { profiles: [finalOnly] }); // → one PROFILE_FIXED_MISMATCH
+ * const resource = parseResource('{"resourceType":"Observation","status":"preliminary"}');
+ * validateResource(resource, { profiles: [finalOnly] }); // → one FHIR_PROFILE_FIXED_MISMATCH
  * ```
  */
-export function defineProfile(spec: ProfileSpec): StructureDefinition {
-  if (spec.url === "") throw new InvalidProfileError("profile url is required");
-  if (spec.type === "") throw new InvalidProfileError("profile type is required");
+export function defineFhirProfile(spec: ProfileSpec): StructureDefinition {
+  if (spec.url === "") throw new FhirInvalidProfileError("profile url is required");
+  if (spec.type === "") throw new FhirInvalidProfileError("profile type is required");
 
   const sd: { -readonly [K in keyof StructureDefinition]: StructureDefinition[K] } = {
     url: spec.url,
@@ -253,3 +273,15 @@ export function defineProfile(spec: ProfileSpec): StructureDefinition {
   if (spec.snapshot !== undefined) sd.snapshot = spec.snapshot.map(toElementDefinition);
   return sd;
 }
+
+/**
+ * The same function under its old name.
+ *
+ * @deprecated Use {@link defineFhirProfile}. Removed in the next minor release.
+ * @example
+ * ```ts
+ * import { defineFhirProfile } from "@cosyte/fhir";
+ * defineFhirProfile({ url: "http://example.org/StructureDefinition/syn", type: "Patient" });
+ * ```
+ */
+export const defineProfile = defineFhirProfile;

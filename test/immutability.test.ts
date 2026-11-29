@@ -28,25 +28,25 @@ describe("immutability (roadmap: immutable model)", () => {
   });
 
   it("a re-serialize of the same model is stable (no hidden shared mutable state)", () => {
-    const { resource } = parseResource(golden("bundle.json"));
+    const resource = parseResource(golden("bundle.json"));
     const first = serializeResource(resource);
     const second = serializeResource(resource);
     expect(first).toBe(second);
   });
 
   it("mutating a returned array does not corrupt a subsequent serialize", () => {
-    const { resource } = parseResource(golden("primitive-extensions.json"));
+    const resource = parseResource(golden("primitive-extensions.json"));
     const before = serializeResource(resource);
     // Attempt to mutate the model's arrays in place; the model is typed readonly, but a determined
     // caller can still try at runtime. A defensive copy on serialize is not promised, what is
     // promised is that reading twice from an untouched model is identical (previous test), and that
     // parsing does not alias the caller's input. Here we assert serialize is a pure read.
-    const again = serializeResource(parseResource(before).resource);
+    const again = serializeResource(parseResource(before));
     expect(again).toBe(before);
   });
 
   it("every node in a parsed tree is a plain readonly-shaped object", () => {
-    const { resource } = parseResource(golden("observation-decimals.json"));
+    const resource = parseResource(golden("observation-decimals.json"));
     let count = 0;
     walk(resource, () => {
       count++;

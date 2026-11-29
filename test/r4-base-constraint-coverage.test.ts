@@ -236,11 +236,13 @@ const PROBES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   "ext-1": { resourceType: "Patient", extension: [{ url: "http://example.org/e" }] },
 };
 
-/** The constraint keys a probe draws as INVARIANT_VIOLATED or INVARIANT_UNCHECKED. */
+/** The constraint keys a probe draws as FHIR_INVARIANT_VIOLATED or FHIR_INVARIANT_UNCHECKED. */
 function keysDrawnBy(document: Readonly<Record<string, unknown>>): string[] {
-  const { resource } = parseResource(JSON.stringify(document));
+  const resource = parseResource(JSON.stringify(document));
   return validateResource(resource)
-    .issues.filter((i) => i.code === "INVARIANT_VIOLATED" || i.code === "INVARIANT_UNCHECKED")
+    .issues.filter(
+      (i) => i.code === "FHIR_INVARIANT_VIOLATED" || i.code === "FHIR_INVARIANT_UNCHECKED",
+    )
     .map((i) => i.constraint ?? "");
 }
 
@@ -288,7 +290,7 @@ describe("AC-5 / AC-8: the one exclusion is dom-6, held to its reason", () => {
 describe("AC-5: every projected key but dom-6 draws a finding carrying it with no profile", () => {
   for (const row of PROJECTION.constraints) {
     if (row.key === EXCLUDED) continue;
-    it(`AC-5: a document violating ${row.key} draws INVARIANT_VIOLATED or INVARIANT_UNCHECKED`, () => {
+    it(`AC-5: a document violating ${row.key} draws FHIR_INVARIANT_VIOLATED or FHIR_INVARIANT_UNCHECKED`, () => {
       const probe = PROBES[row.key];
       expect(probe, `no probe document for ${row.key}`).toBeDefined();
       expect(keysDrawnBy(probe ?? {}), `${row.key} is neither evaluated nor unchecked`).toContain(
@@ -300,8 +302,10 @@ describe("AC-5: every projected key but dom-6 draws a finding carrying it with n
   it("AC-5: the dom-3 probe carries a contained entry, and draws dom-3 unchecked", () => {
     const probe = PROBES["dom-3"] ?? {};
     expect(Array.isArray(probe["contained"]) && probe["contained"].length > 0).toBe(true);
-    const { resource } = parseResource(JSON.stringify(probe));
+    const resource = parseResource(JSON.stringify(probe));
     const dom3 = validateResource(resource).issues.filter((i) => i.constraint === "dom-3");
-    expect(dom3.map((i) => [i.code, i.severity])).toEqual([["INVARIANT_UNCHECKED", "information"]]);
+    expect(dom3.map((i) => [i.code, i.severity])).toEqual([
+      ["FHIR_INVARIANT_UNCHECKED", "information"],
+    ]);
   });
 });

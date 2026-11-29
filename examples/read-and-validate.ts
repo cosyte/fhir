@@ -25,8 +25,9 @@ const text = readFileSync(
 );
 
 // Reading never throws on a readable document: diagnostics come back beside the model.
-const { resource, issues } = parseResource(text);
-const readCodes = issues.map((issue) => issue.code);
+const resource = parseResource(text);
+const warnings = resource.warnings;
+const readCodes = warnings.map((warning) => warning.code);
 console.log("Read diagnostics:", readCodes.join(", "));
 
 // value[x] is discriminated before any magnitude is touched, and the magnitude keeps the exact
@@ -46,7 +47,7 @@ console.log(
   written.includes('"value":120.0') ? "value 120.0 kept" : "value changed",
 );
 
-assert.deepEqual(readCodes, ["DECIMAL_PRECISION_AT_RISK"]);
+assert.deepEqual(readCodes, ["FHIR_DECIMAL_PRECISION_AT_RISK"]);
 assert.equal(reading?.type, "Quantity");
 assert.equal(reading.quantity?.value?.raw, "120.0");
 assert.equal(reading.quantity.code, "mm[Hg]");

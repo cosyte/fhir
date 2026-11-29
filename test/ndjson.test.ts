@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   FhirDecimal,
-  NDJSON_ERROR_CODES,
+  FHIR_NDJSON_ERROR_CODES,
   getProperty,
   isComplex,
   isPrimitive,
@@ -48,25 +48,31 @@ describe("parseNdjsonLine: one line, isolated", () => {
     expect(record.error).toBeUndefined();
   });
 
-  it("isolates malformed JSON as MALFORMED_JSON", () => {
+  it("isolates malformed JSON as FHIR_NDJSON_MALFORMED_JSON", () => {
     const record = parseNdjsonLine("{ not json", 2);
     expect(record.resource).toBeUndefined();
-    expect(record.error?.code).toBe(NDJSON_ERROR_CODES.MALFORMED_JSON);
+    expect(record.error?.code).toBe(FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_MALFORMED_JSON);
     expect(record.error?.line).toBe(2);
     // Value-free: the message never echoes the line content.
     expect(record.error?.message).not.toContain("not json");
   });
 
-  it("isolates valid-JSON-but-not-a-resource as NOT_A_RESOURCE", () => {
-    expect(parseNdjsonLine("[1,2,3]", 1).error?.code).toBe(NDJSON_ERROR_CODES.NOT_A_RESOURCE);
-    expect(parseNdjsonLine("42", 1).error?.code).toBe(NDJSON_ERROR_CODES.NOT_A_RESOURCE);
-    expect(parseNdjsonLine('"a string"', 1).error?.code).toBe(NDJSON_ERROR_CODES.NOT_A_RESOURCE);
+  it("isolates valid-JSON-but-not-a-resource as FHIR_NDJSON_NOT_A_RESOURCE", () => {
+    expect(parseNdjsonLine("[1,2,3]", 1).error?.code).toBe(
+      FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE,
+    );
+    expect(parseNdjsonLine("42", 1).error?.code).toBe(
+      FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE,
+    );
+    expect(parseNdjsonLine('"a string"', 1).error?.code).toBe(
+      FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE,
+    );
   });
 
-  it("isolates a structurally-unreadable object (broken _-alignment) as NOT_A_RESOURCE", () => {
+  it("isolates a structurally-unreadable object (broken _-alignment) as FHIR_NDJSON_NOT_A_RESOURCE", () => {
     const record = parseNdjsonLine('{"resourceType":"Patient","given":["a"],"_given":[{},{}]}', 3);
     expect(record.resource).toBeUndefined();
-    expect(record.error?.code).toBe(NDJSON_ERROR_CODES.NOT_A_RESOURCE);
+    expect(record.error?.code).toBe(FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_NOT_A_RESOURCE);
   });
 
   it("preserves decimal precision (never via JSON.parse) and surfaces codec issues", () => {
@@ -74,7 +80,7 @@ describe("parseNdjsonLine: one line, isolated", () => {
       '{"resourceType":"Observation","valueQuantity":{"value":0.010}}',
       1,
     );
-    expect(record.issues?.some((i) => i.code === "DECIMAL_PRECISION_AT_RISK")).toBe(true);
+    expect(record.issues?.some((i) => i.code === "FHIR_DECIMAL_PRECISION_AT_RISK")).toBe(true);
     const vq = record.resource && getProperty(record.resource, "valueQuantity");
     const value = vq && isComplex(vq) ? getProperty(vq, "value") : undefined;
     expect(value && isPrimitive(value) && value.value).toBeInstanceOf(FhirDecimal);
@@ -91,7 +97,7 @@ describe("streamNdjson: streaming, per-line isolation, no whole-file load", () =
     const errors = records.filter((r) => r.error !== undefined);
     expect(resources).toHaveLength(3);
     expect(errors).toHaveLength(1);
-    expect(nth(errors, 0).error?.code).toBe(NDJSON_ERROR_CODES.MALFORMED_JSON);
+    expect(nth(errors, 0).error?.code).toBe(FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_MALFORMED_JSON);
     // The malformed line is line 4 (line 3 was blank and skipped but still counted).
     expect(nth(errors, 0).line).toBe(4);
     // The stream did not abort, the resource after the bad line still arrived.
@@ -137,7 +143,7 @@ describe("streamNdjson: streaming, per-line isolation, no whole-file load", () =
     expect(nth(records, 1).line).toBe(2);
   });
 
-  it("cuts off an over-long unterminated line as LINE_TOO_LONG and resyncs (no OOM)", async () => {
+  it("cuts off an over-long unterminated line as FHIR_NDJSON_LINE_TOO_LONG and resyncs (no OOM)", async () => {
     const longLine = "x".repeat(50); // no newline, exceeds the tiny cap below
     const records = await collect(
       streamNdjson(asyncChunks([longLine, '\n{"resourceType":"Patient","id":"after"}\n']), {
@@ -146,7 +152,7 @@ describe("streamNdjson: streaming, per-line isolation, no whole-file load", () =
     );
     const errors = records.filter((r) => r.error !== undefined);
     const resources = records.filter((r) => r.resource !== undefined);
-    expect(nth(errors, 0).error?.code).toBe(NDJSON_ERROR_CODES.LINE_TOO_LONG);
+    expect(nth(errors, 0).error?.code).toBe(FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_LINE_TOO_LONG);
     // The stream recovered: the well-formed line after the drained remainder still parsed.
     expect(resources).toHaveLength(1);
   });
@@ -163,9 +169,9 @@ describe("streamNdjson: streaming, per-line isolation, no whole-file load", () =
     const records = await collect(streamNdjson(asyncChunks(chunks), { maxLineBytes: 10 }));
     const errors = records.filter((r) => r.error !== undefined);
     const resources = records.filter((r) => r.resource !== undefined);
-    // Exactly one LINE_TOO_LONG (not one per chunk), and the stream resynced to the good line.
+    // Exactly one FHIR_NDJSON_LINE_TOO_LONG (not one per chunk), and the stream resynced to the good line.
     expect(errors).toHaveLength(1);
-    expect(nth(errors, 0).error?.code).toBe(NDJSON_ERROR_CODES.LINE_TOO_LONG);
+    expect(nth(errors, 0).error?.code).toBe(FHIR_NDJSON_ERROR_CODES.FHIR_NDJSON_LINE_TOO_LONG);
     expect(resources).toHaveLength(1);
     const after = nth(resources, 0).resource;
     expect(after !== undefined && isComplex(after)).toBe(true);

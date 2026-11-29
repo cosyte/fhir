@@ -19,8 +19,8 @@
  *   codec can attach the same metadata without a JSON-shaped assumption leaking into the
  *   model.
  *
- * Every node is deeply `readonly`: the model is immutable, and the reader never hands back a
- * structure a consumer can mutate in place.
+ * Every node is deeply `readonly`: the model is immutable, and both readers deep-freeze the tree
+ * they return, so it cannot be changed in place at run time either.
  *
  * @packageDocumentation
  */
@@ -79,7 +79,7 @@ export interface FhirPrimitive {
    * none. This is the `_`-sibling counterpart of {@link FhirComplex.nonObjectSource} and it exists
    * for the same reason: without the text the writer has no `_`-sibling to emit, so the member is
    * dropped and a non-conformant document comes back conformant with it simply gone. The reader
-   * raises {@link ISSUE_CODES.UNKNOWN_PROPERTY} at the element's position.
+   * raises {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} at the element's position.
    *
    * **A `null` at any slot of a repeating primitive's `_`-array is never marked here** (§2.6.2.3
    * fills out *both* arrays), so a conformant document never carries this. The exemption is by
@@ -179,9 +179,9 @@ export interface FhirComplex {
    * position that walker reads as a complex element, which is a redefinition of the model rather
    * than a preservation of the document. The node stays the empty element the reader had to produce
    * there, and the text hangs off it where the writer can hand it back. The reader raises
-   * {@link ISSUE_CODES.UNKNOWN_PROPERTY} at the same position. An **array** is the neighboring case
+   * {@link FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY} at the same position. An **array** is the neighboring case
    * and has its own field ({@link nestedArraySource}) plus a marker, because it additionally carries
-   * {@link ISSUE_CODES.NESTED_ARRAY}. Absent on every conformant document and on every document read
+   * {@link FHIR_WARNING_CODES.FHIR_NESTED_ARRAY}. Absent on every conformant document and on every document read
    * from XML.
    *
    * **The text is value-exact, not byte-exact**, exactly as {@link NestedArrayContent} is: it is the
@@ -203,9 +203,10 @@ export interface FhirComplex {
   /**
    * Set when the XML document's **root** element resolved to a vocabulary that is neither FHIR's nor
    * none at all: `<Observation xmlns="urn:vendor">` or `<v:Observation xmlns:v="urn:vendor">`. The
-   * reader already reports that position ({@link ../xml/issues.js ISSUE_CODES.UNEXPECTED_XML_CONTENT}),
-   * but a report lives in the issue list and the issue list is not carried on the model, so a writer
-   * handed the model alone could not tell a vendor-rooted resource from one authored in FHIR.
+   * reader already reports that position ({@link ../xml/issues.js FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT}),
+   * but a report lives in the read's `warnings`, which no writer reads and no model built or copied
+   * from it carries, so a writer handed the model alone could not tell a vendor-rooted resource from
+   * one authored in FHIR.
    *
    * **A marker that the root named another vocabulary, NOT the vocabulary.** It is a literal `true`:
    * the namespace URI is document content and is deliberately not kept, so nothing here can be
@@ -311,7 +312,7 @@ export function isList(node: FhirNode): node is FhirList {
  * @example
  * ```ts
  * import { isNestedArray, parseResource, getProperty, isList } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+ * const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
  * const name = getProperty(resource, "name");
  * isList(name!) && isNestedArray(name.items[0]!); // true
  * ```
@@ -400,7 +401,7 @@ export function markNestedArray(
  * @example
  * ```ts
  * import { getProperty, isList, nestedArrayContent, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
+ * const resource = parseResource('{"resourceType":"Patient","name":[[{"family":"Roe"}]]}');
  * const name = getProperty(resource, "name");
  * isList(name!) && nestedArrayContent(name.items[0]!); // [{ channel: "value", json: '[{"family":"Roe"}]' }]
  * ```
@@ -439,7 +440,7 @@ export function nestedArrayContent(node: FhirNode): readonly NestedArrayContent[
  * @example
  * ```ts
  * import { getProperty, isDroppedText, parseResourceXml } from "@cosyte/fhir";
- * const { resource } = parseResourceXml(
+ * const resource = parseResourceXml(
  *   '<Observation xmlns="http://hl7.org/fhir"><status>entered-in-error</status></Observation>',
  * );
  * isDroppedText(getProperty(resource, "status")!); // true
@@ -466,7 +467,7 @@ export function isDroppedText(node: FhirNode): boolean {
  * refuse a safety summary the way {@link isNestedArray} and {@link isDroppedText} do, both of which
  * mark content the reader could not read at all. What it buys is that the writer hands the `null`
  * back rather than omitting the member, so re-reading the output reproduces the
- * {@link ../codec/issues.js ISSUE_CODES.UNDEFINED_JSON_NULL} finding instead of losing it.
+ * {@link ../codec/issues.js FHIR_WARNING_CODES.FHIR_UNDEFINED_JSON_NULL} finding instead of losing it.
  *
  * Always `false` for a document read from XML, which has no `null`, and for every conformant JSON
  * document.
@@ -476,7 +477,7 @@ export function isDroppedText(node: FhirNode): boolean {
  * @example
  * ```ts
  * import { getProperty, isUndefinedNull, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":null}');
+ * const resource = parseResource('{"resourceType":"Observation","status":null}');
  * isUndefinedNull(getProperty(resource, "status")!); // true
  * ```
  */
@@ -543,7 +544,7 @@ export function markDroppedText(node: FhirComplex | FhirPrimitive): FhirComplex 
  *
  * The reader models such a root as the FHIR resource its local name spells and reports the position,
  * because it is schema-free and lenient and the local name is the only thing it has to go on. That
- * report is a warning in the issue list and the model carries no issue list, so before this marker
+ * report is a warning in the read's `warnings`, which no writer reads, so before this marker
  * existed a caller could write the model back to XML and get a document in the FHIR namespace whose
  * re-read said nothing at all: one round trip and a vendor document was indistinguishable from FHIR.
  * {@link ../xml/write.js serializeResourceXml} refuses a marked model rather than emit that, and
@@ -562,7 +563,7 @@ export function markDroppedText(node: FhirComplex | FhirPrimitive): FhirComplex 
  * @example
  * ```ts
  * import { isForeignRoot, parseResourceXml } from "@cosyte/fhir";
- * const { resource } = parseResourceXml('<Observation xmlns="urn:vendor"><id value="o1"/></Observation>');
+ * const resource = parseResourceXml('<Observation xmlns="urn:vendor"><id value="o1"/></Observation>');
  * isForeignRoot(resource); // true
  * ```
  */
@@ -589,7 +590,7 @@ export function markForeignRoot(node: FhirComplex): FhirComplex {
 /**
  * Whether the XML reader read this node from an element in a namespace other than its parent's
  * (see {@link FhirComplex.foreignNamespace}). Internal: the safety readout and the validator read
- * it, and a consumer reads the result there, on `notAssessed` and as `UNKNOWN_ELEMENT`. Both
+ * it, and a consumer reads the result there, on `notAssessed` and as `FHIR_UNKNOWN_ELEMENT`. Both
  * writers read it too, and refuse a model that carries it.
  *
  * @param node - Any model node.
@@ -701,7 +702,7 @@ export function list(items: readonly FhirNode[]): FhirList {
  * @example
  * ```ts
  * import { getProperty, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","active":true}');
+ * const resource = parseResource('{"resourceType":"Patient","active":true}');
  * getProperty(resource, "active"); // the `active` primitive node
  * ```
  */
@@ -727,7 +728,7 @@ export function getProperty(node: FhirComplex, name: string): FhirNode | undefin
  * @example
  * ```ts
  * import { getAllProperties, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":"final","status":"entered-in-error"}');
+ * const resource = parseResource('{"resourceType":"Observation","status":"final","status":"entered-in-error"}');
  * getAllProperties(resource, "status").length; // 2, both values are readable
  * ```
  */
@@ -789,7 +790,7 @@ export function writesProperty(node: FhirComplex, name: string): boolean {
  * @example
  * ```ts
  * import { parseResource, resourceType } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","id":"1"}');
+ * const resource = parseResource('{"resourceType":"Patient","id":"1"}');
  * resourceType(resource); // "Patient"
  * ```
  */

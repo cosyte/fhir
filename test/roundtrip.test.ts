@@ -26,20 +26,20 @@ describe("byte-identical round-trip (golden files)", () => {
 
   it.each(files)("round-trips %s byte-for-byte", (file) => {
     const source = golden(file);
-    const { resource } = parseResource(source);
+    const resource = parseResource(source);
     expect(serializeResource(resource)).toBe(source);
   });
 
   it("is idempotent (a second round-trip changes nothing)", () => {
     for (const file of files) {
-      const once = serializeResource(parseResource(golden(file)).resource);
-      const twice = serializeResource(parseResource(once).resource);
+      const once = serializeResource(parseResource(golden(file)));
+      const twice = serializeResource(parseResource(once));
       expect(twice).toBe(once);
     }
   });
 
   it("preserves decimal trailing zeros and 64-bit magnitude specifically", () => {
-    const out = serializeResource(parseResource(golden("observation-decimals.json")).resource);
+    const out = serializeResource(parseResource(golden("observation-decimals.json")));
     expect(out).toContain('"value":70.0');
     expect(out).toContain('"value":0.010');
     expect(out).toContain('"value":0.0000000010');

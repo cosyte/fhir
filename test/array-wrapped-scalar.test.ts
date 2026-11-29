@@ -17,7 +17,7 @@ import {
   readSafety,
   serializeResource,
   serializeResourceXml,
-  VALIDATION_CODES,
+  FHIR_VALIDATION_CODES,
   validateResource,
 } from "../src/index.js";
 
@@ -52,7 +52,7 @@ const REPORTED_VALUE =
 describe("an array-wrapped 0..1 element (generic converter output)", () => {
   describe("the reported document", () => {
     it("reports the retraction rather than reading the record as live", () => {
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       const safety = readSafety(resource);
 
       expect(safety.retracted).toBe(true);
@@ -61,7 +61,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     });
 
     it("refuses to affirm the resource is summarizable, and says where", () => {
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       const safety = readSafety(resource);
 
       expect(safety.safeToSummarize).toBe(false);
@@ -72,15 +72,15 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     });
 
     it("no longer validates clean", () => {
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       const result = validateResource(resource);
 
       expect(result.valid).toBe(false);
-      const wrapped = req(result.issues.find((i) => i.code === "ARRAY_WRAPPED_SCALAR"));
+      const wrapped = req(result.issues.find((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR"));
       expect(wrapped.severity).toBe("error");
       expect(wrapped.expression).toBe("Observation.status");
       // The retraction is surfaced alongside it, not swallowed by the structural finding.
-      expect(result.issues.some((i) => i.code === "RETRACTED_RESOURCE")).toBe(true);
+      expect(result.issues.some((i) => i.code === "FHIR_RETRACTED_RESOURCE")).toBe(true);
     });
   });
 
@@ -96,9 +96,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       '"code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}';
 
     it("finds a type-scoped negation behind an array-wrapped resourceType", () => {
-      const { resource } = parseResource(
-        `{"resourceType":["AllergyIntolerance"],${NO_KNOWN_ALLERGY}}`,
-      );
+      const resource = parseResource(`{"resourceType":["AllergyIntolerance"],${NO_KNOWN_ALLERGY}}`);
       const safety = readSafety(resource);
 
       expect(safety.negations).toEqual(["no-known-allergy"]);
@@ -110,7 +108,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("finds a type-scoped negation behind a duplicated resourceType", () => {
       // The sibling route to the same suppression: `resourceType` is first-wins, so the document
       // reads as an Observation and AllergyIntolerance's "no known allergy" is never looked for.
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"Observation","resourceType":"AllergyIntolerance",${NO_KNOWN_ALLERGY}}`,
       );
       const safety = readSafety(resource);
@@ -122,13 +120,13 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
     it("still reports the structural fault when the type is unreadable", () => {
       const result = validateResource(
-        parseResource('{"resourceType":["Immunization"],"status":["not-done"]}').resource,
+        parseResource('{"resourceType":["Immunization"],"status":["not-done"]}'),
       );
 
       expect(result.valid).toBe(false);
-      expect(result.issues.map((i) => i.code)).toContain("RESOURCE_TYPE_UNKNOWN");
+      expect(result.issues.map((i) => i.code)).toContain("FHIR_RESOURCE_TYPE_UNKNOWN");
       // …and does not stop there: the safety layer still runs against the type the document names.
-      expect(result.issues.filter((i) => i.code === "ARRAY_WRAPPED_SCALAR")).toHaveLength(2);
+      expect(result.issues.filter((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR")).toHaveLength(2);
     });
   });
 
@@ -162,7 +160,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     ];
 
     it.each(cases)("flags an array-wrapped %s", (_name, json, location) => {
-      const { resource } = parseResource(json);
+      const resource = parseResource(json);
       expect(readSafety(resource).arrayWrappedScalars).toEqual([location]);
       expect(readSafety(resource).safeToSummarize).toBe(false);
     });
@@ -171,12 +169,12 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const refuted = parseResource(
         '{"resourceType":"Condition","clinicalStatus":{"coding":[{"code":"active"}]},' +
           '"verificationStatus":[{"coding":[{"code":"refuted"}]}]}',
-      ).resource;
+      );
       expect(readSafety(refuted).negations).toContain("refuted");
 
       const doNotPerform = parseResource(
         '{"resourceType":"MedicationRequest","status":["active"],"doNotPerform":[true]}',
-      ).resource;
+      );
       expect(readSafety(doNotPerform).negations).toContain("do-not-perform");
       expect(readSafety(doNotPerform).doNotPerform).toBe(true);
     });
@@ -194,15 +192,16 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("fails closed on a doubly-wrapped value the JSON reader cannot model", () => {
       // The JSON reader still does not model a nested array: it reads `[["entered-in-error"]]` as a
       // list holding an empty object and the inner value is not recoverable from the model. What it
-      // no longer does is leave that unsaid. `NESTED_ARRAY` now names the position on both channels
-      // (see test/nested-array.test.ts); the older UNKNOWN_PROPERTY warning is still raised too. The
+      // no longer does is leave that unsaid. `FHIR_NESTED_ARRAY` now names the position on both channels
+      // (see test/nested-array.test.ts); the older FHIR_UNKNOWN_PROPERTY warning is still raised too. The
       // direction is what matters here and it is unchanged: the document is **refused**, never
       // affirmed.
-      const { resource, issues } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":[["entered-in-error"]]}',
       );
-      expect(issues.map((i) => i.code)).toContain("UNKNOWN_PROPERTY");
-      expect(issues.map((i) => i.code)).toContain("NESTED_ARRAY");
+      const issues = resource.warnings;
+      expect(issues.map((i) => i.code)).toContain("FHIR_UNKNOWN_PROPERTY");
+      expect(issues.map((i) => i.code)).toContain("FHIR_NESTED_ARRAY");
       expect(readSafety(resource).nestedArrays).toEqual(["Observation.status[0]"]);
 
       const safety = readSafety(resource);
@@ -235,7 +234,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     const CLINICAL_ACTIVE = '"clinicalStatus":{"coding":[{"code":"active"}]}';
 
     it("reads a refuted verificationStatus through the wrapper", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"verificationStatus":{"coding":[{"code":["refuted"]}]}}',
       );
@@ -246,7 +245,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("reads a recorded no-known-allergy through the wrapper", () => {
       // The sharpest of the three: read wrong, this is an allergy *to* 716186003 rather than a
       // recorded absence of allergy.
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"code":{"coding":[{"system":"http://snomed.info/sct","code":["716186003"]}]}}',
       );
@@ -255,18 +254,18 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     });
 
     it("reads a retraction in verificationStatus through the wrapper", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":["entered-in-error"]}]}}',
       );
       expect(isRetracted(resource)).toBe(true);
       expect(readSafety(resource).retracted).toBe(true);
-      expect(validateResource(resource).issues.some((i) => i.code === "RETRACTED_RESOURCE")).toBe(
-        true,
-      );
+      expect(
+        validateResource(resource).issues.some((i) => i.code === "FHIR_RETRACTED_RESOURCE"),
+      ).toBe(true);
     });
 
     it("reads it when both halves are wrapped, and when the element is wrapped too", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"AllergyIntolerance","clinicalStatus":[{"coding":[{"code":["active"]}]}],' +
           '"code":{"coding":[{"system":["http://snomed.info/sct"],"code":["716186003"]}]}}',
       );
@@ -277,7 +276,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("never invents a (system, code) pair the sender did not write", () => {
       // The property that had to hold however this was closed. Neither system is paired with
       // `716186003` in any position the sender wrote, so `no-known-allergy` must not be claimed.
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"code":{"coding":[{"system":["http://example.org/local","http://snomed.info/sct"],' +
           '"code":["716186003","227493005"]}]}}',
@@ -290,7 +289,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       // `["716186003", null]` is two entries, not one: a `null` in a primitive array marks a position
       // whose value is absent but whose `_`-sibling may carry an extension. So SNOMED sits in position
       // 2 and `716186003` in position 1, and the pair exists in no position the sender wrote.
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"code":{"coding":[{"system":[null,"http://snomed.info/sct"],"code":["716186003",null]},' +
           '{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"7980"}]}}',
@@ -305,20 +304,20 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const systemPadded = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"code":{"coding":[{"system":[null,"http://snomed.info/sct"],"code":"716186003"}]}}',
-      ).resource;
+      );
       expect(readSafety(systemPadded).noKnownAllergy).toBe(false);
 
       const codePadded = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"code":{"coding":[{"system":"http://snomed.info/sct","code":[null,"716186003"]}]}}',
-      ).resource;
+      );
       expect(readSafety(codePadded).noKnownAllergy).toBe(false);
     });
 
     it("reports the Coding it declined to read, so nothing is affirmed over it", () => {
       // The unread multi-position case must never come back `safeToSummarize: true`: a refutation
       // could be sitting in it, and the location is the only thing that says so.
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"verificationStatus":{"coding":[{"code":["refuted","confirmed"]}]}}',
       );
@@ -335,7 +334,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     });
 
     it("reports the wrapper it did read, too, and validates as an error", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"AllergyIntolerance",${CLINICAL_ACTIVE},` +
           '"code":{"coding":[{"system":["http://snomed.info/sct"],"code":["716186003"]}]}}',
       );
@@ -349,13 +348,13 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
       const result = validateResource(resource);
       expect(result.valid).toBe(false);
-      const wrapped = result.issues.filter((i) => i.code === "ARRAY_WRAPPED_SCALAR");
+      const wrapped = result.issues.filter((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR");
       expect(wrapped).toHaveLength(2);
       expect(wrapped.every((i) => i.severity === "error")).toBe(true);
     });
 
     it("reports one location per Coding however many members repeated the name", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":["a","b"],' +
           '"code":["c","d"]}]}}',
       );
@@ -365,7 +364,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     });
 
     it("indexes each Coding of a CodeableConcept separately", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Condition","code":{"coding":[{"code":"synthetic-1"},' +
           '{"system":["http://example.org/local"],"code":["synthetic-2"]}]}}',
       );
@@ -393,8 +392,8 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
         const wrapped = bare.replace(/"(system|code)":("[^"]*")/g, '"$1":[$2]');
         expect(wrapped).not.toBe(bare);
 
-        const bareSafety = readSafety(parseResource(bare).resource);
-        const wrappedSafety = readSafety(parseResource(wrapped).resource);
+        const bareSafety = readSafety(parseResource(bare));
+        const wrappedSafety = readSafety(parseResource(wrapped));
 
         expect(wrappedSafety.negations).toEqual(bareSafety.negations);
         expect(wrappedSafety.noKnownAllergy).toBe(bareSafety.noKnownAllergy);
@@ -412,30 +411,30 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
         '{"resourceType":"AllergyIntolerance","verificationStatus":{"coding":[{"system":' +
           '"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",' +
           '"code":["entered-in-error"]}]}}',
-      ).resource;
+      );
       const ait1Result = validateResource(ait1);
       expect(ait1Result.issues.some((i) => i.constraint === "ait-1")).toBe(false);
-      expect(ait1Result.issues.some((i) => i.code === "ARRAY_WRAPPED_SCALAR")).toBe(true);
+      expect(ait1Result.issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR")).toBe(true);
       expect(ait1Result.valid).toBe(false);
 
       const con4 = parseResource(
         '{"resourceType":"Condition","abatementBoolean":true,"clinicalStatus":{"coding":' +
           '[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical",' +
           '"code":["resolved"]}]}}',
-      ).resource;
+      );
       const con4Result = validateResource(con4);
       expect(con4Result.issues.some((i) => i.constraint === "con-4")).toBe(false);
-      expect(con4Result.issues.some((i) => i.code === "ARRAY_WRAPPED_SCALAR")).toBe(true);
+      expect(con4Result.issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR")).toBe(true);
       expect(con4Result.valid).toBe(false);
     });
 
     it("round-trips the wrapper rather than laundering it away", () => {
       const source =
         '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":["entered-in-error"]}]}}';
-      const rewritten = serializeResource(parseResource(source).resource);
+      const rewritten = serializeResource(parseResource(source));
       expect(rewritten).toBe(source);
 
-      const reread = readSafety(parseResource(rewritten).resource);
+      const reread = readSafety(parseResource(rewritten));
       expect(reread.retracted).toBe(true);
       expect(reread.safeToSummarize).toBe(false);
     });
@@ -447,10 +446,10 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       // `Observation.component[i].code`, a backbone element nobody reports, and takes the FIRST LOINC
       // coding that has a vital-signs units entry. Making the wrapped `8867-4` readable let it win
       // over the `8480-6` (systolic BP, requires `mm[Hg]`) written beside it, so a TRUE
-      // VITAL_SIGN_UNIT_NONCONFORMANT error against a `/min` value disappeared and the document came
+      // FHIR_VITAL_SIGN_UNIT_NONCONFORMANT error against a `/min` value disappeared and the document came
       // back `valid: true` with no diagnostic at all. Base refused it; a false valid is the one
       // direction the fail-safe contract forbids. All codes/values here are synthetic.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"final",' +
           '"category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category",' +
           '"code":"vital-signs"}]}],' +
@@ -461,7 +460,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       );
       const result = validateResource(resource);
 
-      expect(result.issues.some((i) => i.code === "VITAL_SIGN_UNIT_NONCONFORMANT")).toBe(true);
+      expect(result.issues.some((i) => i.code === "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT")).toBe(true);
       expect(result.valid).toBe(false);
     });
 
@@ -470,7 +469,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       // `referenceRange.type` and `component.code` are not reported, so they are not read through a
       // wrapper either. Under-reading is the safe direction and it is the pre-existing behaviour;
       // widening it means widening the reporting rule first, in its own change.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"final","interpretation":[{"coding":' +
           '[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",' +
           '"code":["H"]}]}]}',
@@ -493,11 +492,11 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const wrapped = parseResource(
         `{"resourceType":"AllergyIntolerance","code":{"coding":[{${inner},` +
           '"code":["716186003"],"code":"227493005"}]}}',
-      ).resource;
+      );
       const bare = parseResource(
         `{"resourceType":"AllergyIntolerance","code":{"coding":[{${inner},` +
           '"code":"716186003","code":"227493005"}]}}',
-      ).resource;
+      );
 
       // Compared through `readSafety`, which is the windowed read path. `codingsOf` is the public,
       // unwindowed read and stays on its pre-existing behaviour by design (see the regression test
@@ -512,7 +511,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const empty = parseResource(
         '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":' +
           '"http://snomed.info/sct","code":[]}]}}',
-      ).resource;
+      );
       expect(codingsOf(getProperty(empty, "code"))).toEqual([
         { system: "http://snomed.info/sct", code: undefined },
       ]);
@@ -525,7 +524,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const nested = parseResource(
         '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":' +
           '"http://snomed.info/sct","code":[["716186003"]]}]}}',
-      ).resource;
+      );
       expect(readSafety(nested).noKnownAllergy).toBe(false);
       expect(readSafety(nested).safeToSummarize).toBe(false);
       expect(readSafety(nested).nestedArrays).toEqual([
@@ -539,7 +538,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const bareCoding = parseResource(
         '{"resourceType":"AllergyIntolerance","code":{"coding":{"system":' +
           '"http://snomed.info/sct","code":["716186003"]}}}',
-      ).resource;
+      );
       expect(readSafety(bareCoding).noKnownAllergy).toBe(true);
       expect(readSafety(bareCoding).arrayWrappedScalars).toEqual([
         "AllergyIntolerance.code.coding.code",
@@ -548,7 +547,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const contained = parseResource(
         '{"resourceType":"Patient","contained":[{"resourceType":"Condition",' +
           '"verificationStatus":{"coding":[{"code":["entered-in-error"]}]}}]}',
-      ).resource;
+      );
       expect(readSafety(contained).arrayWrappedScalars).toEqual([
         "Patient.contained[0].verificationStatus.coding[0].code",
       ]);
@@ -558,7 +557,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const conformant = parseResource(
         '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":' +
           '"http://snomed.info/sct","code":"227493005"}]}}',
-      ).resource;
+      );
       expect(readSafety(conformant).arrayWrappedScalars).toEqual([]);
       expect(readSafety(conformant).safeToSummarize).toBe(true);
 
@@ -566,20 +565,20 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       // its codings are none of this rule's business.
       const elsewhere = parseResource(
         '{"resourceType":"Observation","status":"final","category":[{"coding":[{"code":["x"]}]}]}',
-      ).resource;
+      );
       expect(readSafety(elsewhere).arrayWrappedScalars).toEqual([]);
 
       // …and `Questionnaire` is not a safety type at all, so its repeating `code` stays untouched.
       const questionnaire = parseResource(
         '{"resourceType":"Questionnaire","status":"active","code":[{"code":["synthetic-1"]}]}',
-      ).resource;
+      );
       expect(readSafety(questionnaire).arrayWrappedScalars).toEqual([]);
     });
   });
 
   describe("nested resources", () => {
     it("flags a wrapped element on a contained resource", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Patient","contained":[{"resourceType":"Observation",' +
           '"status":["entered-in-error"]}]}',
       );
@@ -587,7 +586,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     });
 
     it("flags a wrapped element on a Bundle entry resource", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Bundle","type":"collection","entry":[{"resource":' +
           '{"resourceType":"Observation","status":["entered-in-error"]}}]}',
       );
@@ -597,7 +596,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
   describe("it never flags a conformant document (no false errors)", () => {
     it("leaves a spec-clean resource exactly as it was", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"entered-in-error","code":{"text":"synthetic"}}',
       );
       const safety = readSafety(resource);
@@ -610,7 +609,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
     it("leaves a genuinely repeating element alone", () => {
       // `Observation.category` is 0..*, `identifier` is 0..*: an array is the correct encoding.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"final","identifier":[{"value":"synthetic-1"}],' +
           '"category":[{"coding":[{"code":"vital-signs"}]}]}',
       );
@@ -626,23 +625,23 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const questionnaire = parseResource(
         '{"resourceType":"Questionnaire","status":"active","code":[{"code":"synthetic-1"},' +
           '{"code":"synthetic-2"}]}',
-      ).resource;
+      );
       expect(readSafety(questionnaire).arrayWrappedScalars).toEqual([]);
       expect(
-        validateResource(questionnaire).issues.some((i) => i.code === "ARRAY_WRAPPED_SCALAR"),
+        validateResource(questionnaire).issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_SCALAR"),
       ).toBe(false);
 
       const structureDefinition = parseResource(
         '{"resourceType":"StructureDefinition","status":"draft","differential":{"element":' +
           '[{"path":"Observation.value[x]","code":[{"code":"a"},{"code":"b"}]}]}}',
-      ).resource;
+      );
       expect(readSafety(structureDefinition).arrayWrappedScalars).toEqual([]);
     });
 
     it("does not flag a nested backbone element whose cardinality it cannot know", () => {
       // `Observation.component` is a backbone element, not a resource root. This library has no
       // per-resource model, so it says nothing there rather than guessing.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":"final","component":[{"code":["x"]}]}',
       );
       expect(readSafety(resource).arrayWrappedScalars).toEqual([]);
@@ -658,7 +657,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     // the value inside it past every other check.
 
     it("reports the wrapper AND the out-of-binding code inside it, at their own locations", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"MedicationStatement","status":["taken"],' +
           '"medicationCodeableConcept":{"text":"synthetic drug"},' +
           '"subject":{"reference":"Patient/synthetic-1"}}',
@@ -667,8 +666,8 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
       // `taken` is the STU3 spelling R4 replaced, so it is a real value outside the R4 code set.
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toEqual([
-        "CODE_INVALID at MedicationStatement.status[0]",
-        "ARRAY_WRAPPED_SCALAR at MedicationStatement.status",
+        "FHIR_CODE_INVALID at MedicationStatement.status[0]",
+        "FHIR_ARRAY_WRAPPED_SCALAR at MedicationStatement.status",
       ]);
       expect(result.valid).toBe(false);
       expect(readSafety(resource).arrayWrappedScalars).toEqual(["MedicationStatement.status"]);
@@ -678,7 +677,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("reports the wrapper AND the cardinality violation the wrapper itself creates", () => {
       // Two occurrences of a `1..1` element. The wrapper report answers "this is not how FHIR JSON
       // spells a singleton"; the cardinality finding answers "and there are two of them".
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Immunization","status":["completed","not-done"],' +
           '"vaccineCode":{"text":"synthetic vaccine"},"patient":{"reference":"Patient/synthetic-1"},' +
           '"occurrenceDateTime":"2026-01-01"}',
@@ -686,10 +685,10 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       const result = validateResource(resource);
 
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-        "CARDINALITY_MAX at Immunization.status",
+        "FHIR_CARDINALITY_MAX at Immunization.status",
       );
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-        "ARRAY_WRAPPED_SCALAR at Immunization.status",
+        "FHIR_ARRAY_WRAPPED_SCALAR at Immunization.status",
       );
       // …and the negation written inside the wrapper is still read, which is the whole point of
       // reading through it rather than past it.
@@ -699,13 +698,13 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
     it("still reports the wrapper on a value that is otherwise perfectly conformant", () => {
       // The wrapper is a finding in its own right: nothing about the value excuses it.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"DiagnosticReport","status":["final"],"code":{"text":"synthetic panel"}}',
       );
       const result = validateResource(resource);
 
       expect(result.issues.map((i) => `${i.code} at ${i.expression}`)).toEqual([
-        "ARRAY_WRAPPED_SCALAR at DiagnosticReport.status",
+        "FHIR_ARRAY_WRAPPED_SCALAR at DiagnosticReport.status",
       ]);
       expect(result.valid).toBe(false);
     });
@@ -721,7 +720,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
           '"occurrenceDateTime":"2026-01-01"}',
         '{"resourceType":"DiagnosticReport","status":"final","code":{"text":"synthetic panel"}}',
       ]) {
-        const { resource } = parseResource(json);
+        const resource = parseResource(json);
         expect(validateResource(resource).issues, json).toEqual([]);
         expect(readSafety(resource).arrayWrappedScalars, json).toEqual([]);
       }
@@ -730,7 +729,7 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
   describe("diagnostics stay value-free", () => {
     it("reports locations only, never the wrapped value", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":["entered-in-error"],"code":[{"text":"SECRET"}]}',
       );
       const serialized = JSON.stringify(validateResource(resource).issues);
@@ -746,13 +745,13 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
 
   describe("arrayWrappedScalars() addresses the element, like its siblings", () => {
     it("takes the FHIRPath prefix the caller supplies", () => {
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       expect(arrayWrappedScalars(resource, "Observation")).toEqual(["Observation.status"]);
       expect(arrayWrappedScalars(resource, "$this")).toEqual(["$this.status"]);
     });
 
     it("reports one location per element however many members carry the wrapper", () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"Observation","status":["final"],"status":["entered-in-error"]}',
       );
       expect(arrayWrappedScalars(resource, "Observation")).toEqual(["Observation.status"]);
@@ -767,11 +766,11 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       // survivor was conformant and the re-read clean. That is closed (both writers refuse). The
       // array route never laundered here, because the model keeps the list and the writer emits it
       // back. Pinned so a future writer change cannot quietly introduce that laundering.
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       const rewritten = serializeResource(resource);
       expect(rewritten).toBe(REPORTED);
 
-      const reread = readSafety(parseResource(rewritten).resource);
+      const reread = readSafety(parseResource(rewritten));
       expect(reread.retracted).toBe(true);
       expect(reread.safeToSummarize).toBe(false);
     });
@@ -791,11 +790,11 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
      * the two: the retraction read `true` on both sides. What vanished was the refusal to affirm
      * over a document nobody can read unambiguously.
      *
-     * Closed by `UNSERIALIZABLE_ARRAY_WRAPPER` (`xml-array-wrapper.test.ts` owns the predicate). What
+     * Closed by `FHIR_UNSERIALIZABLE_ARRAY_WRAPPER` (`xml-array-wrapper.test.ts` owns the predicate). What
      * this asserts is the boundary: the JSON route is unchanged and still hands the wrapper back.
      */
     it("no longer launders it across the format boundary: the XML writer refuses", () => {
-      const { resource } = parseResource(REPORTED);
+      const resource = parseResource(REPORTED);
       const before = readSafety(resource);
       expect(before.arrayWrappedScalars).toEqual(["Observation.status"]);
       expect(before.safeToSummarize).toBe(false);
@@ -809,14 +808,14 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
       }
       expect(err).toBeInstanceOf(FhirSerializeError);
       expect(err).toMatchObject({
-        code: "UNSERIALIZABLE_ARRAY_WRAPPER",
+        code: "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
         locations: ["Observation.status"],
       });
 
       // The route that stays open, asserted rather than promised: JSON writes the wrapper back and
       // the re-read reproduces every finding, including the retraction the XML trip used to keep.
       expect(serializeResource(resource)).toBe(REPORTED);
-      const back = readSafety(parseResource(serializeResource(resource)).resource);
+      const back = readSafety(parseResource(serializeResource(resource)));
       expect(back.arrayWrappedScalars).toEqual(["Observation.status"]);
       expect(back.safeToSummarize).toBe(false);
       expect(back.retracted).toBe(true);
@@ -826,12 +825,12 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
     it("still does not extend the SAFETY layer's cardinality rule to reach it", () => {
       // The bound that has NOT moved, and the one the scope of this whole rule rests on: `value[x]`
       // is a `0..1` choice, and it is still not one of the elements this layer reads to reach a
-      // safety verdict, so an array around it draws **no** ARRAY_WRAPPED_SCALAR and does not move
+      // safety verdict, so an array around it draws **no** FHIR_ARRAY_WRAPPED_SCALAR and does not move
       // `safeToSummarize`. Widening that table to every `0..1` element in R4 is a per-resource
       // model, which this library does not have and this layer must not become. What closed is the
       // silence, and it closed in the VALUE layer, which has a cardinality for this one position
       // without needing such a table (the block below).
-      const { resource } = parseResource(REPORTED_VALUE);
+      const resource = parseResource(REPORTED_VALUE);
 
       expect(readSafety(resource).arrayWrappedScalars).toEqual([]);
       expect(readSafety(resource).safeToSummarize).toBe(true);
@@ -854,28 +853,28 @@ describe("an array-wrapped 0..1 element (generic converter output)", () => {
  * per-resource model this library does not have. So the report takes its cardinality from the walk
  * the VALUE readout already does -- the eleven `value[x]` variant names -- at the two positions R4
  * spells them, `Observation.value[x]` and `Observation.component.value[x]`, both `0..1`
- * (observation.html). One window, and the validator's `ARRAY_WRAPPED_CHOICE`, the readout's own
+ * (observation.html). One window, and the validator's `FHIR_ARRAY_WRAPPED_CHOICE`, the readout's own
  * `encodingIssue` channel and the XML write refusal all read it rather than each deciding one.
  *
  * All values here are synthetic.
  */
 describe("an array-wrapped `value[x]` choice (the same converter output, at the dose)", () => {
   it("AC-3: reports the position through a stable published code a caller can switch on", () => {
-    const { resource } = parseResource(REPORTED_VALUE);
+    const resource = parseResource(REPORTED_VALUE);
     const result = validateResource(resource);
 
-    const wrapped = req(result.issues.find((i) => i.code === "ARRAY_WRAPPED_CHOICE"));
+    const wrapped = req(result.issues.find((i) => i.code === "FHIR_ARRAY_WRAPPED_CHOICE"));
     expect(wrapped.severity).toBe("error");
     expect(wrapped.expression).toBe("Observation.valueQuantity");
     expect(wrapped.type).toBe("structure");
     expect(result.valid).toBe(false);
     // The published registry is the switch: the code is a member of it, not a string this test made
     // up, which is what makes it something a caller can branch on.
-    expect(VALIDATION_CODES.ARRAY_WRAPPED_CHOICE).toBe("ARRAY_WRAPPED_CHOICE");
+    expect(FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE).toBe("FHIR_ARRAY_WRAPPED_CHOICE");
   });
 
   it("AC-3: hands back no magnitude, unit or code taken from inside the wrapper", () => {
-    const { resource } = parseResource(REPORTED_VALUE);
+    const resource = parseResource(REPORTED_VALUE);
     const value = req(readObservationValue(resource));
 
     // The variant that is present IS reported: that is the position, not the content.
@@ -894,10 +893,10 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
   it("AC-3: the readout's own channel carries the SAME code the validator raises", () => {
     // The channel `readObservationValue` did not have. Two vocabularies for one encoding fault is
     // how a caller that switches on one and reads the other ends up disagreeing with itself.
-    const { resource } = parseResource(REPORTED_VALUE);
+    const resource = parseResource(REPORTED_VALUE);
     const value = req(readObservationValue(resource));
 
-    expect(value.encodingIssue).toBe(VALIDATION_CODES.ARRAY_WRAPPED_CHOICE);
+    expect(value.encodingIssue).toBe(FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE);
     expect(validateResource(resource).issues.some((i) => i.code === value.encodingIssue)).toBe(
       true,
     );
@@ -910,17 +909,17 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     const component = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"component":[{"code":{"text":"synthetic"},"valueQuantity":[{"value":5,"code":"mg"}]}]}',
-    ).resource;
+    );
     expect(validateResource(component).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.component[0].valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.component[0].valueQuantity",
     );
 
     const contained = parseResource(
       '{"resourceType":"Patient","contained":[{"resourceType":"Observation","status":"final",' +
         '"valueQuantity":[{"value":5,"code":"mg"}]}]}',
-    ).resource;
+    );
     expect(validateResource(contained).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Patient.contained[0].valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Patient.contained[0].valueQuantity",
     );
   });
 
@@ -929,16 +928,16 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     // carry. What must not happen is a number parsed out of the text: `"5 mg"` is one character
     // class away from a dose, and reading it would be inventing the content rather than tolerating
     // the form. The position is reported instead.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"valueQuantity":["5 mg"]}',
     );
     const value = req(readObservationValue(resource));
 
     expect(value.quantity).toBeUndefined();
-    expect(value.encodingIssue).toBe(VALIDATION_CODES.ARRAY_WRAPPED_CHOICE);
+    expect(value.encodingIssue).toBe(FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE);
     expect(validateResource(resource).issues.map((i) => `${i.code} at ${i.expression}`)).toContain(
-      "ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
+      "FHIR_ARRAY_WRAPPED_CHOICE at Observation.valueQuantity",
     );
     expect(validateResource(resource).valid).toBe(false);
   });
@@ -965,9 +964,9 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
     ];
 
     for (const json of outside) {
-      const { resource } = parseResource(json);
+      const resource = parseResource(json);
       expect(
-        validateResource(resource).issues.some((i) => i.code === "ARRAY_WRAPPED_CHOICE"),
+        validateResource(resource).issues.some((i) => i.code === "FHIR_ARRAY_WRAPPED_CHOICE"),
         json,
       ).toBe(false);
       expect(readSafety(resource).arrayWrappedScalars, json).toEqual([]);
@@ -980,7 +979,7 @@ describe("an array-wrapped `value[x]` choice (the same converter output, at the 
   it("AC-6: leaves a conformant, unwrapped `value[x]` completely alone", () => {
     // The other pole of the same control. Without it every row above could be passing because the
     // check never fires at all.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"valueQuantity":{"value":5,"system":"http://unitsofmeasure.org","code":"mg"}}',
     );

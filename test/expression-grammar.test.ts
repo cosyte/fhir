@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ISSUE_CODES, parseResource, parseResourceXml, WITHHELD } from "../src/index.js";
+import { FHIR_WARNING_CODES, parseResource, parseResourceXml, WITHHELD } from "../src/index.js";
 
 /**
  * Every diagnostic a reader emits carries an `expression`, and R4 defines
@@ -70,17 +70,17 @@ function fixtures(extension: string): string[] {
 
 function expressionsOf(
   docs: readonly string[],
-  read: (s: string) => { issues: readonly { expression: string }[] },
+  read: (s: string) => { warnings: readonly { position: { expression: string } }[] },
 ): string[] {
   const out: string[] = [];
   for (const doc of docs) {
-    let issues: readonly { expression: string }[];
+    let warnings: readonly { position: { expression: string } }[];
     try {
-      issues = read(doc).issues;
+      warnings = read(doc).warnings;
     } catch {
-      continue; // a fatal carries no issue list, and this suite grades the warning channel
+      continue; // a fatal carries no warning list, and this suite grades the warning channel
     }
-    for (const issue of issues) out.push(issue.expression);
+    for (const warning of warnings) out.push(warning.position.expression);
   }
   return out;
 }
@@ -116,32 +116,34 @@ describe("a diagnostic expression is a location, never a sentence", () => {
   it("the two shapes that carried prose now carry a bare location and say why in the code", () => {
     const onObject = parseResource(
       '{"resourceType":"Patient","name":{"family":"Roe"},"_name":{"id":"z"}}',
-    ).issues;
+    ).warnings;
     expect(onObject).toEqual([
       {
-        code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION,
-        severity: "warning",
-        expression: "Patient.name",
+        code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+        message: expect.any(String) as string,
+        position: { expression: "Patient.name" },
       },
     ]);
 
     const onComplexArray = parseResource(
       '{"resourceType":"Patient","contact":[{"name":{"text":"X"}}],"_contact":[{"id":"z"}]}',
-    ).issues;
+    ).warnings;
     expect(onComplexArray).toEqual([
       {
-        code: ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION,
-        severity: "warning",
-        expression: "Patient.contact",
+        code: FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
+        message: expect.any(String) as string,
+        position: { expression: "Patient.contact" },
       },
     ]);
   });
 
   it("a withheld segment is still a location, not a sentence about the name it withheld", () => {
-    const { issues } = parseResource(
+    const issues = parseResource(
       '{"resourceType":"Patient","Not An Element":{"x":1},"_Not An Element":{"id":"z"}}',
+    ).warnings;
+    const misplaced = issues.filter(
+      (i) => i.code === FHIR_WARNING_CODES.FHIR_MISPLACED_PRIMITIVE_EXTENSION,
     );
-    const misplaced = issues.filter((i) => i.code === ISSUE_CODES.MISPLACED_PRIMITIVE_EXTENSION);
-    expect(misplaced.map((i) => i.expression)).toEqual([`Patient.${WITHHELD}`]);
+    expect(misplaced.map((i) => i.position.expression)).toEqual([`Patient.${WITHHELD}`]);
   });
 });

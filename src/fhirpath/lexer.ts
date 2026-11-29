@@ -8,14 +8,14 @@
  * it recognizes the token classes the R4 / US Core invariant set uses, path identifiers, string /
  * number / boolean literals, environment variables (`%resource`), special variables (`$this`), and the
  * operator/punctuation symbols, and **refuses anything it does not recognize** by throwing
- * {@link ./errors.js UnsupportedFhirPathError}, so a construct outside the subset can never be
+ * {@link ./errors.js FhirPathError}, so a construct outside the subset can never be
  * silently mis-tokenized into a wrong parse (the fail-safe: unevaluable → *unchecked*,
  * never a false pass).
  *
  * @packageDocumentation
  */
 
-import { UnsupportedFhirPathError } from "./errors.js";
+import { FhirPathError } from "./errors.js";
 
 /** The kind of a lexed {@link Token}. */
 export type TokenType =
@@ -98,7 +98,7 @@ function readString(input: string, start: number): { value: string; next: number
       if (esc === "u") {
         const hex = input.slice(i + 2, i + 6);
         if (!/^[0-9a-fA-F]{4}$/.test(hex)) {
-          throw new UnsupportedFhirPathError(`invalid unicode escape at position ${String(i)}`);
+          throw new FhirPathError(`invalid unicode escape at position ${String(i)}`);
         }
         out += String.fromCharCode(Number.parseInt(hex, 16));
         i += 6;
@@ -106,7 +106,7 @@ function readString(input: string, start: number): { value: string; next: number
       }
       const mapped = STRING_ESCAPES[esc];
       if (mapped === undefined) {
-        throw new UnsupportedFhirPathError(`unsupported string escape \\${esc}`);
+        throw new FhirPathError(`unsupported string escape \\${esc}`);
       }
       out += mapped;
       i += 2;
@@ -115,7 +115,7 @@ function readString(input: string, start: number): { value: string; next: number
     out += ch;
     i += 1;
   }
-  throw new UnsupportedFhirPathError("unterminated string literal");
+  throw new FhirPathError("unterminated string literal");
 }
 
 /** Read a delimited `` `...` `` identifier starting at `start` (the opening backtick). */
@@ -125,11 +125,11 @@ function readDelimitedIdentifier(input: string, start: number): { value: string;
   while (i < input.length) {
     const ch = input.charAt(i);
     if (ch === "`") return { value: out, next: i + 1 };
-    if (ch === "\\") throw new UnsupportedFhirPathError("escapes in delimited identifiers");
+    if (ch === "\\") throw new FhirPathError("escapes in delimited identifiers");
     out += ch;
     i += 1;
   }
-  throw new UnsupportedFhirPathError("unterminated delimited identifier");
+  throw new FhirPathError("unterminated delimited identifier");
 }
 
 /** Read a numeric literal (integer or decimal, no exponent, FHIRPath number literals have none). */
@@ -148,7 +148,7 @@ function readNumber(input: string, start: number): { value: string; next: number
  *
  * @param input - The FHIRPath expression source.
  * @returns The tokens, in order (no end-of-input sentinel, the parser tracks its own position).
- * @throws {UnsupportedFhirPathError} on any character the bounded subset does not recognize, so an
+ * @throws {FhirPathError} on any character the bounded subset does not recognize, so an
  *   out-of-subset construct fails loudly rather than mis-lexing into a wrong parse.
  * @example
  * ```ts
@@ -186,7 +186,7 @@ export function tokenize(input: string): Token[] {
       }
       let j = i + 1;
       while (j < input.length && isIdentPart(input.charAt(j))) j += 1;
-      if (j === i + 1) throw new UnsupportedFhirPathError("malformed environment variable");
+      if (j === i + 1) throw new FhirPathError("malformed environment variable");
       tokens.push({ type: "envvar", value: input.slice(i + 1, j), pos: i });
       i = j;
       continue;
@@ -194,7 +194,7 @@ export function tokenize(input: string): Token[] {
     if (ch === "$") {
       let j = i + 1;
       while (j < input.length && isIdentPart(input.charAt(j))) j += 1;
-      if (j === i + 1) throw new UnsupportedFhirPathError("malformed special variable");
+      if (j === i + 1) throw new FhirPathError("malformed special variable");
       tokens.push({ type: "special", value: input.slice(i + 1, j), pos: i });
       i = j;
       continue;
@@ -223,7 +223,7 @@ export function tokenize(input: string): Token[] {
       i += 1;
       continue;
     }
-    throw new UnsupportedFhirPathError(`unexpected character '${ch}' at position ${String(i)}`);
+    throw new FhirPathError(`unexpected character '${ch}' at position ${String(i)}`);
   }
   return tokens;
 }

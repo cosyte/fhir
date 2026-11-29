@@ -15,7 +15,7 @@
     "writers-refuse-foreign-namespace.md": {
       "level": "patch",
       "breakCandidate": true,
-      "observable": "`serializeResource` and `serializeResourceXml` throw `FhirSerializeError` (`UNSERIALIZABLE_FOREIGN_NAMESPACE`) on a model read from XML that holds an element in a namespace other than its parent's, where they used to return a document, and `serializeResource` throws `UNSERIALIZABLE_FOREIGN_ROOT` on a root in a namespace other than FHIR's, where it used to return JSON",
+      "observable": "`serializeResource` and `serializeResourceXml` throw `FhirSerializeError` (`FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE`) on a model read from XML that holds an element in a namespace other than its parent's, where they used to return a document, and `serializeResource` throws `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` on a root in a namespace other than FHIR's, where it used to return JSON",
       "reason": "a write that used to succeed now throws, which narrows previously working public behaviour, so it is a break. It ships as a patch under the maintainers' decision that every release below 1.0 is a patch, and its changeset states the break and, in its `What a caller must change:` paragraph, what a caller must do"
     }
   }

@@ -31,13 +31,13 @@ import {
 
 /** The readout for a JSON document. */
 function safetyOf(json: string): SafetyReadout {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** The refusal `assertSafeToSummarize` raises for a JSON document, or `undefined` when it passes. */
 function refusalOf(json: string): FhirSafetyError | undefined {
   try {
-    assertSafeToSummarize(parseResource(json).resource);
+    assertSafeToSummarize(parseResource(json));
     return undefined;
   } catch (error) {
     if (error instanceof FhirSafetyError) return error;

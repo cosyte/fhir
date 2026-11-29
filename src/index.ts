@@ -22,6 +22,8 @@ export const VERSION: string = "0.1.19";
 // The no-data-loss core: precision-preserving primitives + generic model.
 export { FhirDecimal, decimal, wouldLosePrecisionAsDouble } from "./model/decimal.js";
 export { FhirInteger64, integer64 } from "./model/integer64.js";
+export { FHIR_VALUE_ERROR_CODES, FhirValueError } from "./model/errors.js";
+export type { FhirValueErrorCode } from "./model/errors.js";
 export {
   complex,
   getAllProperties,
@@ -57,9 +59,14 @@ export type { ParsedReference, ReferenceKind } from "./model/reference.js";
 
 // The JSON codec: precision-preserving read, conservative write, value-free diagnostics.
 export { parseResource } from "./codec/read.js";
-export type { ReadResult } from "./codec/read.js";
+export type { FhirResource, ReadResult } from "./codec/read.js";
 export { DEFAULT_MAX_DEPTH } from "./codec/options.js";
-export type { ParseLimits, ParseOptions } from "./codec/options.js";
+export type {
+  FhirParseLimits,
+  ParseLimits,
+  FhirParseOptions,
+  ParseOptions,
+} from "./codec/options.js";
 export { serializeResource } from "./codec/write.js";
 export { readRawJson } from "./codec/raw-json.js";
 export type {
@@ -82,12 +89,27 @@ export {
   unexpectedXmlContent,
   unknownProperty,
   FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
+  FHIR_WARNING_CODES,
   ISSUE_CODES,
 } from "./codec/issues.js";
-export type { FatalCode, FhirIssue, IssueCode, IssueSeverity } from "./codec/issues.js";
-export { FhirSerializeError, SERIALIZE_ERROR_CODES } from "./codec/serialize-guard.js";
-export type { SerializeErrorCode } from "./codec/serialize-guard.js";
+export type {
+  FatalCode,
+  FhirFatalCode,
+  FhirIssue,
+  FhirParseWarning,
+  FhirPosition,
+  FhirWarningCode,
+  IssueCode,
+  IssueSeverity,
+} from "./codec/issues.js";
+export {
+  FhirSerializeError,
+  FHIR_SERIALIZE_ERROR_CODES,
+  SERIALIZE_ERROR_CODES,
+} from "./codec/serialize-guard.js";
+export type { FhirSerializeErrorCode, SerializeErrorCode } from "./codec/serialize-guard.js";
 
 // Structural / cardinality / value-domain validation + value-free OperationOutcome.
 export { validateResource } from "./validate/validate.js";
@@ -97,11 +119,13 @@ export {
   diagnosticFor,
   validationIssue,
   CODE_SYSTEM_VERSION_RECORD_CODES,
+  CODE_SYSTEM_VERSION_RECORD_URI,
   CODE_SYSTEM_VERSION_RECORD_SYSTEM,
   ISSUE_SEVERITIES,
   ISSUE_TYPES,
   PROFILE_UNCHECKED_CONSTRAINTS,
   SLICE_UNCHECKED_REASONS,
+  FHIR_VALIDATION_CODES,
   VALIDATION_CODES,
 } from "./validate/issues.js";
 export type {
@@ -110,6 +134,7 @@ export type {
   IssueType,
   ProfileUncheckedConstraint,
   SliceUncheckedReason,
+  FhirValidationCode,
   ValidationCode,
   ValidationIssue,
   ValidationSeverity,
@@ -138,6 +163,7 @@ export {
   assertSafeToSummarize,
   conflictingAbsenceMarkers,
   droppedText,
+  FHIR_SAFETY_ERROR_CODES,
   FhirSafetyError,
   modifierElements,
   nearMissNegationCodes,
@@ -149,7 +175,7 @@ export {
   unreadableBooleans,
   unreadableNegationCodes,
 } from "./safety/status.js";
-export type { NegationKind, SafetyReadout } from "./safety/status.js";
+export type { FhirSafetyErrorCode, NegationKind, SafetyReadout } from "./safety/status.js";
 export { MODIFIER_ELEMENT_ROOT_TYPES } from "./safety/modifier-elements.js";
 export type {
   DatatypeUseCode,
@@ -169,10 +195,15 @@ export {
   hasCodeAnySystem,
   hasCoding,
   isRetracted,
+  ALLERGY_CLINICAL_URI,
   ALLERGY_CLINICAL_SYSTEM,
+  ALLERGY_VERIFICATION_URI,
   ALLERGY_VERIFICATION_SYSTEM,
+  CONDITION_CATEGORY_URI,
   CONDITION_CATEGORY_SYSTEM,
+  CONDITION_CLINICAL_URI,
   CONDITION_CLINICAL_SYSTEM,
+  CONDITION_VERIFICATION_URI,
   CONDITION_VERIFICATION_SYSTEM,
   ENTERED_IN_ERROR,
   KNOWN_MODIFIER_EXTENSION_URLS,
@@ -181,6 +212,7 @@ export {
   NOT_TAKEN,
   REFUTED,
   SAFETY_RESOURCE_TYPES,
+  SNOMED_CT_URI,
   SNOMED_SCT,
 } from "./safety/codes.js";
 export type { Coded } from "./safety/codes.js";
@@ -188,10 +220,13 @@ export type { Coded } from "./safety/codes.js";
 // Quantity / UCUM fidelity: value[x] discrimination, UCUM code shape, vital-signs units,
 // dose quantities. Never converts a unit.
 export {
+  LOINC_URI,
   LOINC_SYSTEM,
+  OBSERVATION_CATEGORY_URI,
   OBSERVATION_CATEGORY_SYSTEM,
   readQuantity,
   requiredVitalSignUnits,
+  UCUM_URI,
   UCUM_SYSTEM,
   validateUcumShape,
   VITAL_SIGN_UNITS,
@@ -219,11 +254,17 @@ export { collectQuantityIssues } from "./validate/quantity.js";
 export {
   isKnownSystem,
   KNOWN_SYSTEMS,
+  CPT_URI,
   CPT_SYSTEM,
+  CVX_URI,
   CVX_SYSTEM,
+  ICD9CM_URI,
   ICD9CM_SYSTEM,
+  ICD10CM_URI,
   ICD10CM_SYSTEM,
+  NDC_URI,
   NDC_SYSTEM,
+  RXNORM_URI,
   RXNORM_SYSTEM,
 } from "./terminology/systems.js";
 export {
@@ -242,6 +283,11 @@ export type {
   CodeMembership,
   CodeValidationRequest,
   CodeValidationResult,
+  FhirTerminologyCoding,
+  FhirTerminologyService,
+  FhirValueSetMemberDecided,
+  FhirValueSetMemberUndetermined,
+  FhirValueSetMembership,
   TerminologyService,
 } from "./terminology/service.js";
 export { collectTerminologyIssues } from "./validate/terminology.js";
@@ -267,6 +313,8 @@ export type {
 } from "./profiles/structure-definition.js";
 export { FhirProfileError, generateSnapshot, snapshotElements } from "./profiles/snapshot.js";
 export type { BaseResolver } from "./profiles/snapshot.js";
+export { FHIR_PROFILE_ERROR_CODES } from "./profiles/errors.js";
+export type { FhirProfileErrorCode } from "./profiles/errors.js";
 export { matchesFixed, matchesPattern } from "./profiles/fixed-pattern.js";
 export { pathExists, resolvePath } from "./profiles/navigate.js";
 export { matchSlices, resolveSlices } from "./profiles/slicing.js";
@@ -282,12 +330,17 @@ export type { ProfileOptions } from "./profiles/validate-profile.js";
 export { collectInvariantIssues } from "./profiles/invariants.js";
 export type { InvariantOptions } from "./profiles/invariants.js";
 
-// The profile growth loop: `defineProfile()` authors a `StructureDefinition` in
+// The profile growth loop: `defineFhirProfile()` authors a `StructureDefinition` in
 // code (the same model `loadStructureDefinition` produces from JSON, one path, no privileged internal
 // shape), and a publishable, spec-grounded profile starter kit dogfoods it. Named real-vendor quirk
 // profiles and a corpus of vendor quirks are not shipped until real samples ground them (no invented
 // vendor behavior).
-export { defineProfile, InvalidProfileError } from "./profiles/define-profile.js";
+export {
+  defineFhirProfile,
+  defineProfile,
+  FhirInvalidProfileError,
+  InvalidProfileError,
+} from "./profiles/define-profile.js";
 export type {
   ProfileConstraintSpec,
   ProfileElementSpec,
@@ -313,11 +366,21 @@ export type { PatientAnimal } from "./helpers/index.js";
 export {
   convertToBoolean,
   evaluateInvariant,
+  FHIR_FHIRPATH_ERROR_CODES,
   parseFhirPath,
   tokenize,
+  FhirPathError,
   UnsupportedFhirPathError,
 } from "./fhirpath/index.js";
-export type { Expr, FpColl, FpItem, InvariantResult, Token, TokenType } from "./fhirpath/index.js";
+export type {
+  Expr,
+  FhirPathErrorCode,
+  FpColl,
+  FpItem,
+  InvariantResult,
+  Token,
+  TokenType,
+} from "./fhirpath/index.js";
 
 // The XML codec + cross-format equivalence (xml.html). A zero-dependency, XXE- and
 // billion-laughs-proof XML reader (refuses any DTD / non-predefined entity), a writer that round-trips
@@ -337,9 +400,9 @@ export { nodesEquivalent } from "./xml/equivalence.js";
 // IG). The Bundle model + entry-processing semantics (transaction = all-or-nothing vs batch =
 // independent, modeled, never executed), reference resolution (relative/absolute/logical/#fragment)
 // with a DoS-safe, bounded cycle guard, fullUrl↔id agreement, and a streaming NDJSON reader with
-// per-line error isolation and no whole-file load. Findings: REFERENCE_UNRESOLVED (warn, preserve),
-// CONTAINED_CYCLE (error), FULLURL_ID_MISMATCH (error), FULLURL_DUPLICATE (error),
-// CONTAINED_ID_DUPLICATE (error).
+// per-line error isolation and no whole-file load. Findings: FHIR_REFERENCE_UNRESOLVED (warn, preserve),
+// FHIR_CONTAINED_CYCLE (error), FHIR_FULLURL_ID_MISMATCH (error), FHIR_FULLURL_DUPLICATE (error),
+// FHIR_CONTAINED_ID_DUPLICATE (error).
 export { BUNDLE_TYPES, entryProcessing, isAtomicBundle, readBundle } from "./bundle/types.js";
 export type { BundleEntry, BundleReadout, BundleType, EntryProcessing } from "./bundle/types.js";
 export {
@@ -350,6 +413,17 @@ export {
   MAX_REFERENCE_DEPTH,
 } from "./bundle/references.js";
 export type { BundleIndex, ContainedIndex, ReferenceResolution } from "./bundle/references.js";
-export { parseNdjsonLine, streamNdjson, NDJSON_ERROR_CODES } from "./bundle/ndjson.js";
-export type { NdjsonError, NdjsonErrorCode, NdjsonOptions, NdjsonRecord } from "./bundle/ndjson.js";
+export {
+  parseNdjsonLine,
+  streamNdjson,
+  FHIR_NDJSON_ERROR_CODES,
+  NDJSON_ERROR_CODES,
+} from "./bundle/ndjson.js";
+export type {
+  FhirNdjsonErrorCode,
+  NdjsonError,
+  NdjsonErrorCode,
+  NdjsonOptions,
+  NdjsonRecord,
+} from "./bundle/ndjson.js";
 export { collectBundleIssues } from "./validate/bundle.js";

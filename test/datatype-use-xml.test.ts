@@ -35,8 +35,8 @@ function readBoth({ json, xml }: Spelled): {
   readonly fromXml: SafetyReadout;
 } {
   return {
-    fromJson: readSafety(parseResource(json).resource),
-    fromXml: readSafety(parseResourceXml(xml).resource),
+    fromJson: readSafety(parseResource(json)),
+    fromXml: readSafety(parseResourceXml(xml)),
   };
 }
 

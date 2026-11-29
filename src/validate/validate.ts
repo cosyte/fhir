@@ -4,22 +4,22 @@
  * Given a resource model (from `parseResource`) and a schema ({@link ./schema.js}), the validator
  * walks the resource once and produces value-free {@link ValidationIssue}s across three layers:
  *
- * 1. **Structure**, an element the resource's schema does not define is `UNKNOWN_ELEMENT`, and so is
+ * 1. **Structure**, an element the resource's schema does not define is `FHIR_UNKNOWN_ELEMENT`, and so is
  *    one at any depth below it (a backbone element, a datatype, an extension, a contained resource or
  *    a Bundle entry) that the R4 and R4B definitions do not define there, for the ten resource types
- *    the safety readout assesses; a resource with no `resourceType` is `RESOURCE_TYPE_UNKNOWN`; a `choice[x]` with more than one variant is
- *    `CHOICE_AMBIGUOUS`; a node whose shape does not match its datatype is `TYPE_MISMATCH`.
- * 2. **Cardinality**, a required element (min ≥ 1) that is absent is `CARDINALITY_MIN`; an element
- *    appearing more than its max is `CARDINALITY_MAX`.
+ *    the safety readout assesses; a resource with no `resourceType` is `FHIR_RESOURCE_TYPE_UNKNOWN`; a `choice[x]` with more than one variant is
+ *    `FHIR_CHOICE_AMBIGUOUS`; a node whose shape does not match its datatype is `FHIR_TYPE_MISMATCH`.
+ * 2. **Cardinality**, a required element (min ≥ 1) that is absent is `FHIR_CARDINALITY_MIN`; an element
+ *    appearing more than its max is `FHIR_CARDINALITY_MAX`.
  * 3. **Value-domain**, a primitive whose lexical form fails its datatype pattern is
- *    `PRIMITIVE_INVALID`; a `code` outside a required-strength binding is `CODE_INVALID`.
+ *    `FHIR_PRIMITIVE_INVALID`; a `code` outside a required-strength binding is `FHIR_CODE_INVALID`.
  *
  * **Lenient vs strict (Postel's Law).** The only mode-sensitive rule is the unknown element: in
  * `"lenient"` (the read default) it is a `warning`, the codec preserved it, and a consumer may want
  * to know, while in `"strict"` (the emit posture) it is an `error`. Every other finding is an error
  * regardless of mode. **Fail-safe:** the validator never rejects a whole resource for one recoverable
  * field, and it **never emits a false error**, a resource type it has no schema for degrades to a
- * single informational `RESOURCE_NOT_MODELED` (its own elements are left unchecked rather than
+ * single informational `FHIR_RESOURCE_NOT_MODELED` (its own elements are left unchecked rather than
  * wrongly flagged, unless it is a `Bundle` or a `Practitioner`, whose elements the definitions
  * check), and complex datatype internals beyond which elements they define are left to the profile
  * layer rather than guessed at.
@@ -76,7 +76,7 @@ import { collectBaseInvariantFindings, type BaseInvariantFinding } from "./base-
 import type { BaseResolver } from "../profiles/snapshot.js";
 import type { StructureDefinition } from "../profiles/structure-definition.js";
 import type { TerminologyBinding } from "../terminology/bindings.js";
-import type { TerminologyService } from "../terminology/service.js";
+import type { FhirTerminologyService, TerminologyService } from "../terminology/service.js";
 import {
   baseSchema,
   buildRegistry,
@@ -89,7 +89,7 @@ import {
 import {
   ISSUE_SEVERITIES,
   validationIssue,
-  type ValidationCode,
+  type FhirValidationCode,
   type ValidationIssue,
   type ValidationSeverity,
 } from "./issues.js";
@@ -117,7 +117,7 @@ export interface ValidateOptions {
    * A pluggable terminology service for value-set membership. **None is bundled**; without
    * one, terminology binding checks degrade to the content-free system checks and never false-error.
    */
-  readonly terminology?: TerminologyService;
+  readonly terminology?: FhirTerminologyService | TerminologyService;
   /** Extra terminology bindings, overriding the built-ins by element path. */
   readonly bindings?: readonly TerminologyBinding[];
   /**
@@ -157,11 +157,11 @@ function builtInRegistry(): SchemaRegistry {
 }
 
 /** The severity a code carries in a given mode (only the unknown element varies by mode). */
-function severityFor(code: ValidationCode, mode: ValidationMode): ValidationSeverity {
-  if (code === "UNKNOWN_ELEMENT") {
+function severityFor(code: FhirValidationCode, mode: ValidationMode): ValidationSeverity {
+  if (code === "FHIR_UNKNOWN_ELEMENT") {
     return mode === "strict" ? ISSUE_SEVERITIES.ERROR : ISSUE_SEVERITIES.WARNING;
   }
-  if (code === "RESOURCE_NOT_MODELED") return ISSUE_SEVERITIES.INFORMATION;
+  if (code === "FHIR_RESOURCE_NOT_MODELED") return ISSUE_SEVERITIES.INFORMATION;
   return ISSUE_SEVERITIES.ERROR;
 }
 
@@ -171,7 +171,7 @@ interface Ctx {
   readonly issues: ValidationIssue[];
 }
 
-function emit(ctx: Ctx, code: ValidationCode, expression: string): void {
+function emit(ctx: Ctx, code: FhirValidationCode, expression: string): void {
   ctx.issues.push(validationIssue(code, severityFor(code, ctx.mode), expression));
 }
 
@@ -196,7 +196,7 @@ function checkLeaf(
 
   if (isComplex(leaf)) {
     // A primitive datatype cannot be an object; a complex datatype's internals are the profile layer's.
-    if (primitiveExpected) emit(ctx, "TYPE_MISMATCH", occurrencePath(at, index));
+    if (primitiveExpected) emit(ctx, "FHIR_TYPE_MISMATCH", occurrencePath(at, index));
     return;
   }
   if (isList(leaf)) {
@@ -212,14 +212,14 @@ function checkLeaf(
   // leaf is a primitive.
   if (!primitiveExpected) {
     // A complex datatype (e.g. HumanName) cannot be a bare primitive.
-    emit(ctx, "TYPE_MISMATCH", occurrencePath(at, index));
+    emit(ctx, "FHIR_TYPE_MISMATCH", occurrencePath(at, index));
     return;
   }
   if (leaf.value === undefined) return; // metadata-only primitive (extension without a value), nothing to check.
 
   const verdict = validatePrimitiveValue(leaf.value, datatype);
-  if (verdict === "type-mismatch") emit(ctx, "TYPE_MISMATCH", occurrencePath(at, index));
-  else if (verdict === "invalid") emit(ctx, "PRIMITIVE_INVALID", occurrencePath(at, index));
+  if (verdict === "type-mismatch") emit(ctx, "FHIR_TYPE_MISMATCH", occurrencePath(at, index));
+  else if (verdict === "invalid") emit(ctx, "FHIR_PRIMITIVE_INVALID", occurrencePath(at, index));
 
   // Required-strength enumerated code binding (this layer enforces `required` only).
   if (
@@ -229,14 +229,14 @@ function checkLeaf(
     typeof leaf.value === "string" &&
     !element.binding.codes.includes(leaf.value)
   ) {
-    emit(ctx, "CODE_INVALID", occurrencePath(at, index));
+    emit(ctx, "FHIR_CODE_INVALID", occurrencePath(at, index));
   }
 }
 
 /**
  * Validate a FHIR resource model against structural, cardinality, and value-domain rules.
  *
- * An element the FHIR R4 and R4B definitions do not define is reported as `UNKNOWN_ELEMENT` at
+ * An element the FHIR R4 and R4B definitions do not define is reported as `FHIR_UNKNOWN_ELEMENT` at
  * every depth, not only among the resource's own members: inside a backbone element, a datatype,
  * an extension, a contained resource and a Bundle entry, for the resource types `readSafety`
  * assesses (`AllergyIntolerance`, `Bundle`, `Condition`, `DiagnosticReport`, `Immunization`,
@@ -251,8 +251,8 @@ function checkLeaf(
  * @example
  * ```ts
  * import { parseResource, validateResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Patient","gender":"masculine"}');
- * const { issues } = validateResource(resource); // → one CODE_INVALID at Patient.gender
+ * const resource = parseResource('{"resourceType":"Patient","gender":"masculine"}');
+ * const { issues } = validateResource(resource); // → one FHIR_CODE_INVALID at Patient.gender
  * ```
  */
 export function validateResource(
@@ -271,7 +271,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
 
   const rt = resourceType(resource);
   if (rt === undefined || rt === "") {
-    emit(ctx, "RESOURCE_TYPE_UNKNOWN", "$this");
+    emit(ctx, "FHIR_RESOURCE_TYPE_UNKNOWN", "$this");
     // The structural layers below need a type and there is none to read strictly. The safety layer
     // does not: it keys off the modifier elements directly. Returning here is what let an
     // array-wrapped type gate (`{"resourceType":["Observation"],"status":["entered-in-error"]}`, plain
@@ -286,7 +286,8 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
       // inside an array. The rest of the safety layer keys off a type; the nested-array report does
       // not, so run it on its own rather than let the one finding that explains why the type is
       // unreadable go unreported. The prefix matches the readout's own no-type fallback.
-      for (const location of nestedArrays(resource, "$this")) emit(ctx, "NESTED_ARRAY", location);
+      for (const location of nestedArrays(resource, "$this"))
+        emit(ctx, "FHIR_NESTED_ARRAY", location);
     }
     return finalize(ctx);
   }
@@ -302,7 +303,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
       : buildRegistry(options.schemas));
   const modeled = registry(rt);
   const schema = modeled ?? baseSchema(rt);
-  if (modeled === undefined) emit(ctx, "RESOURCE_NOT_MODELED", root);
+  if (modeled === undefined) emit(ctx, "FHIR_RESOURCE_NOT_MODELED", root);
 
   // Layer 1 + 2 (max) + 3: a single ordered pass over the resource's own properties.
   const counts = new Map<string, number>();
@@ -315,7 +316,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
 
     if (match === undefined) {
       // Unmodeled resource: leave its own elements unchecked (safe degrade, no false error).
-      if (modeled !== undefined) emit(ctx, "UNKNOWN_ELEMENT", path);
+      if (modeled !== undefined) emit(ctx, "FHIR_UNKNOWN_ELEMENT", path);
       continue;
     }
 
@@ -324,8 +325,8 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
     const occurrenceCount = isList(value) ? value.items.length : 1;
     // `counts` accumulates across a choice's variants so a choice with any variant present satisfies
     // its min. The max check is per-property (this variant's own occurrences): a two-variant choice
-    // is one logical problem, reported once as CHOICE_AMBIGUOUS below rather than also as a spurious
-    // CARDINALITY_MAX; a single variant repeated as an array is still a real max violation.
+    // is one logical problem, reported once as FHIR_CHOICE_AMBIGUOUS below rather than also as a spurious
+    // FHIR_CARDINALITY_MAX; a single variant repeated as an array is still a real max violation.
     counts.set(base, (counts.get(base) ?? 0) + occurrenceCount);
 
     if (isChoice(element)) {
@@ -334,7 +335,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
       choiceVariants.set(base, seen);
     }
 
-    if (occurrenceCount > element.max) emit(ctx, "CARDINALITY_MAX", path);
+    if (occurrenceCount > element.max) emit(ctx, "FHIR_CARDINALITY_MAX", path);
     if (!isList(value)) {
       checkLeaf(ctx, value, datatype, element, path, -1);
       continue;
@@ -347,7 +348,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
 
   // A choice[x] with more than one variant present is ambiguous (structure).
   for (const [base, seen] of choiceVariants) {
-    if (seen.size > 1) emit(ctx, "CHOICE_AMBIGUOUS", `${root}.${base}[x]`);
+    if (seen.size > 1) emit(ctx, "FHIR_CHOICE_AMBIGUOUS", `${root}.${base}[x]`);
   }
 
   // Layer 2 (min): a required element that never appeared.
@@ -358,7 +359,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
     const element = elements[name] as ElementSchema;
     if (element.min >= 1 && (counts.get(name) ?? 0) < element.min) {
       const suffix = isChoice(element) ? `${name}[x]` : name;
-      emit(ctx, "CARDINALITY_MIN", `${root}.${suffix}`);
+      emit(ctx, "FHIR_CARDINALITY_MIN", `${root}.${suffix}`);
     }
   }
 
@@ -371,7 +372,7 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
   // here.
   for (const unknown of undefinedElements(resource, root)) {
     if (unknown.top && modeled !== undefined) continue;
-    emit(ctx, "UNKNOWN_ELEMENT", unknown.location);
+    emit(ctx, "FHIR_UNKNOWN_ELEMENT", unknown.location);
   }
 
   // Safety layer: fail-closed modifier extensions (every type), retraction, and the named
@@ -435,20 +436,20 @@ function validateOnce(resource: FhirComplex, options: ValidateOptions): Validati
         ctx.issues.push(issue);
       }
       // Invariant layer: evaluate the profile's FHIRPath `constraint`s via the bounded
-      // engine. An unevaluable expression is surfaced INVARIANT_UNCHECKED (never a silent pass); the
+      // engine. An unevaluable expression is surfaced FHIR_INVARIANT_UNCHECKED (never a silent pass); the
       // seven named safety invariants are left to the always-on safety layer. A profile's
       // snapshot inherits the base constraints, so a finding the base-constraint layer already made
       // at the same occurrence, for the same key and code, is not reported a second time; the two
       // spell a location differently (the profile layer drops the index of a lone occurrence), so
       // the occurrence is compared as a node, never as a location string. And where the base layer
       // DECIDED a base constraint at an occurrence (held or not held) that the profile carries with
-      // the same expression, the profile layer's INVARIANT_UNCHECKED for it would say "not
+      // the same expression, the profile layer's FHIR_INVARIANT_UNCHECKED for it would say "not
       // evaluated" about a constraint that was: dom-3 over a resource with no `contained` entry,
       // which the subset cannot parse but the base layer decides by the expression's own semantics.
       for (const finding of invariantFindings(resource, profile, profileOptions)) {
         if (reportedByBase(finding.focus, finding.issue)) continue;
         if (
-          finding.issue.code === "INVARIANT_UNCHECKED" &&
+          finding.issue.code === "FHIR_INVARIANT_UNCHECKED" &&
           /* v8 ignore next -- the `?? ""` is unreachable: an invariant issue always names its constraint */
           base.decides(finding.focus, finding.issue.constraint ?? "", finding.expression)
         ) {

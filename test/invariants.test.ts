@@ -12,11 +12,11 @@ import {
 import { req } from "./_util.js";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 function codes(issues: readonly ValidationIssue[]): string[] {
@@ -114,9 +114,9 @@ describe("collectInvariantIssues", () => {
     },
   });
 
-  it("emits INVARIANT_VIOLATED (error) for a violated required constraint", () => {
+  it("emits FHIR_INVARIANT_VIOLATED (error) for a violated required constraint", () => {
     const issues = collectInvariantIssues(parse({ resourceType: "Patient" }), profile);
-    const violated = issues.filter((i) => i.code === "INVARIANT_VIOLATED");
+    const violated = issues.filter((i) => i.code === "FHIR_INVARIANT_VIOLATED");
     expect(violated.map((i) => i.constraint)).toContain("us-core-6");
     const us = req(violated.find((i) => i.constraint === "us-core-6"));
     expect(us.severity).toBe("error");
@@ -129,7 +129,7 @@ describe("collectInvariantIssues", () => {
       profile,
     );
     const warn = req(issues.find((i) => i.constraint === "warn-1"));
-    expect(warn.code).toBe("INVARIANT_VIOLATED");
+    expect(warn.code).toBe("FHIR_INVARIANT_VIOLATED");
     expect(warn.severity).toBe("warning");
   });
 
@@ -142,7 +142,7 @@ describe("collectInvariantIssues", () => {
     expect(collectInvariantIssues(parse({ resourceType: "Observation" }), profile)).toEqual([]);
   });
 
-  it("reports an unevaluable expression as INVARIANT_UNCHECKED, never a violation", () => {
+  it("reports an unevaluable expression as FHIR_INVARIANT_UNCHECKED, never a violation", () => {
     const unsupported = loadSd({
       resourceType: "StructureDefinition",
       url: "http://x/uns",
@@ -164,7 +164,7 @@ describe("collectInvariantIssues", () => {
       },
     });
     const issues = collectInvariantIssues(parse({ resourceType: "Patient" }), unsupported);
-    expect(codes(issues)).toEqual(["INVARIANT_UNCHECKED"]);
+    expect(codes(issues)).toEqual(["FHIR_INVARIANT_UNCHECKED"]);
     expect(req(issues[0]).severity).toBe("information");
     expect(req(issues[0]).constraint).toBe("hard-1");
   });
@@ -309,18 +309,18 @@ describe("validateResource: invariant layer wiring", () => {
   it("flips valid to false on an error-severity invariant violation, and surfaces UNCHECKED as info", () => {
     const obs = parse({ resourceType: "Observation", status: "final" }); // no code → us-core-obs-1 violated
     const result = validateResource(obs, { profiles: [profile] });
-    expect(codes(result.issues)).toContain("INVARIANT_VIOLATED");
-    expect(codes(result.issues)).toContain("INVARIANT_UNCHECKED"); // toString() is outside the subset
+    expect(codes(result.issues)).toContain("FHIR_INVARIANT_VIOLATED");
+    expect(codes(result.issues)).toContain("FHIR_INVARIANT_UNCHECKED"); // toString() is outside the subset
     expect(result.valid).toBe(false);
     // The UNCHECKED finding is information, it must never itself flip validity.
-    const unchecked = req(result.issues.find((i) => i.code === "INVARIANT_UNCHECKED"));
+    const unchecked = req(result.issues.find((i) => i.code === "FHIR_INVARIANT_UNCHECKED"));
     expect(unchecked.severity).toBe("information");
   });
 
   it("does not run the invariant layer when no profiles are supplied", () => {
     const obs = parse({ resourceType: "Observation", status: "final" });
     const result = validateResource(obs);
-    expect(codes(result.issues)).not.toContain("INVARIANT_VIOLATED");
-    expect(codes(result.issues)).not.toContain("INVARIANT_UNCHECKED");
+    expect(codes(result.issues)).not.toContain("FHIR_INVARIANT_VIOLATED");
+    expect(codes(result.issues)).not.toContain("FHIR_INVARIANT_UNCHECKED");
   });
 });

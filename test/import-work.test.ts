@@ -201,13 +201,16 @@ describe.skipIf(SOURCE_IS_INSTRUMENTED)("what importing the package builds", () 
  * which a walk reads into maps on first use.
  */
 const TABLES_AT_IMPORT: readonly string[] = [
-  "codec/issues.ts FATAL_CODES",
-  "codec/issues.ts ISSUE_CODES",
+  "codec/issues.ts FHIR_FATAL_CODES",
+  "codec/issues.ts FHIR_WARNING_CODES",
+  "codec/serialize-guard.ts FHIR_SERIALIZE_ERROR_CODES",
+  // The deprecated registries under their old names, kept for one minor release.
   "codec/serialize-guard.ts SERIALIZE_ERROR_CODES",
+  "validate/issues.ts VALIDATION_CODES",
   "model/path.ts DERIVED_NAME_SHAPES",
   "safety/element-definitions.ts ELEMENT_DEFINITIONS",
   "validate/issues.ts ISSUE_TYPES",
-  "validate/issues.ts VALIDATION_CODES",
+  "validate/issues.ts FHIR_VALIDATION_CODES",
 ];
 
 /** The size, in characters of source, from which a top-level literal counts as a table. */

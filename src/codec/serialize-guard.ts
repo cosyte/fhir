@@ -78,13 +78,13 @@ import {
 } from "../safety/status.js";
 
 /** Every reason a writer refuses to serialize a model. */
-export const SERIALIZE_ERROR_CODES = {
+export const FHIR_SERIALIZE_ERROR_CODES = {
   /**
    * The model carries character data the XML reader dropped, at one or more locations. There is no
    * conformant encoding of it in either wire format, and emitting the element as unfilled would
-   * launder the `DROPPED_ELEMENT_TEXT` finding across a round trip.
+   * launder the `FHIR_DROPPED_ELEMENT_TEXT` finding across a round trip.
    */
-  DROPPED_ELEMENT_TEXT: "DROPPED_ELEMENT_TEXT",
+  FHIR_DROPPED_ELEMENT_TEXT: "FHIR_DROPPED_ELEMENT_TEXT",
   /**
    * The model carries a name that cannot occupy the `Name` slot of an XML start tag, so writing it
    * would emit markup that does not re-read as the element the model holds. **XML only**: JSON
@@ -94,7 +94,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link breaksTag} for the exact predicate and for what is deliberately NOT refused.
    */
-  UNSERIALIZABLE_ELEMENT_NAME: "UNSERIALIZABLE_ELEMENT_NAME",
+  FHIR_UNSERIALIZABLE_ELEMENT_NAME: "FHIR_UNSERIALIZABLE_ELEMENT_NAME",
   /**
    * A `div` property carries a string the XML writer would emit as raw markup, and that string does
    * not contribute exactly one element named `div` to the document. **XML only**: `serializeResource`
@@ -107,7 +107,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See `emitsOneDivElement` in `../xml/write.js` for the exact predicate and what it does not cover.
    */
-  UNSERIALIZABLE_DIV_MARKUP: "UNSERIALIZABLE_DIV_MARKUP",
+  FHIR_UNSERIALIZABLE_DIV_MARKUP: "FHIR_UNSERIALIZABLE_DIV_MARKUP",
   /**
    * The model carries, at one or more locations, a shape the JSON reader marked because FHIR JSON
    * gives that position no meaning: an array inside an array, a scalar or `null` where FHIR JSON has
@@ -116,7 +116,7 @@ export const SERIALIZE_ERROR_CODES = {
    * `serializeResource`, which writes these back from the text the reader preserved at every position
    * that writer walks. **It does not walk a member a repeated property name shadowed, and this
    * refusal does reach one**: `serializeResource` refuses that model on
-   * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY} rather than emitting it, so it is
+   * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY} rather than emitting it, so it is
    * still not a route the shape survives. The XML writer keeps reporting THIS code on such a model,
    * because this one is raised first. See {@link assertXmlSerializable}.
    *
@@ -126,7 +126,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link assertXmlSerializable} for the exact set of markers and for what it does NOT cover.
    */
-  UNSERIALIZABLE_JSON_ONLY_SHAPE: "UNSERIALIZABLE_JSON_ONLY_SHAPE",
+  FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE: "FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE",
   /**
    * The model carries, at a location this library already reports as an array-wrapped `0..1` safety
    * element, a wrapper FHIR XML has no repetition to spell back: one holding fewer than two items,
@@ -136,18 +136,18 @@ export const SERIALIZE_ERROR_CODES = {
    * XML spells a repeat by repeating the element and has no other mark for one, so a wrapper of
    * fewer than two items emits at most one element and re-reads as an ordinary single-valued
    * element. The encoding complaint the reader raised is then gone, and with it an `error`-severity
-   * `ARRAY_WRAPPED_SCALAR` and a `safeToSummarize: false`.
+   * `FHIR_ARRAY_WRAPPED_SCALAR` and a `safeToSummarize: false`.
    *
    * See {@link assertXmlArrayWrapper} for the exact predicate and for what it deliberately leaves.
    */
-  UNSERIALIZABLE_ARRAY_WRAPPER: "UNSERIALIZABLE_ARRAY_WRAPPER",
+  FHIR_UNSERIALIZABLE_ARRAY_WRAPPER: "FHIR_UNSERIALIZABLE_ARRAY_WRAPPER",
   /**
    * The model carries, at a location this library already reports as an array-wrapped
    * `Observation.value[x]` choice, a wrapper FHIR XML has no repetition to spell back: one holding
    * fewer than two items. **XML only**: `serializeResource` writes the list back and the re-read
    * reports the same location, so that route stays open.
    *
-   * The same harm as {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER}, at the position
+   * The same harm as {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER}, at the position
    * where the number is a DOSE: `{"resourceType":"Observation","status":"final","valueQuantity":
    * [{"value":5,"system":"http://unitsofmeasure.org","code":"mg"}]}` reads with the encoding
    * reported and no magnitude handed out, and used to come back from XML as an unambiguous 5 mg
@@ -155,7 +155,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link assertXmlValueChoiceWrapper} for the window and for what it deliberately leaves.
    */
-  UNSERIALIZABLE_CHOICE_WRAPPER: "UNSERIALIZABLE_CHOICE_WRAPPER",
+  FHIR_UNSERIALIZABLE_CHOICE_WRAPPER: "FHIR_UNSERIALIZABLE_CHOICE_WRAPPER",
   /**
    * The model carries, at one or more object elements, a member a repeated property name shadowed
    * ({@link ../model/node.js} `duplicates`). **Both writers**, unlike the four refusals above it:
@@ -164,7 +164,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link assertNoShadowedProperty} for the window, the two routes weighed, and what it leaves.
    */
-  UNSERIALIZABLE_SHADOWED_PROPERTY: "UNSERIALIZABLE_SHADOWED_PROPERTY",
+  FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY: "FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY",
   /**
    * The model carries, at one or more elements, a first `resourceType` that is not a string. FHIR
    * XML has no `resourceType` element at all (the type IS the tag) so the XML writer skipped the
@@ -175,7 +175,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link assertXmlResourceType} for the window and for what it deliberately leaves.
    */
-  UNSERIALIZABLE_RESOURCE_TYPE: "UNSERIALIZABLE_RESOURCE_TYPE",
+  FHIR_UNSERIALIZABLE_RESOURCE_TYPE: "FHIR_UNSERIALIZABLE_RESOURCE_TYPE",
   /**
    * The model carries, at one or more elements, a root the XML reader read out of a vocabulary that
    * resolved to something other than FHIR's. **Both writers**: FHIR XML puts the resource in the
@@ -194,12 +194,12 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link assertNoForeignRoot} for the window, the two routes weighed, and what it costs.
    */
-  UNSERIALIZABLE_FOREIGN_ROOT: "UNSERIALIZABLE_FOREIGN_ROOT",
+  FHIR_UNSERIALIZABLE_FOREIGN_ROOT: "FHIR_UNSERIALIZABLE_FOREIGN_ROOT",
   /**
    * The model carries, at one or more locations, an element the XML reader read from a namespace
    * other than its parent's (`<status xmlns="urn:vendor" value="final"/>` inside a FHIR resource,
    * a prefix bound to another vocabulary, or `xmlns=""`). **Both writers**, the way
-   * {@link SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT} is: the mark has no spelling in either format.
+   * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT} is: the mark has no spelling in either format.
    *
    * The reader models such an element under its local name, and `readSafety` declines it on
    * `notAssessed`. The JSON writer emitted it as the FHIR member of that name and the XML writer
@@ -208,7 +208,7 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * See {@link assertNoForeignNamespace} for the window and what it leaves.
    */
-  UNSERIALIZABLE_FOREIGN_NAMESPACE: "UNSERIALIZABLE_FOREIGN_NAMESPACE",
+  FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE: "FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE",
   /**
    * The model holds, at one or more tag positions, a name carrying a colon. XML reads the colon as
    * a namespace prefix, and the model carries no namespace binding for the writer to declare one
@@ -218,15 +218,15 @@ export const SERIALIZE_ERROR_CODES = {
    *
    * Written anyway, the output named a prefix nothing declared, which a conformant XML parser
    * rejects, and a prefix rebound between siblings (`<p:x xmlns:p="urn:a"/>` beside
-   * `<p:x xmlns:p="urn:b"/>`) lost its `MIXED_XML_SPELLING` report across one write and one re-read.
-   * **Not {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME}**, whose line is whether this
+   * `<p:x xmlns:p="urn:b"/>`) lost its `FHIR_MIXED_XML_SPELLING` report across one write and one re-read.
+   * **Not {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME}**, whose line is whether this
    * library's own round trip survives a name: a colon-bearing name survives that round trip, so the
    * two are different questions and keep different codes. A name that trips both keeps that one.
    *
    * See {@link carriesUndeclarablePrefix} for the exact predicate, its one exemption, and what it
    * leaves.
    */
-  UNSERIALIZABLE_PREFIXED_NAME: "UNSERIALIZABLE_PREFIXED_NAME",
+  FHIR_UNSERIALIZABLE_PREFIXED_NAME: "FHIR_UNSERIALIZABLE_PREFIXED_NAME",
   /**
    * The model holds, at one or more `div` locations, a string the XML writer would splice in as raw
    * markup that spells the one `div` element the property names, and whose markup names a namespace
@@ -237,9 +237,9 @@ export const SERIALIZE_ERROR_CODES = {
    * Written anyway, `<v:div>x</v:div>` put a prefix nothing declared into the output, which a
    * conformant XML parser rejects, and this library's own re-read of that output turned the narrative
    * into a property named `v:div`: the narrative gone after one write and one read, with no
-   * diagnostic at either end. **Not {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME}**,
+   * diagnostic at either end. **Not {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME}**,
    * whose published meaning is a name at a tag position, and **not
-   * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP}**, whose question is which elements the
+   * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP}**, whose question is which elements the
    * string contributes: a string that fails that question keeps that code whatever prefix it names.
    *
    * See `bindsEveryPrefix` in `../xml/write.js` for the exact predicate and what it leaves.
@@ -248,23 +248,23 @@ export const SERIALIZE_ERROR_CODES = {
    * ```ts
    * import {
    *   FhirSerializeError,
-   *   SERIALIZE_ERROR_CODES,
+   *   FHIR_SERIALIZE_ERROR_CODES,
    *   parseResource,
    *   serializeResourceXml,
    * } from "@cosyte/fhir";
-   * const { resource } = parseResource(
+   * const resource = parseResource(
    *   '{"resourceType":"Patient","text":{"status":"generated","div":"<v:div>x</v:div>"}}',
    * );
    * try {
    *   serializeResourceXml(resource);
    * } catch (err) {
-   *   if (err instanceof FhirSerializeError && err.code === SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_PREFIX) {
+   *   if (err instanceof FhirSerializeError && err.code === FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_PREFIX) {
    *     err.locations; // ["Patient.text.div"]
    *   }
    * }
    * ```
    */
-  UNSERIALIZABLE_DIV_PREFIX: "UNSERIALIZABLE_DIV_PREFIX",
+  FHIR_UNSERIALIZABLE_DIV_PREFIX: "FHIR_UNSERIALIZABLE_DIV_PREFIX",
   /**
    * The model holds, at one or more tag positions, a name that is not an XML 1.0 `Name` (production
    * [5]): `a&b`, `1abc`, `-x`, a name carrying U+0000 or an unpaired surrogate. A conforming XML
@@ -274,11 +274,11 @@ export const SERIALIZE_ERROR_CODES = {
    * Written anyway, `<a&b value="v"/>` was a document this library's own reader read back unchanged
    * and a third-party parser rejected, which is why the tag-breaking refusal, whose line is this
    * library's own round trip, never reached it. **Not
-   * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME}** and **not
-   * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME}**: a name that breaks the tag, or
+   * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME}** and **not
+   * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME}**: a name that breaks the tag, or
    * carries a colon, keeps the code it drew before this one existed, whether or not it is a `Name`.
    * A name carrying a character outside `Char` is not a `Name`, so it draws this code rather than
-   * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_CHARACTER}.
+   * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_CHARACTER}.
    *
    * See {@link isXmlName} for the exact predicate and what it leaves.
    *
@@ -286,21 +286,21 @@ export const SERIALIZE_ERROR_CODES = {
    * ```ts
    * import {
    *   FhirSerializeError,
-   *   SERIALIZE_ERROR_CODES,
+   *   FHIR_SERIALIZE_ERROR_CODES,
    *   parseResource,
    *   serializeResourceXml,
    * } from "@cosyte/fhir";
-   * const { resource } = parseResource('{"resourceType":"Patient","1abc":"v"}');
+   * const resource = parseResource('{"resourceType":"Patient","1abc":"v"}');
    * try {
    *   serializeResourceXml(resource);
    * } catch (err) {
-   *   if (err instanceof FhirSerializeError && err.code === SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_NAME) {
+   *   if (err instanceof FhirSerializeError && err.code === FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_NAME) {
    *     err.locations; // ["Patient.<withheld>"]
    *   }
    * }
    * ```
    */
-  UNSERIALIZABLE_XML_NAME: "UNSERIALIZABLE_XML_NAME",
+  FHIR_UNSERIALIZABLE_XML_NAME: "FHIR_UNSERIALIZABLE_XML_NAME",
   /**
    * The model holds, at one or more locations, a value the XML writer would emit as an attribute
    * value (a primitive's `value`, an `id` written as an attribute, an `Extension.url`), or a `div`
@@ -323,25 +323,59 @@ export const SERIALIZE_ERROR_CODES = {
    * ```ts
    * import {
    *   FhirSerializeError,
-   *   SERIALIZE_ERROR_CODES,
+   *   FHIR_SERIALIZE_ERROR_CODES,
    *   parseResource,
    *   serializeResourceXml,
    * } from "@cosyte/fhir";
-   * const { resource } = parseResource('{"resourceType":"Patient","gender":"a\\u0000"}');
+   * const resource = parseResource('{"resourceType":"Patient","gender":"a\\u0000"}');
    * try {
    *   serializeResourceXml(resource);
    * } catch (err) {
-   *   if (err instanceof FhirSerializeError && err.code === SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_CHARACTER) {
+   *   if (err instanceof FhirSerializeError && err.code === FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_CHARACTER) {
    *     err.locations; // ["Patient.gender"]
    *   }
    * }
    * ```
    */
-  UNSERIALIZABLE_XML_CHARACTER: "UNSERIALIZABLE_XML_CHARACTER",
+  FHIR_UNSERIALIZABLE_XML_CHARACTER: "FHIR_UNSERIALIZABLE_XML_CHARACTER",
 } as const;
 
-/** Discriminant union of every {@link SERIALIZE_ERROR_CODES} value. */
-export type SerializeErrorCode = (typeof SERIALIZE_ERROR_CODES)[keyof typeof SERIALIZE_ERROR_CODES];
+/** Discriminant union of every {@link FHIR_SERIALIZE_ERROR_CODES} value. */
+export type FhirSerializeErrorCode =
+  (typeof FHIR_SERIALIZE_ERROR_CODES)[keyof typeof FHIR_SERIALIZE_ERROR_CODES];
+
+/**
+ * The serialize refusal codes union under its old name.
+ *
+ * @deprecated Use {@link FhirSerializeErrorCode}. Removed in the next minor release.
+ */
+export type SerializeErrorCode = FhirSerializeErrorCode;
+
+/**
+ * The serialize refusal codes under their old, unprefixed keys.
+ *
+ * @deprecated Use {@link FHIR_SERIALIZE_ERROR_CODES}. Each old key maps to the new, prefixed code, so a comparison
+ *   written against this object still matches, and a comparison against a bare old string does
+ *   not. Removed in the next minor release.
+ */
+export const SERIALIZE_ERROR_CODES = {
+  DROPPED_ELEMENT_TEXT: FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
+  UNSERIALIZABLE_ELEMENT_NAME: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
+  UNSERIALIZABLE_DIV_MARKUP: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP,
+  UNSERIALIZABLE_JSON_ONLY_SHAPE: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
+  UNSERIALIZABLE_ARRAY_WRAPPER: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
+  UNSERIALIZABLE_CHOICE_WRAPPER: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
+  UNSERIALIZABLE_SHADOWED_PROPERTY:
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
+  UNSERIALIZABLE_RESOURCE_TYPE: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_RESOURCE_TYPE,
+  UNSERIALIZABLE_FOREIGN_ROOT: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT,
+  UNSERIALIZABLE_FOREIGN_NAMESPACE:
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE,
+  UNSERIALIZABLE_PREFIXED_NAME: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME,
+  UNSERIALIZABLE_DIV_PREFIX: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_PREFIX,
+  UNSERIALIZABLE_XML_NAME: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_NAME,
+  UNSERIALIZABLE_XML_CHARACTER: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_CHARACTER,
+} as const;
 
 /**
  * Thrown by a writer asked to serialize a model it cannot encode without losing a finding.
@@ -351,11 +385,11 @@ export type SerializeErrorCode = (typeof SERIALIZE_ERROR_CODES)[keyof typeof SER
  *
  * @example
  * ```ts
- * import { serializeResourceXml, FhirSerializeError, SERIALIZE_ERROR_CODES } from "@cosyte/fhir";
+ * import { serializeResourceXml, FhirSerializeError, FHIR_SERIALIZE_ERROR_CODES } from "@cosyte/fhir";
  * try {
  *   serializeResourceXml(resource);
  * } catch (err) {
- *   if (err instanceof FhirSerializeError && err.code === SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT) {
+ *   if (err instanceof FhirSerializeError && err.code === FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT) {
  *     console.error("cannot re-emit; text was dropped at", err.locations);
  *   }
  * }
@@ -363,7 +397,7 @@ export type SerializeErrorCode = (typeof SERIALIZE_ERROR_CODES)[keyof typeof SER
  */
 export class FhirSerializeError extends Error {
   /** Which refusal this is. */
-  readonly code: SerializeErrorCode;
+  readonly code: FhirSerializeErrorCode;
 
   /** The bounded FHIRPath locations the refusal is about, in walk order. Never document content. */
   readonly locations: readonly string[];
@@ -373,7 +407,7 @@ export class FhirSerializeError extends Error {
    * @param code - Which refusal this is.
    * @param locations - The bounded FHIRPath locations it is about.
    */
-  constructor(message: string, code: SerializeErrorCode, locations: readonly string[]) {
+  constructor(message: string, code: FhirSerializeErrorCode, locations: readonly string[]) {
     super(message);
     this.name = "FhirSerializeError";
     this.code = code;
@@ -388,7 +422,7 @@ export class FhirSerializeError extends Error {
  * never be quieter than the validator about the same document.
  *
  * @param node - The model about to be serialized.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT} if any node
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT} if any node
  *   is marked. Never throws for a model read from JSON, which has no character-data channel, nor for
  *   any conformant XML document. Text the reader drops WITHOUT marking (character data that is
  *   `String.trim()`-empty) leaves no marker, so it is not covered here either.
@@ -399,7 +433,7 @@ export function assertSerializable(node: FhirComplex): void {
   if (locations.length === 0) return;
   throw new FhirSerializeError(
     `cannot serialize: the reader dropped character data at ${String(locations.length)} location(s), which this model cannot encode`,
-    SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
     locations,
   );
 }
@@ -446,10 +480,10 @@ function carriesJsonOnlyShape(node: FhirNode): boolean {
  *
  * | in | read | XML out | re-read |
  * | --- | --- | --- | --- |
- * | `{"valueQuantity":{"value":null,"unit":"mg"}}` | `UNDEFINED_JSON_NULL` | `<value/><unit value="mg"/>` | `[]`, back to `{"unit":"mg"}` |
- * | `{"status":"final","_status":null}` | `UNKNOWN_PROPERTY` | `<status value="final"/>` | `[]` |
- * | `{"name":[{"family":"a"},"junk"]}` | `UNKNOWN_PROPERTY` | `<name/>` for item 1 | `[]` |
- * | `{"name":[[{"family":"Roe"}]]}` | `UNKNOWN_PROPERTY`+`NESTED_ARRAY`, `safeToSummarize: false` | `<name/>` | `[]`, `safeToSummarize: true` |
+ * | `{"valueQuantity":{"value":null,"unit":"mg"}}` | `FHIR_UNDEFINED_JSON_NULL` | `<value/><unit value="mg"/>` | `[]`, back to `{"unit":"mg"}` |
+ * | `{"status":"final","_status":null}` | `FHIR_UNKNOWN_PROPERTY` | `<status value="final"/>` | `[]` |
+ * | `{"name":[{"family":"a"},"junk"]}` | `FHIR_UNKNOWN_PROPERTY` | `<name/>` for item 1 | `[]` |
+ * | `{"name":[[{"family":"Roe"}]]}` | `FHIR_UNKNOWN_PROPERTY`+`FHIR_NESTED_ARRAY`, `safeToSummarize: false` | `<name/>` | `[]`, `safeToSummarize: true` |
  *
  * The first is the shape this library already records as the harm the value-channel rule exists for:
  * a `Quantity` that comes back carrying a unit and **no magnitude**, clean at every layer. The last
@@ -490,7 +524,7 @@ function carriesJsonOnlyShape(node: FhirNode): boolean {
  * shadowed member at all: the same reason `collectMarked` de-duplicates two markers at one location.
  *
  * @param node - The model about to be serialized to XML.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE}.
  * @internal
  */
 export function assertXmlSerializable(node: FhirComplex): void {
@@ -502,7 +536,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
     // back: it does for every position that writer walks, and a marked node inside a member a
     // repeated property name shadowed is dropped by it as well.
     `cannot serialize to XML: ${String(locations.length)} location(s) carry a shape only FHIR JSON can spell, which XML has no channel for; this refusal does not reach serializeResource`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
     locations,
   );
 }
@@ -515,7 +549,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
  *
  * FHIR JSON writes a single-valued element as a name/value pair and reserves the array for a
  * repeating one (json.html §2.6.2.2), so `{"status":["entered-in-error"]}` is a shape the spec does
- * not define; the safety layer reports it as `ARRAY_WRAPPED_SCALAR`, an **error**, and refuses to
+ * not define; the safety layer reports it as `FHIR_ARRAY_WRAPPED_SCALAR`, an **error**, and refuses to
  * affirm `safeToSummarize` over it. FHIR XML spells a repeat by **repeating the element**
  * (xml.html) and carries no other mark for one, so the writer emitted the single element it held and
  * the encoding complaint had nowhere to go: `{"resourceType":"Observation",
@@ -574,7 +608,7 @@ export function assertXmlSerializable(node: FhirComplex): void {
  * that keeps it.
  *
  * @param node - The model about to be serialized to XML.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER}.
  * @internal
  */
 export function assertXmlArrayWrapper(node: FhirComplex): void {
@@ -585,7 +619,7 @@ export function assertXmlArrayWrapper(node: FhirComplex): void {
     // narrowed to. `serializeResource` does write these wrappers back (pinned by the JSON half of
     // the same test) with the shadowed-member limit stated in the docblock rather than here.
     `cannot serialize to XML: ${String(locations.length)} location(s) carry an array wrapper around a 0..1 element that XML has no repeated element to spell back; this refusal does not reach serializeResource`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
     locations,
   );
 }
@@ -609,7 +643,7 @@ export function assertXmlArrayWrapper(node: FhirComplex): void {
  * ## The window, which is not a second cardinality table
  *
  * `unspellableXmlValueChoices`: the narrowing of the same call the validator raises
- * `ARRAY_WRAPPED_CHOICE` from and the same one {@link ../quantity/value.js} `ObservationValue`
+ * `FHIR_ARRAY_WRAPPED_CHOICE` from and the same one {@link ../quantity/value.js} `ObservationValue`
  * reports on its own `encodingIssue` channel. So
  * this refusal can never name a location this library does not already report, which is the
  * discipline the element-level wrapper refusal beside it holds against `arrayWrappedScalars`. It is
@@ -630,13 +664,13 @@ export function assertXmlArrayWrapper(node: FhirComplex): void {
  * The same fork {@link assertXmlArrayWrapper} took, at the position where repairing is worst:
  * picking the wrapper's member would author a magnitude, and FHIR XML has no shape to hand a wrapper
  * back into. Refusing recognizes nothing and invents nothing, and it costs a round trip only for
- * models this library already reports `valid: false`, because `ARRAY_WRAPPED_CHOICE` is an error.
+ * models this library already reports `valid: false`, because `FHIR_ARRAY_WRAPPED_CHOICE` is an error.
  *
  * **Raised last**, after every refusal above it, so a model that trips two keeps the code it already
  * reported and no case moves onto this one.
  *
  * @param node - The model about to be serialized to XML.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER}.
  * @internal
  */
 export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
@@ -647,7 +681,7 @@ export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
     // `serializeResource` writes the wrapper back and the re-read reports the same location, pinned
     // by the JSON half of the same test.
     `cannot serialize to XML: ${String(locations.length)} location(s) carry an array wrapper around a 0..1 value[x] choice that XML has no repeated element to spell back; this refusal does not reach serializeResource`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_CHOICE_WRAPPER,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_CHOICE_WRAPPER,
     locations,
   );
 }
@@ -660,7 +694,7 @@ export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
  * ## The site, measured at `914c03a`
  *
  * `{"resourceType":"Observation","status":"final","status":"entered-in-error"}` reads first-wins with
- * `DUPLICATE_PROPERTY`, keeps the second value on `duplicates`, and reads `valid: false` with
+ * `FHIR_DUPLICATE_PROPERTY`, keeps the second value on `duplicates`, and reads `valid: false` with
  * `safeToSummarize: false` and `entered-in-error` in `negations`. `serializeResource` emitted
  * `{"resourceType":"Observation","status":"final"}` and `serializeResourceXml` emitted
  * `<status value="final"/>`; **both re-read with an empty issue list, `valid: true` and
@@ -682,7 +716,7 @@ export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
  * ## The window, which is not a second table
  *
  * `shadowedProperties`: the same call `validateResource` raises its **error**-severity
- * `DUPLICATE_PROPERTY` from and the same one `readSafety` requires empty before it affirms
+ * `FHIR_DUPLICATE_PROPERTY` from and the same one `readSafety` requires empty before it affirms
  * `safeToSummarize`. So a model refused here already reads `valid: false` with
  * `safeToSummarize: false`: the bound every refusal beside it kept, held by construction rather than
  * by measurement.
@@ -702,7 +736,7 @@ export function assertXmlValueChoiceWrapper(node: FhirComplex): void {
  * reports as clean: the one cost none of these refusals pays.
  *
  * @param node - The model about to be serialized, in either format.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY}.
  * @internal
  */
 export function assertNoShadowedProperty(node: FhirComplex): void {
@@ -713,7 +747,7 @@ export function assertNoShadowedProperty(node: FhirComplex): void {
     // message pointing at one would point an operator at a silent drop. That is the wording the four
     // refusals above were narrowed to, at the one refusal where the answer is "neither".
     `cannot serialize: ${String(locations.length)} location(s) carry a member a repeated property name shadowed, which neither serializeResource nor serializeResourceXml can write`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
     locations,
   );
 }
@@ -760,7 +794,7 @@ function lacksTaggableResourceType(node: FhirNode): boolean {
  * property at every element it walks and takes the tag from the property's string value: and where
  * there is no string to take, the root fell back to `Resource`.
  * `{"resourceType":{"modifierExtension":[{"url":"http://example.org/x"}]},"status":"final"}` reads
- * `RESOURCE_TYPE_UNKNOWN` at **error** severity with `valid: false`, and `safeToSummarize: false` for
+ * `FHIR_RESOURCE_TYPE_UNKNOWN` at **error** severity with `valid: false`, and `safeToSummarize: false` for
  * the unhandled modifier extension the type gate carries. It emitted
  * `<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>`, which re-reads with an
  * empty issue list, `valid: true` and `safeToSummarize: true`. The property is gone from the output
@@ -787,7 +821,7 @@ function lacksTaggableResourceType(node: FhirNode): boolean {
  *
  * **At the root, this costs a round trip only for a model already reported `valid: false`**, the
  * bound the refusals beside it hold: `typeOf` is the strict single-value read, so exactly the values
- * refused here draw an error-severity `RESOURCE_TYPE_UNKNOWN`. **Deeper, that bound does not hold, it
+ * refused here draw an error-severity `FHIR_RESOURCE_TYPE_UNKNOWN`. **Deeper, that bound does not hold, it
  * is not claimed, and a document read from XML reaches it**: so the narrower, structural bound is
  * the one to read this on. `{"resourceType":"Patient","contained":[{"resourceType":42,"status":
  * "entered-in-error"}]}` and `<Patient xmlns="http://hl7.org/fhir"><name><resourceType><a value="1"/>
@@ -806,7 +840,7 @@ function lacksTaggableResourceType(node: FhirNode): boolean {
  * untaggable type each trip an earlier one and keep it.
  *
  * @param node - The model about to be serialized to XML.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_RESOURCE_TYPE}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_RESOURCE_TYPE}.
  * @internal
  */
 export function assertXmlResourceType(node: FhirComplex): void {
@@ -829,7 +863,7 @@ export function assertXmlResourceType(node: FhirComplex): void {
     // It does NOT say "while naming the element Resource": that substitution happens at the root,
     // and this refusal reports depths where the tag comes from the property name instead.
     `cannot serialize to XML: ${String(locations.length)} location(s) carry a resourceType with no string to name a tag with, which this writer would delete; this refusal does not reach serializeResource`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_RESOURCE_TYPE,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_RESOURCE_TYPE,
     locations,
   );
 }
@@ -843,7 +877,7 @@ export function assertXmlResourceType(node: FhirComplex): void {
  *
  * `<v:Observation xmlns:v="urn:vendor"><v:id value="o1"/><v:status value="entered-in-error"/>
  * <v:code><v:text value="synthetic"/></v:code></v:Observation>` reads with exactly one issue, an
- * `UNEXPECTED_XML_CONTENT` **warning** at the root, and `valid: true`. The XML writer emitted
+ * `FHIR_UNEXPECTED_XML_CONTENT` **warning** at the root, and `valid: true`. The XML writer emitted
  * `<Observation xmlns="http://hl7.org/fhir">…</Observation>`, containing no trace of `urn:vendor`;
  * the re-read carried an **empty** issue list, `valid: true`, and re-emitted byte-identically to the
  * same resource authored in FHIR from the start. One write and one re-read, and the only sentence in
@@ -874,7 +908,7 @@ export function assertXmlResourceType(node: FhirComplex): void {
  * own that read with zero issues; this is the third. It is bounded to the class: a FHIR-rooted
  * document, a document declaring no namespace at all, and a document whose root prefix is bound to
  * nothing are all outside it. The last is refused anyway, but at its tag sites and on
- * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME}, never on this code, and
+ * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME}, never on this code, and
  * `serializeResource` writes each of those three, and not this class.
  *
  * ## The window, which is the reader's own marker
@@ -891,10 +925,10 @@ export function assertXmlResourceType(node: FhirComplex): void {
  *
  * **Raised after every refusal older than it** in each writer, so a model that trips two keeps the
  * code it already reported and no case moves onto this one: a vendor root that also carries dropped
- * character data still reports `DROPPED_ELEMENT_TEXT`, in both writers.
+ * character data still reports `FHIR_DROPPED_ELEMENT_TEXT`, in both writers.
  *
  * @param node - The model about to be serialized.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT}.
  * @internal
  */
 export function assertNoForeignRoot(node: FhirComplex): void {
@@ -904,7 +938,7 @@ export function assertNoForeignRoot(node: FhirComplex): void {
     // It names no namespace, no tag and no value: the marker it fires on carries none of them, and
     // the vendor URI is the one piece of document content this whole residual is about.
     `cannot serialize: ${String(locations.length)} location(s) hold a resource whose root named another vocabulary, which neither serializeResource nor serializeResourceXml can write without writing it as FHIR`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT,
     locations,
   );
 }
@@ -938,15 +972,15 @@ export function assertNoForeignRoot(node: FhirComplex): void {
  * location is listed once, however many marked occurrences share it, and the location is bounded by
  * `rootPath` / `childPath`, so a prefixed name not shaped like an element reports `<withheld>`.
  * An element that merely inherits its parent's foreign namespace is not marked; its nearest marked
- * ancestor (or a marked root, on {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT}) is what
+ * ancestor (or a marked root, on {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT}) is what
  * refuses.
  *
  * **Raised last** in both writers, so a model that trips an older refusal keeps the code it already
  * reported: an element in another namespace that also carries dropped character data still reports
- * `DROPPED_ELEMENT_TEXT`, and in XML a prefixed one still reports the prefix code.
+ * `FHIR_DROPPED_ELEMENT_TEXT`, and in XML a prefixed one still reports the prefix code.
  *
  * @param node - The model about to be serialized.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_NAMESPACE}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE}.
  * @internal
  */
 export function assertNoForeignNamespace(node: FhirComplex): void {
@@ -955,7 +989,7 @@ export function assertNoForeignNamespace(node: FhirComplex): void {
   throw new FhirSerializeError(
     // Names no namespace, tag or value, for the reason the root refusal above gives.
     `cannot serialize: ${String(locations.length)} location(s) hold an element read from a namespace other than its parent's, which neither serializeResource nor serializeResourceXml can write without writing it as FHIR`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_NAMESPACE,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE,
     locations,
   );
 }
@@ -988,7 +1022,7 @@ const TAG_OPENER_STEALING = new Set(["!", "?"]);
  * carrying a colon by {@link carriesUndeclarablePrefix}, because a colon is a namespace prefix and
  * the model has no binding to declare one with, and any other name that is not a `Name` by
  * {@link isXmlName}, because a conforming third-party processor must reject it. A name failing this
- * question keeps `UNSERIALIZABLE_ELEMENT_NAME` whatever else it fails.
+ * question keeps `FHIR_UNSERIALIZABLE_ELEMENT_NAME` whatever else it fails.
  *
  * **What IS refused is the subset where nothing works today**, measured over 2,350 sampled names
  * (every code point `U+0001`-`U+02FF` at three positions, plus eight higher ones and a hand-written
@@ -1009,7 +1043,7 @@ const TAG_OPENER_STEALING = new Set(["!", "?"]);
  * about the whole model, and `serializeResource` has its own declared exceptions, so a model refused
  * here can carry one and emit it. Measured, not argued:
  * `{"resourceType":"Observation","name":[[{"family":"X"}]],"zz value=\"1\"/><status":1}` reads with
- * `UNKNOWN_PROPERTY` and `NESTED_ARRAY`, is refused here, and `serializeResource` emits it with
+ * `FHIR_UNKNOWN_PROPERTY` and `FHIR_NESTED_ARRAY`, is refused here, and `serializeResource` emits it with
  * `"name":[[{"family":"X"}]]` intact: an array inside an array, which is the first entry on that
  * writer's own exception list.
  *
@@ -1051,13 +1085,13 @@ export function breaksTag(name: string): boolean {
  * log.
  *
  * @param locations - The bounded locations whose name cannot be written, in walk order.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME}.
  * @internal
  */
 export function refuseUnserializableNames(locations: readonly string[]): never {
   throw new FhirSerializeError(
     `cannot serialize to XML: ${String(locations.length)} location(s) carry a name that cannot be written as an XML tag without changing which elements the document holds; serializeResource escapes a member name, so this refusal never reaches it`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME,
     locations,
   );
 }
@@ -1072,13 +1106,13 @@ export function refuseUnserializableNames(locations: readonly string[]): never {
  * `childPath` exactly as every other write-path location is.
  *
  * @param locations - The bounded locations whose `div` markup is refused, in walk order.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP}.
  * @internal
  */
 export function refuseUnserializableDivMarkup(locations: readonly string[]): never {
   throw new FhirSerializeError(
     `cannot serialize to XML: ${String(locations.length)} div location(s) carry markup that would not be written as the one div element the model names; serializeResource carries the string as a string`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_MARKUP,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_MARKUP,
     locations,
   );
 }
@@ -1115,12 +1149,12 @@ const XML_PREFIX = "xml:";
  *
  * **What it does NOT cover, each a separate matter rather than an oversight.** A name with no colon
  * that is still not an XML 1.0 `Name` (`a&b`, `1abc`) is not this question's; it is refused by the
- * next one at the same sites, {@link isXmlName}, on `UNSERIALIZABLE_XML_NAME`. The local part after
+ * next one at the same sites, {@link isXmlName}, on `FHIR_UNSERIALIZABLE_XML_NAME`. The local part after
  * `xml:` is not checked for namespace well-formedness: `xml:1abc` is a `Name`, so it passes both
  * questions and is still written, a declared residual. It is checked at tag positions only: a
  * `div` property is written as its own raw string at a different site, so a narrative whose markup
  * carries an unbound prefix (`<v:div>x</v:div>`) never reaches this predicate. That route is refused
- * at the `div` branch instead, on {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_PREFIX} and by a
+ * at the `div` branch instead, on {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_PREFIX} and by a
  * predicate of its own that reads the declarations inside the string, which this one has none of.
  *
  * @param name - The tag name about to be written.
@@ -1147,17 +1181,17 @@ export function carriesUndeclarablePrefix(name: string): boolean {
  * **Raised after every refusal the XML writer raised before it existed**, so a model that also
  * trips one of those keeps the code it already reported and no case moves onto this one: a name
  * that carries a colon AND breaks the tag stays
- * {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ELEMENT_NAME}. {@link refuseUnboundDivPrefixes},
+ * {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ELEMENT_NAME}. {@link refuseUnboundDivPrefixes},
  * {@link refuseNonXmlNames} and {@link refuseNonXmlCharacters} are raised after it, in that order.
  *
  * @param locations - The bounded locations whose name is refused, deduplicated, in walk order.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME}.
  * @internal
  */
 export function refuseUndeclarablePrefixes(locations: readonly string[]): never {
   throw new FhirSerializeError(
     `cannot serialize to XML, because ${String(locations.length)} location(s) carry a name with a colon, which XML reads as a namespace prefix and this model carries no binding to declare, so the output would not be namespace-well-formed; this refusal does not reach serializeResource`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_PREFIXED_NAME,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_PREFIXED_NAME,
     locations,
   );
 }
@@ -1180,13 +1214,13 @@ export function refuseUndeclarablePrefixes(locations: readonly string[]): never 
  * {@link refuseNonXmlCharacters}, are raised after it.
  *
  * @param locations - The bounded `div` locations refused, deduplicated, in walk order.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_PREFIX}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_PREFIX}.
  * @internal
  */
 export function refuseUnboundDivPrefixes(locations: readonly string[]): never {
   throw new FhirSerializeError(
     `cannot serialize to XML, because ${String(locations.length)} div location(s) carry markup naming a namespace prefix that no declaration inside the string binds, so the output would not be namespace-well-formed; serializeResource carries the string as a string, so this refusal never reaches it`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_DIV_PREFIX,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_DIV_PREFIX,
     locations,
   );
 }
@@ -1248,13 +1282,13 @@ export function isXmlName(name: string): boolean {
  * {@link refuseNonXmlCharacters} is raised after it.
  *
  * @param locations - The bounded locations whose name is refused, deduplicated, in walk order.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_NAME}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_NAME}.
  * @internal
  */
 export function refuseNonXmlNames(locations: readonly string[]): never {
   throw new FhirSerializeError(
     `cannot serialize to XML, because ${String(locations.length)} location(s) carry a name that is not an XML 1.0 Name, so a conforming XML processor must reject the output; serializeResource escapes a member name, so this refusal never reaches it`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_NAME,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_NAME,
     locations,
   );
 }
@@ -1304,13 +1338,13 @@ export function carriesNonXmlCharacter(text: string): boolean {
  * `Char`.
  *
  * @param locations - The bounded locations whose value is refused, deduplicated, in walk order.
- * @throws {FhirSerializeError} With {@link SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_CHARACTER}.
+ * @throws {FhirSerializeError} With {@link FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_CHARACTER}.
  * @internal
  */
 export function refuseNonXmlCharacters(locations: readonly string[]): never {
   throw new FhirSerializeError(
     `cannot serialize to XML, because ${String(locations.length)} location(s) carry a character outside the XML 1.0 Char production, which a conforming XML processor must reject and which this writer neither escapes, replaces nor drops; this refusal does not reach serializeResource`,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_XML_CHARACTER,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_XML_CHARACTER,
     locations,
   );
 }

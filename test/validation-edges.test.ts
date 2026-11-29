@@ -11,13 +11,13 @@ import { describe, expect, it } from "vitest";
 import {
   collectTerminologyIssues,
   complex,
-  ICD10CM_SYSTEM,
+  ICD10CM_URI,
   list,
   loadStructureDefinition,
   parseResource,
   primitive,
   resolveElement,
-  RXNORM_SYSTEM,
+  RXNORM_URI,
   validateResource,
   type FhirComplex,
   type StructureDefinition,
@@ -25,7 +25,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 function loadSd(obj: unknown): StructureDefinition {
@@ -49,11 +49,11 @@ function coding(system: string, code: string): FhirComplex {
 describe("terminology over every shape a coded element arrives in", () => {
   it("locates a single coding object without an index", () => {
     const issues = collectTerminologyIssues(
-      allergy(complex([{ name: "coding", value: coding(ICD10CM_SYSTEM, "T78.40") }])),
+      allergy(complex([{ name: "coding", value: coding(ICD10CM_URI, "T78.40") }])),
       "AllergyIntolerance",
     );
     expect(issues.map((i) => [i.code, i.severity, i.expression])).toEqual([
-      ["CODE_SYSTEM_UNEXPECTED", "warning", "AllergyIntolerance.code.coding.system"],
+      ["FHIR_CODE_SYSTEM_UNEXPECTED", "warning", "AllergyIntolerance.code.coding.system"],
     ]);
   });
 
@@ -61,7 +61,7 @@ describe("terminology over every shape a coded element arrives in", () => {
     const issues = collectTerminologyIssues(
       allergy(
         complex([
-          { name: "coding", value: list([primitive("stray"), coding(ICD10CM_SYSTEM, "T78.40")]) },
+          { name: "coding", value: list([primitive("stray"), coding(ICD10CM_URI, "T78.40")]) },
         ]),
       ),
       "AllergyIntolerance",
@@ -78,20 +78,20 @@ describe("terminology over every shape a coded element arrives in", () => {
   it("asks the service only about an expected system, and records its answer", () => {
     const asked: string[] = [];
     const issues = collectTerminologyIssues(
-      allergy(complex([{ name: "coding", value: coding(RXNORM_SYSTEM, "0000000") }])),
+      allergy(complex([{ name: "coding", value: coding(RXNORM_URI, "0000000") }])),
       "AllergyIntolerance",
       {
         terminology: {
-          validateCode: ({ code }) => {
+          validateCodeInValueSet: ({ code }) => {
             asked.push(code);
-            return { membership: "not-in" };
+            return { undetermined: false, result: false };
           },
         },
       },
     );
     expect(asked).toEqual(["0000000"]);
     expect(issues.map((i) => [i.code, i.severity, i.expression])).toEqual([
-      ["CODE_NOT_IN_VALUESET", "error", "AllergyIntolerance.code.coding"],
+      ["FHIR_CODE_NOT_IN_VALUESET", "error", "AllergyIntolerance.code.coding"],
     ]);
   });
 });
@@ -138,7 +138,7 @@ describe("supplied profiles: type gating and base resolution", () => {
       resolveBase: (url) => (url === base.url ? base : undefined),
     });
     expect(result.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.issued"],
+      ["FHIR_CARDINALITY_MIN", "Observation.issued"],
     ]);
   });
 });
@@ -154,7 +154,7 @@ describe("the base-constraint walk past a type marker", () => {
     // as one the definitions do not define, as `other` is below.
     expect(
       validateResource(marker).issues.map((i) => [i.code, i.expression, i.constraint]),
-    ).toEqual([["UNKNOWN_ELEMENT", "Observation.code.resourceType", undefined]]);
+    ).toEqual([["FHIR_UNKNOWN_ELEMENT", "Observation.code.resourceType", undefined]]);
 
     const other = parse({
       resourceType: "Observation",
@@ -165,8 +165,8 @@ describe("the base-constraint walk past a type marker", () => {
     // define, beside the ele-1 finding this test is about.
     expect(validateResource(other).issues.map((i) => [i.code, i.expression, i.constraint])).toEqual(
       [
-        ["UNKNOWN_ELEMENT", "Observation.code.other", undefined],
-        ["INVARIANT_VIOLATED", "Observation.code.other", "ele-1"],
+        ["FHIR_UNKNOWN_ELEMENT", "Observation.code.other", undefined],
+        ["FHIR_INVARIANT_VIOLATED", "Observation.code.other", "ele-1"],
       ],
     );
   });

@@ -7,7 +7,7 @@
  * however declared. No valid document carries
  * one, but the reader keeps it in the model, and a caller that flattens the whole tree would
  * summarize what sits there, a retraction included. So `readSafety` lists it on `notAssessed`, by
- * location, and declines; `validateResource` reports it as `UNKNOWN_ELEMENT` at every depth.
+ * location, and declines; `validateResource` reports it as `FHIR_UNKNOWN_ELEMENT` at every depth.
  *
  * The model is the R4 and R4B definitions of the ten resource types the readout assesses and of
  * everything below them (`test/element-definitions.test.ts` holds it to the definition files).
@@ -39,17 +39,17 @@ import { propertyRun } from "./_property-run.js";
 const NS = ' xmlns="http://hl7.org/fhir"';
 
 function json(document: unknown): FhirComplex {
-  return parseResource(JSON.stringify(document)).resource;
+  return parseResource(JSON.stringify(document));
 }
 
 function xml(text: string): FhirComplex {
-  return parseResourceXml(text).resource;
+  return parseResourceXml(text);
 }
 
-/** The locations `validateResource` reports as `UNKNOWN_ELEMENT`, with their severity. */
+/** The locations `validateResource` reports as `FHIR_UNKNOWN_ELEMENT`, with their severity. */
 function unknownIn(result: ValidationResult): (readonly [string, string])[] {
   return result.issues
-    .filter((issue) => issue.code === "UNKNOWN_ELEMENT")
+    .filter((issue) => issue.code === "FHIR_UNKNOWN_ELEMENT")
     .map((issue) => [issue.expression ?? "", issue.severity] as const);
 }
 

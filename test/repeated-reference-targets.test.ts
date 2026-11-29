@@ -23,7 +23,7 @@ import { req } from "./_util.js";
  */
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 function loadSd(obj: unknown): StructureDefinition {
@@ -37,7 +37,7 @@ function loadSd(obj: unknown): StructureDefinition {
  */
 function findings(issues: readonly ValidationIssue[]): (string | undefined)[][] {
   return issues
-    .filter((i) => i.severity !== "information" || i.code === "PROFILE_SLICE_UNCHECKED")
+    .filter((i) => i.severity !== "information" || i.code === "FHIR_PROFILE_SLICE_UNCHECKED")
     .map((i) =>
       i.sliceReason === undefined
         ? [i.code, i.severity, i.expression]
@@ -107,9 +107,9 @@ describe("a reference to a contained id that repeats", () => {
       profiles: [performerByType],
     });
     expect(findings(result.issues)).toEqual([
-      ["CONTAINED_ID_DUPLICATE", "error", "Observation.contained[1].id"],
+      ["FHIR_CONTAINED_ID_DUPLICATE", "error", "Observation.contained[1].id"],
       [
-        "PROFILE_SLICE_UNCHECKED",
+        "FHIR_PROFILE_SLICE_UNCHECKED",
         "information",
         "Observation.performer",
         SLICE_UNCHECKED_REASONS.TARGET_UNRESOLVED,
@@ -123,9 +123,9 @@ describe("a reference to a contained id that repeats", () => {
       profiles: [performerByType],
     });
     expect(findings(result.issues)).toEqual([
-      ["CONTAINED_ID_DUPLICATE", "error", "Observation.contained[1].id"],
+      ["FHIR_CONTAINED_ID_DUPLICATE", "error", "Observation.contained[1].id"],
       [
-        "PROFILE_SLICE_UNCHECKED",
+        "FHIR_PROFILE_SLICE_UNCHECKED",
         "information",
         "Observation.performer",
         SLICE_UNCHECKED_REASONS.TARGET_UNRESOLVED,
@@ -147,8 +147,8 @@ describe("a reference to a contained id that repeats", () => {
     expect([...(contained.repeatedIds ?? [])]).toEqual(["fake-pr"]);
     // Every repeat after the first is reported, each at its own id.
     expect(findings(validateResource(resource).issues)).toEqual([
-      ["CONTAINED_ID_DUPLICATE", "error", "Observation.contained[1].id"],
-      ["CONTAINED_ID_DUPLICATE", "error", "Observation.contained[3].id"],
+      ["FHIR_CONTAINED_ID_DUPLICATE", "error", "Observation.contained[1].id"],
+      ["FHIR_CONTAINED_ID_DUPLICATE", "error", "Observation.contained[3].id"],
     ]);
   });
 
@@ -170,8 +170,8 @@ describe("a reference to a contained id that repeats", () => {
       ],
     });
     expect(findings(collectBundleIssues(bundle))).toEqual([
-      ["CONTAINED_ID_DUPLICATE", "error", "Bundle.entry[0].resource.contained[1].id"],
-      ["REFERENCE_UNRESOLVED", "warning", "Bundle.entry[0].resource.performer[0].reference"],
+      ["FHIR_CONTAINED_ID_DUPLICATE", "error", "Bundle.entry[0].resource.contained[1].id"],
+      ["FHIR_REFERENCE_UNRESOLVED", "warning", "Bundle.entry[0].resource.performer[0].reference"],
     ]);
   });
 });
@@ -238,10 +238,10 @@ describe("a reference to a Bundle fullUrl that repeats", () => {
     expect(index.byFullUrl.has("urn:uuid:fake-b")).toBe(false);
     expect([...(index.repeatedFullUrls ?? [])]).toEqual(["urn:uuid:fake-b"]);
     expect(findings(validateResource(bundle, { profiles: [membersByType] }).issues)).toEqual([
-      ["REFERENCE_UNRESOLVED", "warning", "Bundle.entry[0].resource.hasMember[0].reference"],
-      ["FULLURL_DUPLICATE", "error", "Bundle.entry[2].fullUrl"],
+      ["FHIR_REFERENCE_UNRESOLVED", "warning", "Bundle.entry[0].resource.hasMember[0].reference"],
+      ["FHIR_FULLURL_DUPLICATE", "error", "Bundle.entry[2].fullUrl"],
       [
-        "PROFILE_SLICE_UNCHECKED",
+        "FHIR_PROFILE_SLICE_UNCHECKED",
         "information",
         "Bundle.entry",
         SLICE_UNCHECKED_REASONS.TARGET_UNRESOLVED,
@@ -305,7 +305,7 @@ describe("a reference to a Bundle fullUrl that repeats", () => {
     const codes = (bundle: FhirComplex) => collectBundleIssues(bundle).map((i) => i.code);
     expect(codes(bundleOf([entry(), entry()], "history"))).toEqual([]);
     expect(codes(bundleOf([entry("1"), entry("2")]))).toEqual([]);
-    expect(codes(bundleOf([entry("1"), entry("1")]))).toEqual(["FULLURL_DUPLICATE"]);
+    expect(codes(bundleOf([entry("1"), entry("1")]))).toEqual(["FHIR_FULLURL_DUPLICATE"]);
     expect(codes(bundleOf([entry(), entry("1")]))).toEqual([]);
     // Unreported or not, a reference to the fullUrl still names no one entry.
     const history = buildBundleIndex(bundleOf([entry("1"), entry("2")], "history"));
@@ -323,7 +323,7 @@ describe("the edges of a repeat", () => {
     expect(contained.byId.size).toBe(0);
     expect([...(contained.repeatedIds ?? [])]).toEqual([]);
     expect(
-      validateResource(resource).issues.filter((i) => i.code === "CONTAINED_ID_DUPLICATE"),
+      validateResource(resource).issues.filter((i) => i.code === "FHIR_CONTAINED_ID_DUPLICATE"),
     ).toEqual([]);
   });
 

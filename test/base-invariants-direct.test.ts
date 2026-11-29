@@ -129,13 +129,13 @@ describe("ele-1 and ext-1, decided directly", () => {
   it("agree with the engine at every node of messy JSON and of XML", () => {
     fc.assert(
       fc.property(resourceJson(), (text) => {
-        expectAgreement(parseResource(text).resource);
+        expectAgreement(parseResource(text));
       }),
       propertyRun({ seed: 7102, numRuns: 150 }),
     );
     fc.assert(
       fc.property(resourceXml(), (text) => {
-        expectAgreement(parseResourceXml(text).resource);
+        expectAgreement(parseResourceXml(text));
       }),
       propertyRun({ seed: 7103, numRuns: 100 }),
     );

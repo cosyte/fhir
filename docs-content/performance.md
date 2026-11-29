@@ -199,7 +199,7 @@ short-lived process and to a package that imports this one. Importing `@cosyte/f
 FHIRPath expression: the expressions of the base constraints that `validateResource` evaluates are
 parsed on the first validation, once, and kept. If a parse fails for a reason other than the
 expression itself, such as the stack running out, that validation reports the constraint
-`INVARIANT_UNCHECKED`, nothing is kept, and the next validation parses it again.
+`FHIR_INVARIANT_UNCHECKED`, nothing is kept, and the next validation parses it again.
 
 The same holds for the tables the JSON reader and the safety walk keep: the reader's buffers for
 the member names of a small object, the walk's lists for the resource types documents write most,
@@ -232,7 +232,7 @@ These are properties of the code, not measurements. Each one keeps a hostile or 
 from costing more than a fixed amount.
 
 - **Nesting is bounded.** Both readers stop at a fixed nesting depth and refuse the document with
-  `MAX_DEPTH_EXCEEDED`, so a deeply nested document is a typed error rather than a stack overflow.
+  `FHIR_MAX_DEPTH_EXCEEDED`, so a deeply nested document is a typed error rather than a stack overflow.
   The fuzz tests feed both readers deeply nested documents to hold this.
 - **Entities are never expanded.** The XML reader refuses a `DOCTYPE` and any entity it does not
   define, so a small document cannot expand into gigabytes of memory.

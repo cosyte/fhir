@@ -13,7 +13,7 @@ import {
   readSafety,
   REFUTED,
   serializeResource,
-  SNOMED_SCT,
+  SNOMED_CT_URI,
 } from "../src/index.js";
 import { expectSafeButForType } from "./_not-assessed.js";
 import { isNearMissCode, NEGATION_CODE_READS } from "../src/safety/codes.js";
@@ -22,13 +22,13 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout of a JSON document, written out so each assertion below reads the literal it pins. */
 function safetyOf(json: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** Whether `assertSafeToSummarize` refused, so the refusal can be asserted as a value. */
 function refuses(json: string): boolean {
   try {
-    assertSafeToSummarize(parseResource(json).resource);
+    assertSafeToSummarize(parseResource(json));
     return false;
   } catch (err) {
     return err instanceof FhirSafetyError;
@@ -138,7 +138,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
       const doc = '{"resourceType":"Procedure","status":"NOT-DONE"}';
       expect(refuses(doc)).toBe(true);
       try {
-        assertSafeToSummarize(parseResource(doc).resource);
+        assertSafeToSummarize(parseResource(doc));
         expect.unreachable("assertSafeToSummarize must refuse a near-miss negation code");
       } catch (err) {
         expect(err).toBeInstanceOf(FhirSafetyError);
@@ -237,7 +237,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
 
     it("reports the standalone collector at the same locations as the readout", () => {
       // The exported collector and the readout channel are one call, not two rules that can drift.
-      const { resource } = parseResource(bundleWith(nearMiss));
+      const resource = parseResource(bundleWith(nearMiss));
       expect(nearMissNegationCodes(resource, "Bundle")).toEqual(
         readSafety(resource).nearMissNegationCodes,
       );
@@ -278,7 +278,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
     });
 
     it("survives this package's own JSON round trip and is reported again", () => {
-      const { resource } = parseResource('{"resourceType":"Procedure","status":" not-done"}');
+      const resource = parseResource('{"resourceType":"Procedure","status":" not-done"}');
       const round = safetyOf(serializeResource(resource));
 
       expect(round.nearMissNegationCodes).toEqual(["Procedure.status"]);
@@ -287,7 +287,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
 
     it("is disclosed on a document read from XML too", () => {
       const safety = readSafety(
-        parseResourceXml(`<Procedure ${FHIR_NS}><status value="NOT-DONE"/></Procedure>`).resource,
+        parseResourceXml(`<Procedure ${FHIR_NS}><status value="NOT-DONE"/></Procedure>`),
       );
 
       expect(safety.nearMissNegationCodes).toEqual(["Procedure.status"]);
@@ -358,7 +358,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
       // collapse, so it discloses rather than reads. Fail-safe, and pinned so it cannot be mistaken
       // for a claim that the channel is empty on every conformant document in either wire format.
       const safety = readSafety(
-        parseResourceXml(`<Procedure ${FHIR_NS}><status value=" not-done"/></Procedure>`).resource,
+        parseResourceXml(`<Procedure ${FHIR_NS}><status value=" not-done"/></Procedure>`),
       );
 
       expect(safety.negations).toEqual([]);
@@ -463,7 +463,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
       // deliberately off the walk, so a near-miss disclosure at every resource root would report the
       // miss more loudly than the hit. Case cannot vary this code at all: it is digits.
       const coding = (code: string): string =>
-        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_SCT}","code":"${code}"}]}}`;
+        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_CT_URI}","code":"${code}"}]}}`;
 
       const padded = safetyOf(coding(` ${NO_KNOWN_ALLERGY}`));
       expect(padded.noKnownAllergy).toBe(false);
@@ -486,7 +486,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
         const safety = readSafety(
           parseResourceXml(
             `<MedicationRequest ${FHIR_NS}><doNotPerform value="${value}"/></MedicationRequest>`,
-          ).resource,
+          ),
         );
         expect(safety.negations).toEqual([]);
         expect(safety.unreadableBooleans).toEqual(["MedicationRequest.doNotPerform"]);
@@ -496,8 +496,12 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
 
     it("raises no ValidationIssue of its own, exactly as the boolean channel does not", () => {
       // So this change cannot move `valid` in either direction, on any document.
-      expect(parseResource('{"resourceType":"Procedure","status":"NOT-DONE"}').issues).toEqual([]);
-      expect(parseResource('{"resourceType":"Procedure","status":" not-done"}').issues).toEqual([]);
+      expect(parseResource('{"resourceType":"Procedure","status":"NOT-DONE"}').warnings).toEqual(
+        [],
+      );
+      expect(parseResource('{"resourceType":"Procedure","status":" not-done"}').warnings).toEqual(
+        [],
+      );
     });
   });
 
@@ -560,7 +564,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
     // start filling it here while leaving the verdict alone.
     it("puts nothing on the channel for a near-miss `no-known-allergy`", () => {
       const padded = safetyOf(
-        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_SCT}","code":" ${NO_KNOWN_ALLERGY}"}]}}`,
+        `{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"${SNOMED_CT_URI}","code":" ${NO_KNOWN_ALLERGY}"}]}}`,
       );
       expect(padded.nearMissNegationCodes).toEqual([]);
     });
@@ -571,7 +575,7 @@ describe("a code spelling a negation bar its case or its whitespace is disclosed
       const safety = readSafety(
         parseResourceXml(
           `<MedicationRequest ${FHIR_NS}><doNotPerform value="TRUE"/></MedicationRequest>`,
-        ).resource,
+        ),
       );
       expect(safety.nearMissNegationCodes).toEqual([]);
       expect(safety.unreadableBooleans).toEqual(["MedicationRequest.doNotPerform"]);

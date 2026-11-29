@@ -21,7 +21,7 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The `valueQuantity` node of an Observation written in XML. */
 function xmlValueQuantity(inner: string): FhirNode | undefined {
-  const { resource } = parseResourceXml(
+  const resource = parseResourceXml(
     `<Observation ${FHIR_NS}><status value="final"/><valueQuantity>${inner}</valueQuantity></Observation>`,
   );
   return getProperty(resource, "valueQuantity");
@@ -29,7 +29,7 @@ function xmlValueQuantity(inner: string): FhirNode | undefined {
 
 /** The `valueQuantity` node of an Observation written in JSON. */
 function jsonValueQuantity(inner: string): FhirNode | undefined {
-  const { resource } = parseResource(
+  const resource = parseResource(
     `{"resourceType":"Observation","status":"final","valueQuantity":${inner}}`,
   );
   return getProperty(resource, "valueQuantity");
@@ -57,7 +57,8 @@ describe("a Quantity magnitude written in XML is read, not reported absent", () 
       `<value value="5"/><unit value="mg"/>` +
       `<system value="http://unitsofmeasure.org"/><code value="mg"/>` +
       `</doseQuantity></doseAndRate></dosageInstruction></MedicationRequest>`;
-    const { resource, issues } = parseResourceXml(xml);
+    const resource = parseResourceXml(xml);
+    const issues = resource.warnings;
     const doses = readMedicationDoses(resource, resourceType(resource));
 
     expect(issues).toEqual([]);
@@ -71,7 +72,7 @@ describe("a Quantity magnitude written in XML is read, not reported absent", () 
       `<MedicationStatement ${FHIR_NS}><dosage><doseAndRate><doseQuantity>` +
       `<value value="0.010"/><code value="mg"/>` +
       `</doseQuantity></doseAndRate></dosage></MedicationStatement>`;
-    const { resource } = parseResourceXml(xml);
+    const resource = parseResourceXml(xml);
 
     expect(readMedicationDoses(resource, resourceType(resource))[0]?.value?.toString()).toBe(
       "0.010",
@@ -79,7 +80,7 @@ describe("a Quantity magnitude written in XML is read, not reported absent", () 
   });
 
   it("reads an Observation value[x] Quantity magnitude written in XML", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${FHIR_NS}><status value="final"/><valueQuantity>` +
         `<value value="120"/><system value="http://unitsofmeasure.org"/><code value="mm[Hg]"/>` +
         `</valueQuantity></Observation>`,
@@ -89,7 +90,7 @@ describe("a Quantity magnitude written in XML is read, not reported absent", () 
   });
 
   it("reads both reference-range bounds written in XML", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${FHIR_NS}><status value="final"/><referenceRange>` +
         `<low><value value="70"/><code value="mg/dL"/></low>` +
         `<high><value value="110"/><code value="mg/dL"/></high>` +
@@ -172,7 +173,7 @@ describe("what is still not a magnitude", () => {
  */
 describe("declared residuals of the schema-free primitive read, pinned", () => {
   it("re-emits an XML-sourced decimal as a JSON string, not a JSON number", () => {
-    const { resource } = parseResourceXml(
+    const resource = parseResourceXml(
       `<Observation ${FHIR_NS}><status value="final"/><valueQuantity>` +
         `<value value="1.50"/><unit value="mg"/></valueQuantity></Observation>`,
     );
@@ -185,29 +186,29 @@ describe("declared residuals of the schema-free primitive read, pinned", () => {
 
   it("keeps the two wire formats model-equivalent all the same", () => {
     const xml = `<Patient ${FHIR_NS}><active value="true"/></Patient>`;
-    const fromXml = parseResourceXml(xml).resource;
-    const fromJson = parseResource('{"resourceType":"Patient","active":true}').resource;
+    const fromXml = parseResourceXml(xml);
+    const fromJson = parseResource('{"resourceType":"Patient","active":true}');
 
     // Equivalent is not identical, and `nodesEquivalent` is where the moduli are enumerated.
     expect(nodesEquivalent(fromXml, fromJson)).toBe(true);
     expect(serializeResourceXml(fromXml)).toBe(xml);
   });
 
-  it("reports TYPE_MISMATCH on an XML-read boolean and integer the JSON twin validates clean", () => {
+  it("reports FHIR_TYPE_MISMATCH on an XML-read boolean and integer the JSON twin validates clean", () => {
     const fromXml = parseResourceXml(
       `<Patient ${FHIR_NS}><active value="true"/><multipleBirthInteger value="2"/></Patient>`,
-    ).resource;
+    );
     const fromJson = parseResource(
       '{"resourceType":"Patient","active":true,"multipleBirthInteger":2}',
-    ).resource;
+    );
 
     // `validatePrimitiveValue`'s shape rule reads the JSON reader's model shape as THE model shape,
     // so a conformant XML document draws a false error and `valid` flips. Still open: the remedy
-    // trades against a real TYPE_MISMATCH on a JSON document that spelled a boolean as a string,
+    // trades against a real FHIR_TYPE_MISMATCH on a JSON document that spelled a boolean as a string,
     // and the model carries no provenance to tell the two apart.
     expect(validateResource(fromXml).issues.map((i) => [i.code, i.expression])).toEqual([
-      ["TYPE_MISMATCH", "Patient.active"],
-      ["TYPE_MISMATCH", "Patient.multipleBirthInteger"],
+      ["FHIR_TYPE_MISMATCH", "Patient.active"],
+      ["FHIR_TYPE_MISMATCH", "Patient.multipleBirthInteger"],
     ]);
     expect(validateResource(fromXml).valid).toBe(false);
     expect(validateResource(fromJson).issues).toEqual([]);
@@ -216,12 +217,11 @@ describe("declared residuals of the schema-free primitive read, pinned", () => {
 
   it("does not match an XML-read decimal against a fixed[x] decimal read from JSON", () => {
     const fixed = getProperty(
-      parseResource('{"resourceType":"Observation","valueDecimal":1.50}').resource,
+      parseResource('{"resourceType":"Observation","valueDecimal":1.50}'),
       "valueDecimal",
     );
     const fromXml = getProperty(
-      parseResourceXml(`<Observation ${FHIR_NS}><valueDecimal value="1.50"/></Observation>`)
-        .resource,
+      parseResourceXml(`<Observation ${FHIR_NS}><valueDecimal value="1.50"/></Observation>`),
       "valueDecimal",
     );
 
@@ -244,7 +244,8 @@ describe("declared residuals of the schema-free primitive read, pinned", () => {
         `<MedicationRequest ${FHIR_NS}><dosageInstruction><doseAndRate><doseQuantity>` +
         `<value value="${text}"/><unit value="mg"/><code value="mg"/>` +
         `</doseQuantity></doseAndRate></dosageInstruction></MedicationRequest>`;
-      const { resource, issues } = parseResourceXml(xml);
+      const resource = parseResourceXml(xml);
+      const issues = resource.warnings;
       const [dose] = readMedicationDoses(resource, resourceType(resource));
 
       expect(issues).toEqual([]);

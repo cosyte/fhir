@@ -32,7 +32,7 @@ that carries no animal extension:
 ```ts runnable
 import { getProperty, parseResource, readPatientAnimal } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     id: "syn-vet-0001",
@@ -57,7 +57,7 @@ text?.kind === "primitive" ? text.value : undefined; // => "Synthetic species"
 animal?.breed; // => undefined
 animal?.issues; // => []
 
-const human = parseResource('{"resourceType":"Patient","id":"syn-0001"}').resource;
+const human = parseResource('{"resourceType":"Patient","id":"syn-0001"}');
 readPatientAnimal(human); // => undefined
 ```
 
@@ -66,16 +66,16 @@ readPatientAnimal(human); // => undefined
 A part is read only when the document gives exactly one value for it. Anything else leaves the part
 `undefined` and adds a coded, value-free issue to `issues`, located by FHIRPath:
 
-- the extension without `species`: `CARDINALITY_MIN` at `Patient.extension[n].extension:species`;
-- the extension or a part written twice: `CARDINALITY_MAX`, and no part is picked;
-- a part with no value: `CARDINALITY_MIN` at its `value[x]`;
-- a value that is not one `CodeableConcept`: `TYPE_MISMATCH` or `CHOICE_AMBIGUOUS`;
-- a property the JSON repeated: `DUPLICATE_PROPERTY`.
+- the extension without `species`: `FHIR_CARDINALITY_MIN` at `Patient.extension[n].extension:species`;
+- the extension or a part written twice: `FHIR_CARDINALITY_MAX`, and no part is picked;
+- a part with no value: `FHIR_CARDINALITY_MIN` at its `value[x]`;
+- a value that is not one `CodeableConcept`: `FHIR_TYPE_MISMATCH` or `FHIR_CHOICE_AMBIGUOUS`;
+- a property the JSON repeated: `FHIR_DUPLICATE_PROPERTY`.
 
 ```ts runnable
 import { parseResource, readPatientAnimal } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     extension: [
@@ -90,7 +90,7 @@ const { resource } = parseResource(
 const animal = readPatientAnimal(resource);
 
 animal?.species; // => undefined
-animal?.issues.map((i) => i.code); // => ["CARDINALITY_MIN"]
+animal?.issues.map((i) => i.code); // => ["FHIR_CARDINALITY_MIN"]
 animal?.issues.map((i) => i.expression); // => ["Patient.extension[0].extension:species"]
 ```
 
@@ -108,11 +108,11 @@ know are animals:
 ```ts runnable
 import { parseResource, validateResource, VETERINARY_PATIENT_STARTER } from "@cosyte/fhir";
 
-const { resource } = parseResource('{"resourceType":"Patient","id":"syn-vet-0002"}');
+const resource = parseResource('{"resourceType":"Patient","id":"syn-vet-0002"}');
 
 const { issues } = validateResource(resource, { profiles: [VETERINARY_PATIENT_STARTER] });
 
-issues.map((i) => i.code); // => ["MUST_SUPPORT_ABSENT", "CARDINALITY_MIN"]
+issues.map((i) => i.code); // => ["FHIR_MUST_SUPPORT_ABSENT", "FHIR_CARDINALITY_MIN"]
 issues.map((i) => i.expression); // => ["Patient.extension:animal", "Patient.extension:animal"]
 ```
 

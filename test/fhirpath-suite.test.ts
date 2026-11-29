@@ -55,7 +55,7 @@ import {
   type InputLoad,
   type SuiteCase,
 } from "./_fhirpath-suite.js";
-import { parseFhirPath, parseResource, UnsupportedFhirPathError } from "../src/index.js";
+import { parseFhirPath, parseResource, FhirPathError } from "../src/index.js";
 import { evaluate, focusCollection } from "../src/fhirpath/evaluate.js";
 
 /** One run, shared by every assertion below (the corpus is 935 cases; run it once). */
@@ -197,7 +197,7 @@ describe("the shared R4 FHIRPath suite: what the bounded engine covers", () => {
           context: focus,
         });
       } catch (err) {
-        refused = err instanceof UnsupportedFhirPathError;
+        refused = err instanceof FhirPathError;
       }
       if (!refused) notRefused.push(`${result.testCase.group}/${result.testCase.name}`);
     }
@@ -311,7 +311,9 @@ describe("the shared R4 FHIRPath suite: what the bounded engine covers", () => {
     expect([...READER_REFUSED_INPUTS.keys()]).toEqual(["patient-name-extensions.json"]);
     const load = RUN.loads.get("patient-name-extensions.json");
     expect(load?.kind).toBe("refused");
-    expect(load?.kind === "refused" ? load.fatalCode : "").toBe("PRIMITIVE_EXTENSION_MISALIGNED");
+    expect(load?.kind === "refused" ? load.fatalCode : "").toBe(
+      "FHIR_PRIMITIVE_EXTENSION_MISALIGNED",
+    );
     // The published document really is the misaligned shape, not a fetch accident.
     expect(() => parseResource(readCorpusFile("patient-name-extensions.json"))).toThrow(
       /different lengths/,
@@ -484,7 +486,7 @@ describe("the shared R4 FHIRPath suite: what the bounded engine covers", () => {
           code: { text: "synthetic" },
           valueQuantity: { value: 1, unit: "kg" },
         }),
-      ).resource,
+      ),
     });
     const movedAnswer = classifyCase({ ...undeclared, name: "testPolymorphismB" }, doctored);
     expect(movedAnswer.bucket).toBe("wrong");

@@ -16,6 +16,8 @@
  * @packageDocumentation
  */
 
+import { FHIR_VALUE_ERROR_CODES, FhirValueError } from "./errors.js";
+
 /** Signed decimal-integer grammar (an optional `-` then digits, no leading zeros beyond `0`). */
 const SIGNED_INTEGER = /^-?(?:0|[1-9][0-9]*)$/;
 
@@ -73,11 +75,11 @@ export class FhirInteger64 {
 
 /**
  * Construct a {@link FhirInteger64} from its lexical text, validating both the signed-integer grammar
- * and the 64-bit range. Throws a `TypeError`/`RangeError` on anything else.
+ * and the 64-bit range. Throws a {@link FhirValueError} on anything else, which does not quote `raw`.
  *
  * @param raw - The exact integer literal, e.g. `"9223372036854775807"`, `"-42"`.
- * @throws {TypeError} when `raw` is not a signed-integer literal.
- * @throws {RangeError} when `raw` is outside the signed 64-bit range.
+ * @throws {FhirValueError} `FHIR_INTEGER64_INVALID` when `raw` is not a signed-integer literal, and
+ *   `FHIR_INTEGER64_OUT_OF_RANGE` when it is outside the signed 64-bit range.
  * @example
  * ```ts
  * import { integer64 } from "@cosyte/fhir";
@@ -86,11 +88,11 @@ export class FhirInteger64 {
  */
 export function integer64(raw: string): FhirInteger64 {
   if (!SIGNED_INTEGER.test(raw)) {
-    throw new TypeError(`Not a valid integer64 literal: ${JSON.stringify(raw)}`);
+    throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_INTEGER64_INVALID);
   }
   const value = BigInt(raw);
   if (value < INT64_MIN || value > INT64_MAX) {
-    throw new RangeError(`integer64 out of signed 64-bit range: ${raw}`);
+    throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_INTEGER64_OUT_OF_RANGE);
   }
   return new FhirInteger64(raw);
 }

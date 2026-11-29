@@ -19,7 +19,7 @@
  * @packageDocumentation
  */
 
-import { FATAL_CODES, FhirCodecError } from "./issues.js";
+import { FHIR_FATAL_CODES, FhirCodecError } from "./issues.js";
 import { DEFAULT_MAX_DEPTH } from "./options.js";
 
 /** A member of a {@link RawObject}, preserving key and source order. */
@@ -234,7 +234,7 @@ class JsonTokenizer {
    */
   readonly #borrowed: boolean;
   /**
-   * The deepest nesting the read descends before refusing with `MAX_DEPTH_EXCEEDED`: the reader's
+   * The deepest nesting the read descends before refusing with `FHIR_MAX_DEPTH_EXCEEDED`: the reader's
    * default, {@link DEFAULT_MAX_DEPTH}, or a tighter bound the caller asked for. The bound turns a
    * pathological document (a tower of `[[[[…]]]]` or `{"a":{"a":…}}`) into a typed error instead of a
    * V8 stack overflow, and the XML reader has the same default, so the two codecs bound the same data
@@ -336,7 +336,7 @@ class JsonTokenizer {
     // stack overflow (mirrors the XML reader's depth bound over the same data model).
     if (depth > this.#maxDepth) {
       throw new FhirCodecError(
-        FATAL_CODES.MAX_DEPTH_EXCEEDED,
+        FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED,
         `JSON nesting exceeded the reader's depth bound (${String(this.#maxDepth)}); refused as a DoS guard.`,
         { offset: this.#pos },
       );
@@ -557,7 +557,7 @@ class JsonTokenizer {
   }
 
   private fail(message: string): FhirCodecError {
-    return new FhirCodecError(FATAL_CODES.MALFORMED_JSON, `Malformed JSON: ${message}`, {
+    return new FhirCodecError(FHIR_FATAL_CODES.FHIR_MALFORMED_JSON, `Malformed JSON: ${message}`, {
       offset: this.#pos,
     });
   }
@@ -904,8 +904,8 @@ export function readRawJsonLazily(src: string): RawJson {
 
 /**
  * Parse a JSON document into a {@link RawJson} tree that preserves number literals verbatim and
- * member order. Throws {@link FhirCodecError} (`MALFORMED_JSON`) on invalid input, or
- * (`MAX_DEPTH_EXCEEDED`) when nesting passes the reader's fixed depth bound, both value-free, with a
+ * member order. Throws {@link FhirCodecError} (`FHIR_MALFORMED_JSON`) on invalid input, or
+ * (`FHIR_MAX_DEPTH_EXCEEDED`) when nesting passes the reader's fixed depth bound, both value-free, with a
  * `offset` and no snippet.
  *
  * @param src - The JSON text.

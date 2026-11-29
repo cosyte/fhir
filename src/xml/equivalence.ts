@@ -170,7 +170,7 @@ function complexesEquivalent(a: FhirComplex, b: FhirComplex): boolean {
  * const xml = parseResourceXml(
  *   '<Patient xmlns="http://hl7.org/fhir"><active value="true"/><name><given value="Jane"/></name></Patient>',
  * );
- * nodesEquivalent(json.resource, xml.resource); // true
+ * nodesEquivalent(json, xml); // true
  * ```
  */
 export function nodesEquivalent(a: FhirNode, b: FhirNode): boolean {

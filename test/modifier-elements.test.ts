@@ -39,7 +39,7 @@ import {
 
 /** The readout for a JSON document. */
 function safetyOf(json: string): SafetyReadout {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** The reported modifier elements for a JSON document. */
@@ -51,12 +51,12 @@ function reportsOf(json: string): readonly ModifierElementReport[] {
  * The `code/severity at location` triples the validator emits, the base pin's finding set.
  *
  * Joined with ` at ` rather than an `@`, deliberately: this package spells a diagnostic
- * `IssueCode@FHIRPath`, which no email recogniser can tell from an address by shape, and the PHI
+ * `FhirWarningCode@FHIRPath`, which no email recogniser can tell from an address by shape, and the PHI
  * gate's remedy for that collision is a declared domain per FHIRPath root. Not writing the shape
  * costs nothing here and keeps that declaration list from growing by a dozen entries.
  */
 function findingsOf(json: string): string[] {
-  const result = validateResource(parseResource(json).resource);
+  const result = validateResource(parseResource(json));
   return result.issues.map((issue) => `${issue.code}/${issue.severity} at ${issue.expression}`);
 }
 
@@ -111,12 +111,12 @@ describe("Quantity.comparator is reported wherever the walk reaches it, and lowe
     // element the readout reports is still invisible to the validator, which is the asymmetry this
     // channel exists to close and the reason the readout carries it.
     expect(findingsOf(json)).toEqual([
-      "CARDINALITY_MIN/error at MedicationRequest.status",
-      "CARDINALITY_MIN/error at MedicationRequest.intent",
-      "CARDINALITY_MIN/error at MedicationRequest.medication[x]",
-      "CARDINALITY_MIN/error at MedicationRequest.subject",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.status",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.intent",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.medication[x]",
+      "FHIR_CARDINALITY_MIN/error at MedicationRequest.subject",
     ]);
-    expect(validateResource(parseResource(json).resource).valid).toBe(false);
+    expect(validateResource(parseResource(json)).valid).toBe(false);
   });
 
   it("draws nothing on the same document with no comparator written", () => {
@@ -517,8 +517,8 @@ describe("reporting only: nothing already emitted moves", () => {
     // AC-6 (S0374): the extension carries neither a value nor nested extensions, so it also
     // violates the R4 base constraint ext-1, a finding gained beside the one pinned here.
     expect(findingsOf(json)).toEqual([
-      "UNHANDLED_MODIFIER_EXTENSION/error at Patient.modifierExtension[0]",
-      "INVARIANT_VIOLATED/error at Patient.modifierExtension[0]",
+      "FHIR_UNHANDLED_MODIFIER_EXTENSION/error at Patient.modifierExtension[0]",
+      "FHIR_INVARIANT_VIOLATED/error at Patient.modifierExtension[0]",
     ]);
   });
 
@@ -543,8 +543,8 @@ describe("reporting only: nothing already emitted moves", () => {
 
     // The comparator is the only difference between the two documents, and it moves no finding.
     expect(findingsOf(withComparator)).toEqual(findingsOf(without));
-    expect(validateResource(parseResource(withComparator).resource).valid).toBe(
-      validateResource(parseResource(without).resource).valid,
+    expect(validateResource(parseResource(withComparator)).valid).toBe(
+      validateResource(parseResource(without)).valid,
     );
     expect(reportsOf(withComparator)).toHaveLength(1);
     expect(reportsOf(without)).toHaveLength(0);
@@ -584,7 +584,7 @@ describe("the refusal and the readout are one verdict", () => {
   it("assertSafeToSummarize throws for a modifier element, carrying the location and no value", () => {
     const resource = parseResource(
       '{"resourceType":"Observation","valueQuantity":{"value":0.01,"comparator":"<","unit":"mg"}}',
-    ).resource;
+    );
 
     expect(() => {
       assertSafeToSummarize(resource);
@@ -608,7 +608,7 @@ describe("the refusal and the readout are one verdict", () => {
       '{"resourceType":"Foo","x":{"comparator":"<"}}',
       '{"resourceType":"Patient","gender":"male"}',
     ]) {
-      const { resource } = parseResource(json);
+      const resource = parseResource(json);
       expect(modifierElements(resource)).toEqual(readSafety(resource).modifierElements);
     }
   });
@@ -1035,7 +1035,7 @@ describe("AC-10: assertSafeToSummarize refuses over the new shapes and passes a 
   ];
   for (const json of refused) {
     it(`AC-10: throws on ${json}`, () => {
-      const { resource } = parseResource(json);
+      const resource = parseResource(json);
 
       expect(() => {
         assertSafeToSummarize(resource);
@@ -1044,7 +1044,7 @@ describe("AC-10: assertSafeToSummarize refuses over the new shapes and passes a 
   }
 
   it("AC-10: carries the intent location on the refusal, and no intent text", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","status":"active","intent":"SENTINEL-INTENT-5506"}',
     );
     try {
@@ -1060,7 +1060,7 @@ describe("AC-10: assertSafeToSummarize refuses over the new shapes and passes a 
 
   for (const code of INTENT_CODES) {
     it(`AC-10: does not throw on an active MedicationRequest whose intent is ${code}`, () => {
-      const { resource } = parseResource(
+      const resource = parseResource(
         `{"resourceType":"MedicationRequest","status":"active","intent":${JSON.stringify(code)}}`,
       );
 
@@ -1127,15 +1127,16 @@ describe("a closed residual: an object after a string in an identifier array", (
     // `use` is reached on this channel, and the string, which is not the Identifier the definitions
     // put there, is still declined on `notAssessed`.
     const json = '{"resourceType":"Practitioner","identifier":["x",{"use":"official"}]}';
-    const { resource, issues } = parseResource(json);
+    const resource = parseResource(json);
+    const issues = resource.warnings;
 
     expect(readSafety(resource).modifierElements).toEqual([
       { element: "use", location: "Practitioner.identifier[1].use" },
     ]);
     expect(readSafety(resource).notAssessed).toEqual(["Practitioner.identifier[0]"]);
     expect(readSafety(resource).safeToSummarize).toBe(false);
-    expect(issues.map((issue) => `${issue.code} at ${issue.expression ?? ""}`)).toEqual([
-      "UNKNOWN_PROPERTY at Practitioner.identifier[0]",
+    expect(issues.map((issue) => `${issue.code} at ${issue.position.expression ?? ""}`)).toEqual([
+      "FHIR_UNKNOWN_PROPERTY at Practitioner.identifier[0]",
     ]);
   });
 });

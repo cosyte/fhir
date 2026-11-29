@@ -5,7 +5,7 @@
  * `documentation/fhirpath-coverage.md`, under "What these four move, and what they do not", tables
  * twenty-one movements: constraint expressions this package answers differently after the four
  * engine corrections the measurement forced. Some are withdrawals (an error becomes an
- * `INVARIANT_UNCHECKED` notice, or no issue at all), some are additions (silence becomes a notice or
+ * `FHIR_INVARIANT_UNCHECKED` notice, or no issue at all), some are additions (silence becomes a notice or
  * an error). **The file name says "withdrawn" because withdrawals are what the first revision of it
  * pinned; it now pins the whole table, both directions.**
  *
@@ -62,7 +62,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** A caller-supplied profile (Patient unless named) carrying one root constraint at `error`. */
@@ -114,8 +114,8 @@ function resourceTypeOf(resource: unknown): string {
 type Outcome = "VIOLATED" | "UNCHECKED" | "none";
 
 const OUTCOME: Readonly<Record<Outcome, { issues: string[][]; valid: boolean }>> = {
-  VIOLATED: { issues: [["INVARIANT_VIOLATED", "error"]], valid: false },
-  UNCHECKED: { issues: [["INVARIANT_UNCHECKED", "information"]], valid: true },
+  VIOLATED: { issues: [["FHIR_INVARIANT_VIOLATED", "error"]], valid: false },
+  UNCHECKED: { issues: [["FHIR_INVARIANT_UNCHECKED", "information"]], valid: true },
   none: { issues: [], valid: true },
 };
 

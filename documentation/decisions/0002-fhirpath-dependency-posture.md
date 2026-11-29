@@ -42,7 +42,7 @@ full third-party engine (a) nor an optional peer (b).
   productions and functions required by the invariants and slicing discriminators we ship support
   for. That list is versioned in-repo and grows deliberately, per profile need.
 - Encountering an expression outside the supported subset is a **loud, typed error**
-  (`UnsupportedFhirPathError`) at profile-load time, **never** a silent pass. A validator that
+  (`FhirPathError`) at profile-load time, **never** a silent pass. A validator that
   quietly treats an un-evaluatable constraint as satisfied would report a false green on a
   clinical-safety check; that failure mode is prohibited. Unsupported → surfaced, not swallowed.
 - The subset is self-contained (its own tiny tokenizer + evaluator over our resource model), so

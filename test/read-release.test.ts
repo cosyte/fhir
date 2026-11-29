@@ -25,7 +25,7 @@ describe("a read from a raw tree", () => {
     expect(JSON.stringify(tree)).toBe(before);
     const fromText = parseResource(TEXT);
     expect(fromTree).toEqual(fromText);
-    expect(serializeResource(fromText.resource)).toBe(serializeResource(fromTree.resource));
+    expect(serializeResource(fromText)).toBe(serializeResource(fromTree));
   });
 
   it("reads a tree again after a read from text, and a text after a refused one", () => {

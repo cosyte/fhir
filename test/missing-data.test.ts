@@ -75,12 +75,12 @@ const VALUED = observation('"status":"final",');
 
 /** The readout of a JSON document. */
 function safetyOf(json: string): SafetyReadout {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** The readout of an XML document. */
 function safetyOfXml(xml: string): SafetyReadout {
-  return readSafety(parseResourceXml(xml).resource);
+  return readSafety(parseResourceXml(xml));
 }
 
 /**
@@ -93,7 +93,7 @@ function safetyOfXml(xml: string): SafetyReadout {
  * way for the same reason.
  */
 function findingsOf(json: string): string[] {
-  return validateResource(parseResource(json).resource).issues.map(
+  return validateResource(parseResource(json)).issues.map(
     (issue: ValidationIssue) => `${issue.code} at ${issue.expression}`,
   );
 }
@@ -102,7 +102,7 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** Whether the element at `name` is present in the model and holding no value of its own. */
 function presentAndValueAbsent(json: string, name: string): boolean {
-  const node = getProperty(parseResource(json).resource, name);
+  const node = getProperty(parseResource(json), name);
   return node !== undefined && isPrimitive(node) && node.value === undefined;
 }
 
@@ -146,8 +146,8 @@ describe("a marker beside a value on one element is reported, never resolved", (
   const CONFLICT = observation(`"status":"final","_status":{"extension":[${marker("unknown")}]},`);
 
   it("emits a finding rather than silently preferring one of the two", () => {
-    expect(findingsOf(CONFLICT)).toEqual(["ABSENCE_MARKER_CONFLICT at Observation.status"]);
-    expect(validateResource(parseResource(CONFLICT).resource).valid).toBe(false);
+    expect(findingsOf(CONFLICT)).toEqual(["FHIR_ABSENCE_MARKER_CONFLICT at Observation.status"]);
+    expect(validateResource(parseResource(CONFLICT)).valid).toBe(false);
   });
 
   it("keeps both the value and the declaration, so neither is preferred by omission", () => {
@@ -165,7 +165,7 @@ describe("a marker beside a value on one element is reported, never resolved", (
       "unknown",
     )}],"text":"synthetic"}}`;
 
-    expect(conflictingAbsenceMarkers(parseResource(json).resource, "Observation")).toEqual([
+    expect(conflictingAbsenceMarkers(parseResource(json), "Observation")).toEqual([
       "Observation.code",
     ]);
   });
@@ -195,7 +195,7 @@ describe("a marker beside a value on one element is reported, never resolved", (
 describe("the three-way set: omitted, marked, and carrying a value are three readings", () => {
   /** Everything a caller can learn about the mandatory element from the package's API alone. */
   function reading(json: string): Record<string, unknown> {
-    const { resource } = parseResource(json);
+    const resource = parseResource(json);
     const safety = readSafety(resource);
     const result = validateResource(resource);
     return {
@@ -203,7 +203,7 @@ describe("the three-way set: omitted, marked, and carrying a value are three rea
       value: safety.status,
       markers: safety.absenceMarkers,
       requiredFindings: result.issues
-        .filter((issue: ValidationIssue) => issue.code === "CARDINALITY_MIN")
+        .filter((issue: ValidationIssue) => issue.code === "FHIR_CARDINALITY_MIN")
         .map((issue: ValidationIssue) => issue.expression),
     };
   }
@@ -356,8 +356,10 @@ describe("an unreadable reason is reported, never coerced and never read as popu
       });
 
       it("raises the unreadable finding, and never the conflict one", () => {
-        expect(findingsOf(json)).toContain("ABSENCE_MARKER_UNREADABLE at Observation.status");
-        expect(findingsOf(json)).not.toContain("ABSENCE_MARKER_CONFLICT at Observation.status");
+        expect(findingsOf(json)).toContain("FHIR_ABSENCE_MARKER_UNREADABLE at Observation.status");
+        expect(findingsOf(json)).not.toContain(
+          "FHIR_ABSENCE_MARKER_CONFLICT at Observation.status",
+        );
       });
     });
   }
@@ -411,7 +413,7 @@ describe("a document carrying no marker reads exactly as it did before", () => {
     // Explicitly out of scope, and asserted rather than assumed: the code system used inside a
     // `CodeableConcept` is a conformant coded VALUE, not an absent element.
     const json = `{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"${DAR_CODE_SYSTEM}","code":"unknown"}]}}`;
-    const { resource } = parseResource(json);
+    const resource = parseResource(json);
 
     expect(readSafety(resource).absenceMarkers).toEqual([]);
     expect(getProperty(resource, "code")).toBeDefined();
@@ -422,19 +424,19 @@ describe("required-element reporting moves in neither direction", () => {
   it("does not report a mandatory element present with only a marker as absent", () => {
     // The pattern requires exactly this encoding, so a required-element finding here would be a
     // false error on a conformant instance.
-    expect(findingsOf(MARKED)).not.toContain("CARDINALITY_MIN at Observation.status");
-    expect(validateResource(parseResource(MARKED).resource).valid).toBe(true);
+    expect(findingsOf(MARKED)).not.toContain("FHIR_CARDINALITY_MIN at Observation.status");
+    expect(validateResource(parseResource(MARKED)).valid).toBe(true);
   });
 
   it("keeps reporting a mandatory element that is omitted entirely", () => {
-    expect(findingsOf(OMITTED)).toContain("CARDINALITY_MIN at Observation.status");
+    expect(findingsOf(OMITTED)).toContain("FHIR_CARDINALITY_MIN at Observation.status");
   });
 
   it("reports the omitted one and not the marked one, on the same document shape", () => {
     const required = (json: string): string[] =>
-      findingsOf(json).filter((finding) => finding.startsWith("CARDINALITY_MIN at "));
+      findingsOf(json).filter((finding) => finding.startsWith("FHIR_CARDINALITY_MIN at "));
 
-    expect(required(OMITTED)).toEqual(["CARDINALITY_MIN at Observation.status"]);
+    expect(required(OMITTED)).toEqual(["FHIR_CARDINALITY_MIN at Observation.status"]);
     expect(required(MARKED)).toEqual([]);
     expect(required(VALUED)).toEqual([]);
   });
@@ -452,13 +454,13 @@ describe("summarizability: a readable declaration stands, a contradiction or a r
     expect(safety.absenceMarkers).toHaveLength(2);
     expect(safety.safeToSummarize).toBe(true);
     expect(() => {
-      assertSafeToSummarize(parseResource(json).resource);
+      assertSafeToSummarize(parseResource(json));
     }).not.toThrow();
   });
 
   it("stops affirming over a conflicting marker, and carries its location", () => {
     const json = observation(`"status":"final","_status":{"extension":[${marker("unknown")}]},`);
-    const { resource } = parseResource(json);
+    const resource = parseResource(json);
 
     expect(readSafety(resource).safeToSummarize).toBe(false);
     try {
@@ -472,7 +474,7 @@ describe("summarizability: a readable declaration stands, a contradiction or a r
 
   it("stops affirming over an unreadable marker, and carries its location", () => {
     const json = observation(`"_status":{"extension":[${marker("no-such-reason")}]},`);
-    const { resource } = parseResource(json);
+    const resource = parseResource(json);
 
     expect(readSafety(resource).safeToSummarize).toBe(false);
     try {
@@ -500,9 +502,9 @@ describe("the dataAbsentReason ELEMENT and its obs-6 invariant are a different q
     '"valueString":"synthetic"}';
 
   it("emits exactly the existing obs-6 finding for the element beside a value", () => {
-    const issues = validateResource(parseResource(ELEMENT_BESIDE_VALUE).resource).issues;
+    const issues = validateResource(parseResource(ELEMENT_BESIDE_VALUE)).issues;
     const invariants = issues.filter(
-      (issue: ValidationIssue) => issue.code === "INVARIANT_VIOLATED",
+      (issue: ValidationIssue) => issue.code === "FHIR_INVARIANT_VIOLATED",
     );
 
     expect(invariants).toHaveLength(1);
@@ -521,7 +523,7 @@ describe("the dataAbsentReason ELEMENT and its obs-6 invariant are a different q
     const json =
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
       `"_valueString":{"extension":[${marker("unknown")}]}}`;
-    const issues = validateResource(parseResource(json).resource).issues;
+    const issues = validateResource(parseResource(json)).issues;
 
     expect(issues.filter((issue: ValidationIssue) => issue.constraint === "obs-6")).toEqual([]);
     expect(safetyOf(json).absenceMarkers).toEqual([
@@ -539,7 +541,7 @@ describe("the dataAbsentReason ELEMENT and its obs-6 invariant are a different q
     // The element is present with no `value[x]`, which obs-6 permits; the extension is readable and
     // non-conflicting, which draws nothing. Neither rule fires, and neither displaces the other.
     expect(findings.filter((finding) => finding.startsWith("ABSENCE_MARKER_"))).toEqual([]);
-    expect(findings.filter((finding) => finding.startsWith("INVARIANT_VIOLATED"))).toEqual([]);
+    expect(findings.filter((finding) => finding.startsWith("FHIR_INVARIANT_VIOLATED"))).toEqual([]);
     expect(safetyOf(json).absenceMarkers).toEqual([
       { code: "unknown", location: "Observation.status" },
     ]);
@@ -656,7 +658,7 @@ describe("the surface is reachable from the package entry point", () => {
   });
 
   it("gives the standalone readers and the readout channels one answer, not two", () => {
-    const { resource } = parseResource(MARKED);
+    const resource = parseResource(MARKED);
 
     expect(absenceMarkers(resource, "Observation")).toEqual(readSafety(resource).absenceMarkers);
     expect(unreadableAbsenceMarkers(resource, "Observation")).toEqual(
@@ -676,12 +678,12 @@ describe("an extension that is not an element is never read as a marker", () => 
     const json = readSafety(
       parseResource(
         '{"resourceType":"Observation","status":"final","code":{"extension":["synthetic"],"text":"synthetic"}}',
-      ).resource,
+      ),
     );
     const xml = readSafety(
       parseResourceXml(
         '<Observation xmlns="http://hl7.org/fhir"><status value="final"/><code><extension><extension url="http://example.org/fhir/StructureDefinition/synthetic"><valueCode value="unknown"/></extension></extension><text value="synthetic"/></code></Observation>',
-      ).resource,
+      ),
     );
     for (const safety of [json, xml]) {
       expect(safety.absenceMarkers).toEqual([]);

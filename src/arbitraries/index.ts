@@ -19,7 +19,7 @@
  * fc.assert(
  *   fc.property(resource(), (model) => {
  *     const text = serializeResource(model);
- *     return serializeResource(parseResource(text).resource) === text;
+ *     return serializeResource(parseResource(text)) === text;
  *   }),
  * );
  * ```

@@ -17,8 +17,8 @@
  * A genuinely vendor-*proprietary* deviation that appears in **no** public sample (a named Epic/Cerner/
  * athena quirk that is not publicly documented) stays **grounded-only** and is deliberately absent:
  * inventing one is forbidden, since only synthetic data enters this repository. Two cross-vendor
- * quirks, *missing must-support* (`MUST_SUPPORT_ABSENT`, info-never-error) and *US Core version
- * drift* (`PROFILE_VERSION_MISMATCH`), are already exercised by the profile suite
+ * quirks, *missing must-support* (`FHIR_MUST_SUPPORT_ABSENT`, info-never-error) and *US Core version
+ * drift* (`FHIR_PROFILE_VERSION_MISMATCH`), are already exercised by the profile suite
  * (`validate-profile.test.ts`, `profiles-coverage.test.ts`); this corpus targets the read-path /
  * codec / Bundle quirks those profile tests do not reach.
  *
@@ -32,9 +32,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   parseResource,
   resourceType,
   serializeResource,
@@ -111,7 +111,8 @@ describe("Tier-2 quirk corpus: provenance", () => {
 
 describe("Tier-2 quirk: resourceType is not the first property (json.html)", () => {
   it("reads clean and resolves the resource type regardless of property position", () => {
-    const { resource, issues } = parseResource(fixture("quirk-resourcetype-last.json"));
+    const resource = parseResource(fixture("quirk-resourcetype-last.json"));
+    const issues = resource.warnings;
     expect(issues).toEqual([]);
     expect(resourceType(resource)).toBe("Patient");
     // Structural + safety validation is clean, a mis-positioned resourceType is a non-issue.
@@ -122,7 +123,7 @@ describe("Tier-2 quirk: resourceType is not the first property (json.html)", () 
   });
 
   it("emits spec-clean FHIR with resourceType restored to the front (strict emit)", () => {
-    const { resource } = parseResource(fixture("quirk-resourcetype-last.json"));
+    const resource = parseResource(fixture("quirk-resourcetype-last.json"));
     const out = serializeResource(resource);
     expect(out.startsWith('{"resourceType":"Patient"')).toBe(true);
   });
@@ -132,14 +133,15 @@ describe("Tier-2 quirk: scientific-notation decimal (Synthea #675 / datatypes.ht
   const text = fixture("quirk-scientific-decimal.json");
 
   it("reads the exponent-notation value as a valid decimal, flagging the precision risk only", () => {
-    const { resource, issues } = parseResource(text);
+    const resource = parseResource(text);
+    const issues = resource.warnings;
     // The only finding is the informational precision guard, never an error. `1.0e2` is a VALID
     // R4 decimal; a naive JSON.parse would coerce it to `100` and destroy the recorded precision.
     expect(issues).toEqual([
       {
-        code: ISSUE_CODES.DECIMAL_PRECISION_AT_RISK,
-        severity: "information",
-        expression: "Observation.valueQuantity.value",
+        code: FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
+        message: expect.any(String) as string,
+        position: { expression: "Observation.valueQuantity.value" },
       },
     ]);
     const result = validateResource(resource);
@@ -149,7 +151,7 @@ describe("Tier-2 quirk: scientific-notation decimal (Synthea #675 / datatypes.ht
   });
 
   it("preserves the exponent lexical form byte-for-byte (never coerced through a JS number)", () => {
-    const { resource } = parseResource(text);
+    const resource = parseResource(text);
     expect(serializeResource(resource)).toContain('"value":1.0e2');
   });
 });
@@ -164,7 +166,7 @@ describe("Tier-2 quirk: primitive-extension `_`-sibling misalignment (HAPI #5738
     }
     expect(thrown).toBeInstanceOf(FhirCodecError);
     const err = thrown as FhirCodecError;
-    expect(err.code).toBe(FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED);
+    expect(err.code).toBe(FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED);
     // Value-free: the location is a FHIRPath, and no `given` value appears in the message.
     expect(err.expression).toBe("Patient.name[0].given");
     expect(err.message).not.toContain("Synthgiven");
@@ -176,7 +178,8 @@ describe("Tier-2 quirk: searchset Bundle pagination link (bundle-example.json)",
   const text = fixture("quirk-searchset-paging.json");
 
   it("reads clean and never errors on a paged searchset", () => {
-    const { resource, issues } = parseResource(text);
+    const resource = parseResource(text);
+    const issues = resource.warnings;
     expect(issues).toEqual([]);
     expect(resourceType(resource)).toBe("Bundle");
     const result = validateResource(resource);
@@ -186,7 +189,7 @@ describe("Tier-2 quirk: searchset Bundle pagination link (bundle-example.json)",
   });
 
   it("preserves the `next` paging link through the round-trip (never truncates the record)", () => {
-    const { resource } = parseResource(text);
+    const resource = parseResource(text);
     const out = serializeResource(resource);
     expect(out).toContain('"relation":"next"');
     expect(out).toContain("page=2");
@@ -197,7 +200,8 @@ describe("Tier-2 quirk: US Core race + birthsex extensions on a base Patient", (
   const text = fixture("quirk-uscore-extensions.json");
 
   it("reads clean: standard extensions on a standard resource are not an error", () => {
-    const { resource, issues } = parseResource(text);
+    const resource = parseResource(text);
+    const issues = resource.warnings;
     expect(issues).toEqual([]);
     const result = validateResource(resource);
     expect(result.issues.filter((i) => i.severity === "error" || i.severity === "fatal")).toEqual(
@@ -206,7 +210,7 @@ describe("Tier-2 quirk: US Core race + birthsex extensions on a base Patient", (
   });
 
   it("preserves every extension and sub-extension through the round-trip (never dropped)", () => {
-    const { resource } = parseResource(text);
+    const resource = parseResource(text);
     const out = serializeResource(resource);
     expect(out).toContain("us-core-race");
     expect(out).toContain("us-core-birthsex");

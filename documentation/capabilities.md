@@ -24,7 +24,7 @@ medication bindings, and a pluggable terminology-service interface, none bundled
 `pattern[x]`, and must-support as a system obligation, against caller-supplied US Core / vendor
 profiles, none bundled), and **profile-invariant validation through a bounded, vendored FHIRPath
 subset** (an in-repo lexer → parser → evaluator that evaluates a profile's `constraint[]`, reporting
-anything outside the subset `INVARIANT_UNCHECKED` rather than passing it), and a **zero-dependency XML
+anything outside the subset `FHIR_INVARIANT_UNCHECKED` rather than passing it), and a **zero-dependency XML
 codec** (`parseResourceXml` / `serializeResourceXml`) that reads and writes the same schema-free model
 as the JSON codec, with a reader that is **XXE- and billion-laughs-proof by refusal** (any DTD or
 non-predefined entity is refused loudly, never resolved or expanded) and a `nodesEquivalent` oracle for
@@ -32,21 +32,21 @@ JSON↔XML model equivalence, and **Bundles + references + Bulk NDJSON streaming
 **transaction = all-or-nothing vs batch = independent** semantics: modeled, never executed; reference
 resolution for relative / absolute / logical / `#fragment` with a **DoS-safe cycle guard**; and a
 `streamNdjson` reader with **per-line error isolation** and **no whole-file load**), and a
-**programmatic profile-authoring API** (`defineProfile()` builds a `StructureDefinition` in code: the
+**programmatic profile-authoring API** (`defineFhirProfile()` builds a `StructureDefinition` in code: the
 same model `loadStructureDefinition` reads from JSON, one path with no privileged internal shape, plus
 a spec-grounded **starter kit** of example profiles that dogfood it), and **conformance hardening**:
 JSON + XML + NDJSON **fuzz targets** proving adversarial input never
 crashes / hangs / OOMs (only a _typed_ error or a bounded rejection; the JSON reader now bounds nesting
-with a `MAX_DEPTH_EXCEEDED` fatal, matching the XML reader), a **PHI-leak test tier** gating the
+with a `FHIR_MAX_DEPTH_EXCEEDED` fatal, matching the XML reader), a **PHI-leak test tier** gating the
 value-free-diagnostics contract, and **type-level (`expect-type`) tests** on the public surface. See
 [What works today](#what-works-today). It **reads, round-trips,
 structurally validates, never drops a modifier / status / negation, surfaces measured values by their
 true type with the UCUM `code`** (never the display string, never converted), **validates code systems
 and binding strength without vendoring any SNOMED / CPT / LOINC content, validates against US Core
-profiles you supply, and evaluates their FHIRPath invariants** (failing safe to `INVARIANT_UNCHECKED`
+profiles you supply, and evaluates their FHIRPath invariants** (failing safe to `FHIR_INVARIANT_UNCHECKED`
 on any unsupported expression); it decides `type` slicing discriminators where the document
-states the type (still `PROFILE_SLICE_UNCHECKED`, with its reason, where it does not), does **not**
-yet decide `profile` discriminators (`PROFILE_SLICE_UNCHECKED`, `profile-discriminator`), and it
+states the type (still `FHIR_PROFILE_SLICE_UNCHECKED`, with its reason, where it does not), does **not**
+yet decide `profile` discriminators (`FHIR_PROFILE_SLICE_UNCHECKED`, `profile-discriminator`), and it
 bundles **no** US Core IG corpus. The `validator_cli.jar` **differential runs in CI** (a JVM oracle job; there is no Java in
 the dev container) over **both** the synthetic spec-clean corpus **and** the real-world quirk corpus,
 and it is green: CI run 43130002820 (job 130891488814, commit 56613a8, after the change that added
@@ -56,10 +56,10 @@ documents. The built-in structural schema set has **eleven** resource
 types, each with the base-resource elements merged in: `Patient`, `Observation`, `DiagnosticReport`,
 `Condition`, `MedicationRequest`, `AllergyIntolerance`, `Immunization`, `MedicationStatement`,
 `Encounter`, `Procedure` and `DocumentReference`. A `status` of `entered-in-error` on an
-`Encounter`, `Procedure` or `DocumentReference` is reported `RETRACTED_RESOURCE` as it is on the
+`Encounter`, `Procedure` or `DocumentReference` is reported `FHIR_RETRACTED_RESOURCE` as it is on the
 safety-critical types; the safety readout still lists those three on `notAssessed`.
 Any other resource type validates its base elements only, with an informational
-`RESOURCE_NOT_MODELED`, unless a caller supplies a schema or profile for it. Without a supplied terminology service there is **no code-validity / value-set-membership**
+`FHIR_RESOURCE_NOT_MODELED`, unless a caller supplies a schema or profile for it. Without a supplied terminology service there is **no code-validity / value-set-membership**
 guarantee beyond `system` + strength (no terminology content is bundled: licensing). Its XML codec is
 schema-free like the JSON one, so an XML-sourced primitive is kept as its lexical string and **typed
 cross-format transcoding** (emitting spec-clean JSON booleans/numbers from an XML model) needs the
@@ -86,7 +86,7 @@ serializeResource(resource); // → {"resourceType":"Observation","valueQuantity
 
 // Diagnostics are value-free: a code + a FHIRPath location, never the value. The location is
 // built from the names the document supplies, and those are bounded to their published form.
-issues; // → [{ code: "DECIMAL_PRECISION_AT_RISK", severity: "information", expression: "Observation.valueQuantity.value" }]
+issues; // → [{ code: "FHIR_DECIMAL_PRECISION_AT_RISK", severity: "information", expression: "Observation.valueQuantity.value" }]
 ```
 
 - **`decimal` / `integer64`** are string-backed (`FhirDecimal`, `FhirInteger64`) and never routed
@@ -96,7 +96,7 @@ issues; // → [{ code: "DECIMAL_PRECISION_AT_RISK", severity: "information", ex
   alignment**; a misaligned value/`_`-array **fails closed** rather than mis-attaching an extension.
   A `_`-sibling written beside an element that is **not** a primitive has no defined meaning (a
   complex element carries its `id`/`extension` inline), and the reader does not model what was in it,
-  so that position raises `MISPLACED_PRIMITIVE_EXTENSION`: its own code, because unlike an unexpected
+  so that position raises `FHIR_MISPLACED_PRIMITIVE_EXTENSION`: its own code, because unlike an unexpected
   property it says content is **not readable** there rather than merely tolerated.
 - **A diagnostic's `expression` is a location and nothing else.** R4 defines
   `OperationOutcome.issue.expression` as a FHIRPath subset that resolves to a node, so an issue says
@@ -115,7 +115,7 @@ issues; // → [{ code: "DECIMAL_PRECISION_AT_RISK", severity: "information", ex
   no-data-loss notes below. **The two `null` entries are different branches**, and for a long time
   only the first was listed while the second was silently deleted on emit.
 - **A repeated property name is read, not resolved.** FHIR requires unique property names and JSON
-  leaves the winner undefined, so the first value wins everywhere and a `DUPLICATE_PROPERTY` issue
+  leaves the winner undefined, so the first value wins everywhere and a `FHIR_DUPLICATE_PROPERTY` issue
   says where. On an **object** element both values are kept (`getAllProperties` reads them,
   `getProperty` still returns the first), the element is treated as genuinely ambiguous, and nothing
   downstream pretends otherwise: it validates as an error, the safety readout declines to
@@ -136,8 +136,8 @@ const { issues, valid } = validateResource(resource); // lenient (read) mode by 
 valid; // → false
 issues;
 // → [
-//   { code: "UNKNOWN_ELEMENT", severity: "warning",  type: "structure",    expression: "Patient.wibble" },
-//   { code: "CODE_INVALID",    severity: "error",    type: "code-invalid", expression: "Patient.gender" },
+//   { code: "FHIR_UNKNOWN_ELEMENT", severity: "warning",  type: "structure",    expression: "Patient.wibble" },
+//   { code: "FHIR_CODE_INVALID",    severity: "error",    type: "code-invalid", expression: "Patient.gender" },
 // ]
 
 // Render an OperationOutcome: the diagnostics are value-free (a coded reason + a location, never
@@ -145,12 +145,12 @@ issues;
 serializeResource(validateResource(resource).toOperationOutcome());
 ```
 
-- **Layered, severity-tagged** (validation.html): structure (`UNKNOWN_ELEMENT`, `TYPE_MISMATCH`,
-  `CHOICE_AMBIGUOUS`), cardinality (`CARDINALITY_MIN`/`_MAX`), value-domain (`PRIMITIVE_INVALID` with
-  the R4 datatype regexes, `CODE_INVALID` for required-strength enumerations).
+- **Layered, severity-tagged** (validation.html): structure (`FHIR_UNKNOWN_ELEMENT`, `FHIR_TYPE_MISMATCH`,
+  `FHIR_CHOICE_AMBIGUOUS`), cardinality (`FHIR_CARDINALITY_MIN`/`_MAX`), value-domain (`FHIR_PRIMITIVE_INVALID` with
+  the R4 datatype regexes, `FHIR_CODE_INVALID` for required-strength enumerations).
 - **Lenient vs strict:** an unknown element is a `warning` on read and an `error` under `mode: "strict"`.
 - **Fail-safe:** never a false error: a resource type with no schema degrades to one informational
-  `RESOURCE_NOT_MODELED`, not a wall of false unknowns. Built-in schemas: base-resource elements +
+  `FHIR_RESOURCE_NOT_MODELED`, not a wall of false unknowns. Built-in schemas: base-resource elements +
   the eleven types named under Status above, and that list is the whole set; supply your own via
   `validateResource(resource, { schemas: [...] })`. The set grows one fully-verified element table at
   a time, because a table missing a row R4 defines would turn a conformant document into a wall of
@@ -174,7 +174,7 @@ readSafety(resource).negations; // → ["no-known-allergy"]  (a recorded "no all
 const { resource: quirky } = parseResource(
   '{"resourceType":"Observation","status":"final","modifierExtension":[{"url":"http://vendor.example/x"}]}',
 );
-validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_EXTENSION"]
+validateResource(quirky).issues.map((i) => i.code); // → ["FHIR_UNHANDLED_MODIFIER_EXTENSION"]
 ```
 
 - **Never-droppable status/negation:** `readSafety` carries `status` / `clinicalStatus` /
@@ -217,7 +217,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   resource of one of those types, every element at every depth (backbone elements, datatypes,
   extensions, a primitive's extensions) is checked against the union of the R4 and R4B definitions;
   one neither defines is listed on `notAssessed` by its own location, and `validateResource`
-  reports it as `UNKNOWN_ELEMENT` at the same location, inside contained resources and Bundle
+  reports it as `FHIR_UNKNOWN_ELEMENT` at the same location, inside contained resources and Bundle
   entries too. The element table and the list of resource positions are held by a test to a
   projection of the R4 and R4B definition files, which CI re-derives from the files pinned by
   SHA-256.
@@ -293,7 +293,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   `{"resourceType":"Observation","status":["entered-in-error"]}` is non-conformant, and a plain
   single-value read finds no code in it at all. It is realistic input, because a generic XML-to-JSON
   converter array-wraps every element it emits. The negation reads see through the wrapper, an
-  `ARRAY_WRAPPED_SCALAR` issue (error) says where it was, and `safeToSummarize` is `false` with the
+  `FHIR_ARRAY_WRAPPED_SCALAR` issue (error) says where it was, and `safeToSummarize` is `false` with the
   locations in `arrayWrappedScalars`. The check covers `resourceType` and the single-valued safety
   elements on a resource root; deciding cardinality elsewhere would need a per-resource model, and R4
   genuinely does define repeating elements under some of the same names (`Questionnaire.code`), so a
@@ -308,7 +308,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   positive clinical claim about a patient. Positions, not values: a JSON `null` inside a primitive
   array is a real position whose `_`-sibling may carry an extension, so `["716186003", null]` is two
   positions and is not read. A wrapper that is not read is still reported, so a negation is never
-  quietly skipped: either way the `Coding` draws an `ARRAY_WRAPPED_SCALAR` error and
+  quietly skipped: either way the `Coding` draws an `FHIR_ARRAY_WRAPPED_SCALAR` error and
   `safeToSummarize` is `false`.
   **Scope:** this covers the codings of `clinicalStatus`, `verificationStatus` and `code`, which are
   the elements a safety verdict is read out of. A `Coding` anywhere else (`category`,
@@ -335,7 +335,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   at any position and there is no element for the reader to make of it. Left alone the model then
   looks exactly like an element the sender legitimately left out: whole resources have gone missing
   this way inside a `Bundle.entry`, and a refuted allergy has read back as an ordinary active one. So
-  the position is named on every channel. `NESTED_ARRAY` on the read (warning) and in
+  the position is named on every channel. `FHIR_NESTED_ARRAY` on the read (warning) and in
   `validateResource` (error), the locations in `nestedArrays`, `safeToSummarize` is `false`, and
   `assertSafeToSummarize` throws. `isNestedArray` marks the node for a consumer walking the model
   directly. Because the shape is meaningless everywhere, this needs no cardinality rule and cannot
@@ -356,7 +356,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
 - **A scalar where FHIR JSON has an object is handed back too, and that one stops the writer authoring
   a value.** One position over from the shape above: a string, number, boolean or `null` written where
   a complex element belongs is content the reader has no element to make of it either, so it reports
-  `UNKNOWN_PROPERTY` and the model holds an empty element there. Emitting that element writes `{}`,
+  `FHIR_UNKNOWN_PROPERTY` and the model holds an empty element there. Emitting that element writes `{}`,
   which is a **conformant** empty element, so the warning was gone the moment the output was read
   back and the writer had presented an object as read at a position nothing was read at.
   `serializeResource` now writes the value the sender wrote instead, so the finding survives the round
@@ -369,7 +369,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   object.** §2.6.2.3 gives that channel the `id` and/or `extension`, so `{"_status":null}` and
   `{"_status":"x"}` carry no metadata to model; the writer emits a `_`-sibling only for metadata it
   has, so both used to come back as `{}` with **no diagnostic at all**: the member gone, and
-  `valid` and `safeToSummarize` both affirming. They now draw the same `UNKNOWN_PROPERTY` and the
+  `valid` and `safeToSummarize` both affirming. They now draw the same `FHIR_UNKNOWN_PROPERTY` and the
   text is handed back (`FhirPrimitive.nonObjectMetaSource`), so the finding survives the round trip.
   **A `null` padding a repeating primitive's `_`-array is the one shape §2.6.2.3 defines and draws
   nothing**; a `null` at a singleton `_` slot is never padding and does.
@@ -379,10 +379,10 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   **string** nor an
   `extension` array) leaves no node behind, so an array inside one is reported against the discarded
   sibling and draws no refusal. **Which warning it draws is per member, not one code for all three.**
-  An unrecognised member of a `_`-sibling object draws `UNKNOWN_PROPERTY`:
+  An unrecognised member of a `_`-sibling object draws `FHIR_UNKNOWN_PROPERTY`:
   `{"birthDate":"1980-01-01","_birthDate":{"foo":[["x"]]}}` reports it at `Patient.birthDate.foo`. A
   `_`-sibling on an object and one on a non-primitive array instead draw
-  `MISPLACED_PRIMITIVE_EXTENSION` for the misplaced sibling and nothing besides:
+  `FHIR_MISPLACED_PRIMITIVE_EXTENSION` for the misplaced sibling and nothing besides:
   `{"name":{"family":"Roe"},"_name":[[{"id":"x"}]]}` reports that one code at `Patient.name`, and no
   unexpected-property warning. Reaching it would mean reading raw JSON the codec
   does not model, which is the same problem as making the value readable. An **empty** `_`-sibling
@@ -420,7 +420,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   primitive's value array**, and the slot it produced **carries an `id` or a non-empty `extension`**
   for it to align with. One that is padding draws nothing and round-trips byte-for-byte exactly as
   before. One that is not leaves an element with neither a value nor children, which R4 `ele-1`
-  requires one of: it draws `UNDEFINED_JSON_NULL` (warning) at that position, `isUndefinedNull` marks
+  requires one of: it draws `FHIR_UNDEFINED_JSON_NULL` (warning) at that position, `isUndefinedNull` marks
   the node, and `serializeResource` writes the `null` back so re-reading the output reproduces the
   finding instead of laundering it away. Such output is deliberately **not** spec-clean, on the same
   reasoning as the two shapes above.
@@ -440,10 +440,10 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   that work today, and nothing that round-trips today stops (a value-absent primitive written the
   conformant way carries no `null`, so it is never marked). It is scoped to the **value** channel: a
   `_`-sibling that is itself not an object (`"_status":null`) is the neighbouring position and draws
-  `UNKNOWN_PROPERTY` instead, on the reasoning above. **No case has ever moved between the two
+  `FHIR_UNKNOWN_PROPERTY` instead, on the reasoning above. **No case has ever moved between the two
   codes**, because that channel drew nothing at all until it was closed. And
   `serializeResourceXml` does not carry it: XML has no `null`, so it **refuses** rather than emit the
-  empty element (see `UNSERIALIZABLE_JSON_ONLY_SHAPE` below).
+  empty element (see `FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE` below).
 - **A primitive whose value is written as XML element text is reported, not silently read as an
   absent value.** FHIR XML carries a primitive's value in the `value` attribute, so
   `<status>entered-in-error</status>` puts a code where the model has no slot for one: the character
@@ -452,10 +452,10 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   retraction takes is an **affirmation**. Measured: a `<status>entered-in-error</status>` read back
   as a live record, an `AllergyIntolerance` that lost its `refuted`, and a `doseQuantity` that lost
   the dose **number** while its `mg` unit and UCUM code survived, all under `valid: true`. So the
-  position is named: `DROPPED_ELEMENT_TEXT` in `validateResource` (error), the locations in
+  position is named: `FHIR_DROPPED_ELEMENT_TEXT` in `validateResource` (error), the locations in
   `droppedText`, `safeToSummarize` is `false`, and `assertSafeToSummarize` throws. `isDroppedText`
   marks the node for a consumer walking the model directly, and the reader's existing
-  `UNEXPECTED_XML_CONTENT` warning is kept alongside it rather than replaced. Like the rule above it
+  `FHIR_UNEXPECTED_XML_CONTENT` warning is kept alongside it rather than replaced. Like the rule above it
   needs no cardinality table and cannot fire on a conformant document, so it runs at every position
   the model has a node for, at every depth, and never on a document read from JSON.
   **The text is not read back as the value, deliberately.** Recovering it would be a _tolerance_ for
@@ -488,7 +488,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   **not** the whole of `arrayWrappedScalars`' window, and the gap is a declared residual rather than
   a nicety -- that report's _element-level_ half stays on the resource types this library models a
   cardinality for, so `{"resourceType":"ServiceRequest","doNotPerform":[true]}` is read here and on
-  `negations`, while the array wrapper it arrived in draws no `ARRAY_WRAPPED_SCALAR`. A primitive carrying only `id` / `extension` and
+  `negations`, while the array wrapper it arrived in draws no `FHIR_ARRAY_WRAPPED_SCALAR`. A primitive carrying only `id` / `extension` and
   no value is untouched, since nothing was written there to be unread, so this cannot fire on a
   conformant document in either wire format.
   **Unlike the five findings above it, this one raises no `ValidationIssue` of its own**, for a narrow
@@ -597,9 +597,9 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   so `UNKNOWN` and `" unknown"` are not the code and coercing them would author a reason the sender
   did not spell. The element is not read as populated either; the location goes on
   `unreadableAbsenceMarkers`, `safeToSummarize` is `false`, and the validator raises
-  `ABSENCE_MARKER_UNREADABLE` (error). **A marker beside a value on one element is a contradiction
+  `FHIR_ABSENCE_MARKER_UNREADABLE` (error). **A marker beside a value on one element is a contradiction
   this library does not resolve**: both survive on the model and on the readout, the location goes on
-  `conflictingAbsenceMarkers`, and `ABSENCE_MARKER_CONFLICT` (error) says they disagree rather than
+  `conflictingAbsenceMarkers`, and `FHIR_ABSENCE_MARKER_CONFLICT` (error) says they disagree rather than
   letting a consumer prefer whichever its own read reached first. A complex element "carries a value"
   when it holds any member beyond `id`, `url`, `extension`, `modifierExtension` and the JSON
   encoding's `resourceType`, none of which is a value a marker denies.
@@ -612,7 +612,7 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   nothing that resembles it, so an extension whose `url` is the code system URI instead is not a
   marker.
 - **Neither writer will re-emit a document the reader MARKED** (`FhirSerializeError`, code
-  `DROPPED_ELEMENT_TEXT`). Say "marked", not "whose text was dropped": character data that is
+  `FHIR_DROPPED_ELEMENT_TEXT`). Say "marked", not "whose text was dropped": character data that is
   `String.trim()`-empty is dropped with no flag, no marker and no finding, so a `<status>` holding
   only whitespace still emits `<status/>` and still re-reads clean. That gap is real, unchanged here,
   and noted below. This is the other half of the refusal, and it exists because the finding
@@ -632,8 +632,8 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   `data-absent-reason` emits, but an `id`-only primitive (`<status id="s1"/>`) has none of the three
   permitted contents and remains a **pre-existing** violation this change does not address. Keep the
   original document if you need the text itself; the library will not invent it for you.
-- **Fail-closed on an unknown `modifierExtension`** (`UNHANDLED_MODIFIER_EXTENSION`, error): FHIR's
-  `?!` rule; and **`entered-in-error` surfaced** as `RETRACTED_RESOURCE` (retracted, not data).
+- **Fail-closed on an unknown `modifierExtension`** (`FHIR_UNHANDLED_MODIFIER_EXTENSION`, error): FHIR's
+  `?!` rule; and **`entered-in-error` surfaced** as `FHIR_RETRACTED_RESOURCE` (retracted, not data).
 - **Invariants** `ait-1`/`ait-2`, `con-3`/`con-4`/`con-5`, `obs-6`/`obs-7`, hand-evaluated from their
   exact R4 FHIRPath by the always-on safety layer. This layer surfaces and enforces. It
   never reconciles contradictions or infers clinical meaning. Every **other** profile `constraint[]`
@@ -644,9 +644,9 @@ validateResource(quirky).issues.map((i) => i.code); // → ["UNHANDLED_MODIFIER_
   `Observation`, `Patient`, `Procedure`) and on their
   `DomainResource`, `Element` and `Extension` base: `pat-1`, `obs-3`, `con-1`, `con-2`, `imm-1`,
   `dom-2` to `dom-5`, `ele-1` and `ext-1`, each transcribed verbatim and evaluated by the same
-  FHIRPath engine. A violation is `INVARIANT_VIOLATED` at `error`, located at the violating
+  FHIRPath engine. A violation is `FHIR_INVARIANT_VIOLATED` at `error`, located at the violating
   occurrence. `dom-3` is decided by its own terms when nothing is contained, a supplied profile
-  carrying R4's `dom-3` as written included, and reported `INVARIANT_UNCHECKED` when something is,
+  carrying R4's `dom-3` as written included, and reported `FHIR_INVARIANT_UNCHECKED` when something is,
   because checking that every contained resource is referenced needs reference resolution the
   subset does not have. `dom-6` (a narrative SHOULD be
   present, a `warning`) is not evaluated without a profile. A contained resource is checked only
@@ -674,17 +674,17 @@ const { resource: bp } = parseResource(
     '"code":{"coding":[{"system":"http://loinc.org","code":"8480-6"}]},' +
     '"valueQuantity":{"value":120,"unit":"mmHg","system":"http://unitsofmeasure.org","code":"mmHg"}}',
 );
-validateResource(bp).issues.map((i) => i.code); // → ["VITAL_SIGN_UNIT_NONCONFORMANT"]  (should be "mm[Hg]")
+validateResource(bp).issues.map((i) => i.code); // → ["FHIR_VITAL_SIGN_UNIT_NONCONFORMANT"]  (should be "mm[Hg]")
 ```
 
 - **`readObservationValue`** discriminates the 11 `value[x]` variants (`Quantity`, `CodeableConcept`,
   `String`, `Boolean`, `Integer`, `Range`, `Ratio`, `SampledData`, `Time`, `DateTime`, `Period`) by
   the one present. `quantity` is populated **only** for a `Quantity`. `readQuantity` keeps the coded
   unit (`code`/`system`) distinct from the human `unit`; `validateUcumShape` checks a code's shape.
-- **Vital-signs required-unit** conformance (`VITAL_SIGN_UNIT_NONCONFORMANT`, error) against the FHIR
+- **Vital-signs required-unit** conformance (`FHIR_VITAL_SIGN_UNIT_NONCONFORMANT`, error) against the FHIR
   profile's closed table, compared on the UCUM `code`; a UCUM-declared unit that is absent or malformed
-  is `UCUM_UNIT_UNRECOGNIZED` (warning, preserved verbatim); a vital sign whose value is not a Quantity
-  is `VALUE_TYPE_UNEXPECTED` (warning).
+  is `FHIR_UCUM_UNIT_UNRECOGNIZED` (warning, preserved verbatim); a vital sign whose value is not a Quantity
+  is `FHIR_VALUE_TYPE_UNEXPECTED` (warning).
 - **Dose `Quantity`** (`readMedicationDoses`) for MedicationRequest/Statement, and
   `interpretation` / `referenceRange` surfaced (`readInterpretations` / `readReferenceRanges`):
   **never** used to auto-convert a unit or compute an abnormal flag.
@@ -704,7 +704,7 @@ const { resource: allergy } = parseResource(
     '"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10-cm","code":"T78.40XA"}]}}',
 );
 validateResource(allergy).issues.map((i) => `${i.code}/${i.severity}`);
-// → ["RESOURCE_NOT_MODELED/information", "CODE_SYSTEM_UNEXPECTED/warning"]  (valid stays true)
+// → ["FHIR_RESOURCE_NOT_MODELED/information", "FHIR_CODE_SYSTEM_UNEXPECTED/warning"]  (valid stays true)
 
 // Value-set membership needs content the library does not bundle. Supply a terminology service.
 const svc: TerminologyService = {
@@ -715,11 +715,11 @@ validateResource(allergy, { terminology: svc }); // now membership is checked ag
 
 - **Frozen known-systems registry** (`KNOWN_SYSTEMS`, `isKnownSystem`): the verified `system`
   URIs (LOINC, SNOMED, RxNorm, ICD-10-CM/9-CM, CPT, UCUM, NDC, CVX) as **identities, not content**.
-  An unrecognized system is `CODE_SYSTEM_UNKNOWN` (`information`): not a defect, just unvalidatable.
+  An unrecognized system is `FHIR_CODE_SYSTEM_UNKNOWN` (`information`): not a defect, just unvalidatable.
 - **Binding-strength severity:** `required` → error, `extensible` → error-unless, `preferred` →
   warning, `example` → information (an example binding **never** errors). A known system outside a
-  binding's value set is `CODE_SYSTEM_UNEXPECTED` (strength-scaled); a service's definitive `not-in`
-  is `CODE_NOT_IN_VALUESET`. Built-in **multi-system** bindings: allergy substance (RxNorm + SNOMED),
+  binding's value set is `FHIR_CODE_SYSTEM_UNEXPECTED` (strength-scaled); a service's definitive `not-in`
+  is `FHIR_CODE_NOT_IN_VALUESET`. Built-in **multi-system** bindings: allergy substance (RxNorm + SNOMED),
   medication (RxNorm).
 - **Pluggable terminology service** (`TerminologyService`): the one seam for value-set content, and
   **none is bundled** (licensing). With none supplied, checks degrade to the content-free system
@@ -745,7 +745,7 @@ const { resource: allergy } = parseResource(
 // verificationStatus is must-support and absent → information, NEVER an error (the resource stays valid).
 const { issues, valid } = validateResource(allergy, { profiles: profile ? [profile] : [] });
 valid; // → true
-issues.map((i) => `${i.code}/${i.severity}`); // → ["MUST_SUPPORT_ABSENT/information", …]
+issues.map((i) => `${i.code}/${i.severity}`); // → ["FHIR_MUST_SUPPORT_ABSENT/information", …]
 ```
 
 - **Snapshot generation** (`generateSnapshot` / `snapshotElements`) walks `baseDefinition` and merges
@@ -764,42 +764,42 @@ issues.map((i) => `${i.code}/${i.severity}`); // → ["MUST_SUPPORT_ABSENT/infor
   snapshot order whose discriminators it matches; later slices are not tried for it. A `profile`
   discriminator is not decided yet: a slicing with one among its discriminators is left undecided.
   A slicing that cannot be decided is
-  reported `PROFILE_SLICE_UNCHECKED` (`information`) with a `sliceReason`
+  reported `FHIR_PROFILE_SLICE_UNCHECKED` (`information`) with a `sliceReason`
   (`SLICE_UNCHECKED_REASONS`: a `profile` discriminator, the `position` discriminator, a reference
   that leaves the closure, a target profile not supplied, a type the document does not state, and
   the rest): **never silently passed**. An unmatched occurrence under
-  `closed` slicing is `PROFILE_SLICE_UNMATCHED` (error); a missing required slice is `CARDINALITY_MIN`.
+  `closed` slicing is `FHIR_PROFILE_SLICE_UNMATCHED` (error); a missing required slice is `FHIR_CARDINALITY_MIN`.
   A slice's own constraints (the elements under its id: fixed and pattern values, cardinalities,
   invariants) apply only to the occurrences assigned to it; the sliced element's own constraints
   apply to every occurrence. A re-slice nests the same way, checked within its parent slice's
   members, and its fixed and pattern values decide the parent slice's membership. A slice under an
   element that declares no `slicing` (or is missing from the snapshot) assigns no occurrence and is
-  reported `PROFILE_SLICE_NO_SLICING` (`information`): its constraints were not checked.
+  reported `FHIR_PROFILE_SLICE_NO_SLICING` (`information`): its constraints were not checked.
 - **`fixed[x]` vs `pattern[x]`** (`matchesFixed` / `matchesPattern`): `fixed` is exact equality
   (nothing extra), `pattern` is a subset (extras allowed); decimals compared precision-exactly, never
-  via a float. A mismatch is `PROFILE_FIXED_MISMATCH` / `PROFILE_PATTERN_MISMATCH` (error).
+  via a float. A mismatch is `FHIR_PROFILE_FIXED_MISMATCH` / `FHIR_PROFILE_PATTERN_MISMATCH` (error).
 - **Types, targets, lengths and ranges**: a `choice[x]` occurrence of a type the profile does not
-  list is `PROFILE_TYPE_MISMATCH`; a `Reference` whose target (resolved in the closure, else read
-  from its `Type/id`) is of a type no `targetProfile` names is `PROFILE_REFERENCE_TARGET_MISMATCH`;
-  a string over `maxLength` (UTF-16 code units) is `PROFILE_MAX_LENGTH`; a number outside an integer
-  or decimal `minValue[x]` / `maxValue[x]`, compared exactly, is `PROFILE_MIN_VALUE` /
-  `PROFILE_MAX_VALUE`; a `SimpleQuantity` with a `comparator` is `INVARIANT_VIOLATED` `sqty-1` (all
+  list is `FHIR_PROFILE_TYPE_MISMATCH`; a `Reference` whose target (resolved in the closure, else read
+  from its `Type/id`) is of a type no `targetProfile` names is `FHIR_PROFILE_REFERENCE_TARGET_MISMATCH`;
+  a string over `maxLength` (UTF-16 code units) is `FHIR_PROFILE_MAX_LENGTH`; a number outside an integer
+  or decimal `minValue[x]` / `maxValue[x]`, compared exactly, is `FHIR_PROFILE_MIN_VALUE` /
+  `FHIR_PROFILE_MAX_VALUE`; a `SimpleQuantity` with a `comparator` is `FHIR_INVARIANT_VIOLATED` `sqty-1` (all
   errors). Any other constraint on a present element that no layer checks is
-  `PROFILE_CONSTRAINT_UNCHECKED` (`information`) with its kind in `uncheckedConstraint`
+  `FHIR_PROFILE_CONSTRAINT_UNCHECKED` (`information`) with its kind in `uncheckedConstraint`
   (`PROFILE_UNCHECKED_CONSTRAINTS`: a type profile, a constraining or unreadable target profile, a
   `maxLength` on a non-string, a non-numeric range, a binding beyond the structure layer's, slice
   order, a slice's own invariant, an invariant on a primitive, a definition member the model does
   not read): **never silently passed**.
 - **Must-support is a system obligation, not instance-presence**: an absent must-support element is
-  `MUST_SUPPORT_ABSENT` at **`information`, never an error**. A strict client that rejects an absent
+  `FHIR_MUST_SUPPORT_ABSENT` at **`information`, never an error**. A strict client that rejects an absent
   must-support element is the classic interop bug this rule exists to prevent.
 - **Multi-version**: a `meta.profile` `canonical|version` pin the supplied set carries at a different
-  version is `PROFILE_VERSION_MISMATCH` (warning) rather than a silent best-effort validation.
+  version is `FHIR_PROFILE_VERSION_MISMATCH` (warning) rather than a silent best-effort validation.
 - **Invariants**: the profile's `constraint[]` (FHIRPath) are evaluated by a **bounded, vendored
   FHIRPath engine** (`tokenize` / `parseFhirPath` / `evaluateInvariant`; no runtime
-  dependency). A violated constraint is `INVARIANT_VIOLATED` (severity mirroring its `error` |
-  `warning`); an expression outside the subset raises `UnsupportedFhirPathError` and is reported
-  `INVARIANT_UNCHECKED` (`information`): **surfaced, never assumed to pass**. The seven named safety
+  dependency). A violated constraint is `FHIR_INVARIANT_VIOLATED` (severity mirroring its `error` |
+  `warning`); an expression outside the subset raises `FhirPathError` and is reported
+  `FHIR_INVARIANT_UNCHECKED` (`information`): **surfaced, never assumed to pass**. The seven named safety
   invariants stay owned by the always-on safety layer; the engine covers every other constraint.
   The R4 base constraints are evaluated whether or not a profile is supplied (above), and a profile
   whose snapshot repeats one is reported once per occurrence, not twice. `collectInvariantIssues`,
@@ -808,7 +808,7 @@ issues.map((i) => `${i.code}/${i.severity}`); // → ["MUST_SUPPORT_ABSENT/infor
   runs in CI, see above); the `profile` slicing discriminator, a `type` discriminator whose answer
   is outside the document (a reference to a server, which is never fetched; a target profile not
   supplied), a discriminator path outside element names, `[x]`, `$this` and `resolve()`, and the R5
-  `position` discriminator (each still `PROFILE_SLICE_UNCHECKED`, with its reason: a fail-safe
+  `position` discriminator (each still `FHIR_PROFILE_SLICE_UNCHECKED`, with its reason: a fail-safe
   deferral). Every finding is **value-free** (a code + a FHIRPath location,
   never the value).
 
@@ -826,18 +826,18 @@ evaluateInvariant("descendants().count() > 0", resource, resource);
 // → { unchecked: true, satisfied: false }  (descendants() is outside the subset, never a false pass)
 ```
 
-**Authoring a profile in code: `defineProfile()`.** You don't have to hand-write
-`StructureDefinition` JSON. `defineProfile(spec)` builds one from an ergonomic spec and returns the
+**Authoring a profile in code: `defineFhirProfile()`.** You don't have to hand-write
+`StructureDefinition` JSON. `defineFhirProfile(spec)` builds one from an ergonomic spec and returns the
 **same model** `loadStructureDefinition` produces, so it flows straight into
 `validateResource({ profiles })`. There is **one authoring path, no privileged internal shape**: the
-built-in starter profiles are `defineProfile()` calls, exactly what you write. As a conservative
-writer it throws a value-free `InvalidProfileError` on an author mistake (a missing `url` / `type` /
+built-in starter profiles are `defineFhirProfile()` calls, exactly what you write. As a conservative
+writer it throws a value-free `FhirInvalidProfileError` on an author mistake (a missing `url` / `type` /
 element `path`, a bad cardinality, a `max` below `min`).
 
 ```ts
-import { defineProfile, parseResource, primitive, validateResource } from "@cosyte/fhir";
+import { defineFhirProfile, parseResource, primitive, validateResource } from "@cosyte/fhir";
 
-const finalOnly = defineProfile({
+const finalOnly = defineFhirProfile({
   url: "https://example.org/StructureDefinition/final-observation",
   type: "Observation",
   differential: [
@@ -847,7 +847,7 @@ const finalOnly = defineProfile({
 
 const { resource } = parseResource('{"resourceType":"Observation","status":"preliminary"}');
 validateResource(resource, { profiles: [finalOnly] }).issues.map((i) => i.code);
-// → ["PROFILE_FIXED_MISMATCH", …]
+// → ["FHIR_PROFILE_FIXED_MISMATCH", …]
 ```
 
 A publishable **profile starter kit** ships as worked examples / templates you extend:
@@ -890,7 +890,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   kept as its lexical string, `id`/`extension` co-located, repeated elements → a list, resource-valued
   elements unwrapped, narrative `Narrative.div` carried opaquely as its full XHTML string, the FHIR
   JSON representation, so it round-trips as `<div>…</div>`, never dropped). Lenient: an
-  unexpected namespace or stray text draws `UNEXPECTED_XML_CONTENT` and the document is never rejected.
+  unexpected namespace or stray text draws `FHIR_UNEXPECTED_XML_CONTENT` and the document is never rejected.
   **Lenient is not lossless there:** an element in another namespace is modeled and flagged, but
   character data written directly on a FHIR element is dropped and flagged, because a FHIR element
   carries its value in the `value` attribute and the model has no slot for text.
@@ -918,17 +918,17 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   a capitalized child, reads as the same document written the other way reads, including where that
   is quieter. The one way it reads
   differently is **louder**: a document holding the narrative under both spellings at once is one
-  element written twice, so it draws `MIXED_XML_SPELLING`, which the all-default twin does not.
+  element written twice, so it draws `FHIR_MIXED_XML_SPELLING`, which the all-default twin does not.
   Every element the reader **models** is tested once for being in a namespace other than its parent's,
   and reported when it is. A **prefixed** one additionally keeps its tag, and since no FHIR element
   is spelled `v:code`, that is what keeps it out of the FHIR element beside it. Content reached by a
   **default** declaration (`<extension xmlns="urn:vendor">`) is spelled exactly like the FHIR element,
   so it is modeled as one and reported rather than separated. A child element written beside a
-  `value` attribute is not modeled at all: it is discarded and reported `UNKNOWN_PROPERTY`, so a
+  `value` attribute is not modeled at all: it is discarded and reported `FHIR_UNKNOWN_PROPERTY`, so a
   foreign one there draws no namespace report.
   Two prefixes bound to the same namespace are two spellings of one name, so an element written twice
   that way reads as the repeat it is. The model matches the same document spelled one way; only the
-  number of occurrences differs, so that element carries `MIXED_XML_SPELLING`. Nothing is lost, but a
+  number of occurrences differs, so that element carries `FHIR_MIXED_XML_SPELLING`. Nothing is lost, but a
   check that reads a `0..1` element as a single value gets nothing from a repeat, and that should
   never be silent. **That report compares the expanded name, not the tag alone**, so it also covers
   the merges where the tag is the same and the namespace is not. Two of those are worth naming
@@ -937,7 +937,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   namespace landing in `Narrative.div` beside the real XHTML narrative, which is the one that costs
   the most because `Narrative.div` is `0..1`. A **foreign** element reached by a **default** `xmlns`
   re-declaration groups with its FHIR namesake the same way, and there the group already carried
-  `UNEXPECTED_XML_CONTENT`. A FHIR-namespace one carries no such flag, which is exactly why this
+  `FHIR_UNEXPECTED_XML_CONTENT`. A FHIR-namespace one carries no such flag, which is exactly why this
   report is the one that covers the narrative case.
 - **`serializeResourceXml`** emits compact FHIR XML that round-trips a spec-clean document
   **byte-for-byte** (decimals byte-exact, never through a `number`). **Its output is not
@@ -951,7 +951,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   vanish across a round trip; `serializeResource` refuses the same models for the same reason. Text
   the reader drops **without** marking (whitespace only) is not covered, because there is no marker.
 - **A `div` property is written back as raw markup, and that markup is checked at the branch that
-  writes it** (`UNSERIALIZABLE_DIV_MARKUP`). `Narrative.div` is carried as an opaque XHTML string and
+  writes it** (`FHIR_UNSERIALIZABLE_DIV_MARKUP`). `Narrative.div` is carried as an opaque XHTML string and
   emitted verbatim, so whatever the string spells becomes markup in the output. It is written only
   when it parses as exactly one element whose local name is `div`; anything else is refused, because
   a string that closes its own element and opens siblings puts elements into the document that the
@@ -962,7 +962,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   not the line**: `<status value="final"/>` is one well-formed element, and writing it for a property
   named `div` authors a status. `serializeResource` carries the string as a string and is the route
   that stays open. **A string that passes is asked one more question, on a code of its own**
-  (`UNSERIALIZABLE_DIV_PREFIX`): whether every namespace prefix its markup names, on an element or on
+  (`FHIR_UNSERIALIZABLE_DIV_PREFIX`): whether every namespace prefix its markup names, on an element or on
   an attribute, is bound by a declaration inside the string. `<v:div>x</v:div>` used to be written
   with nothing binding `v`, which a conformant parser rejects, and this library re-read it as a
   property named `v:div` rather than as the narrative. It is refused now, and so is an unbound prefix
@@ -972,7 +972,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   because the reader writes that declaration into the string it hands back. Passing both checks is
   still not a claim that the round trip is lossless from there.
 - **A shape only FHIR JSON can spell is refused rather than emitted as an empty element**
-  (`UNSERIALIZABLE_JSON_ONLY_SHAPE`). The JSON reader marks four positions FHIR JSON gives no meaning
+  (`FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE`). The JSON reader marks four positions FHIR JSON gives no meaning
   to and keeps what the sender wrote there, so `serializeResource` hands it back and re-reading the
   output reproduces the finding: an array inside an array, a scalar or `null` where FHIR JSON has an
   object, that same shape in a primitive's `_`-sibling, and a `null` in a primitive's value channel
@@ -987,7 +987,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   carries no marker and nothing that round-trips today stops. `serializeResource` writes all four
   back at every position that writer walks, and the re-read reproduces the finding. **It does not
   walk a member a repeated property name shadowed, and this refusal does reach one**, so that is the
-  refusal's own limit rather than a route the shape always survives; `DUPLICATE_PROPERTY` and the
+  refusal's own limit rather than a route the shape always survives; `FHIR_DUPLICATE_PROPERTY` and the
   safety refusal are what carry such a document, which is refused outright now rather than
   narrowed. **Value-exact, not byte-exact**, which is the same
   limit the preserved text carries everywhere else in this README:
@@ -997,9 +997,9 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   open is a statement about these shapes, not about the whole model. **Not** closed by it, and pinned rather than implied:
   a JSON decimal comes back from XML as a string because XML carries no JSON type.
 - **An array wrapper XML cannot spell back is refused rather than flattened away**
-  (`UNSERIALIZABLE_ARRAY_WRAPPER`). FHIR JSON writes a single-valued element as a name/value pair and
+  (`FHIR_UNSERIALIZABLE_ARRAY_WRAPPER`). FHIR JSON writes a single-valued element as a name/value pair and
   reserves the array for a repeating one (json.html §2.6.2.2), so `{"status":["entered-in-error"]}` is
-  a shape the spec does not define: it is reported as an error-severity `ARRAY_WRAPPED_SCALAR` and
+  a shape the spec does not define: it is reported as an error-severity `FHIR_ARRAY_WRAPPED_SCALAR` and
   `safeToSummarize` is `false` over it, because a single-value read finds no string in it at all. FHIR
   XML spells a repeat by **repeating the element** and carries no other mark for one, so a wrapper of
   fewer than two items used to emit at most one element and re-read as an ordinary single-valued
@@ -1023,7 +1023,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   `Observation.value[x]`, a `0..1` choice, which has a refusal of its own on a cardinality of its own
   (below) rather than a wider window on this one.
 - **An array wrapper around an `Observation.value[x]` choice is reported and refused**
-  (`ARRAY_WRAPPED_CHOICE` on the read, `UNSERIALIZABLE_CHOICE_WRAPPER` on the XML write). The same
+  (`FHIR_ARRAY_WRAPPED_CHOICE` on the read, `FHIR_UNSERIALIZABLE_CHOICE_WRAPPER` on the XML write). The same
   generic-converter shape as the bullet above, at the position where the number is a **dose**.
   `{"resourceType":"Observation","status":"final","valueQuantity":[{"value":5,"system":"http://unitsofmeasure.org","code":"mg"}]}`
   used to read with the variant reported and no magnitude handed out, and nothing said the encoding
@@ -1039,7 +1039,7 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   wrapper**: picking a member would author a magnitude the sender spelled ambiguously.
   `serializeResource` writes the wrapper back and is the route that stays open.
 - **A member a repeated property name shadowed is refused, by BOTH writers**
-  (`UNSERIALIZABLE_SHADOWED_PROPERTY`). The reader keeps it, validation raises an error over it and
+  (`FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY`). The reader keeps it, validation raises an error over it and
   `safeToSummarize` is `false`: **all three about the input**. Each writer walks the surviving
   members only, so `{"resourceType":"Observation","status":"final","status":"entered-in-error"}`
   used to come back as `{"resourceType":"Observation","status":"final"}` and
@@ -1056,11 +1056,11 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   dropped by both writers, and that document reads `valid: true`, so refusing it would withdraw a round
   trip from a model this library reports as clean.
 - **A `resourceType` with no string in it is refused rather than deleted and the tag substituted**
-  (`UNSERIALIZABLE_RESOURCE_TYPE`). FHIR XML has no `resourceType` element: the type IS the tag
+  (`FHIR_UNSERIALIZABLE_RESOURCE_TYPE`). FHIR XML has no `resourceType` element: the type IS the tag
   (xml.html). So this writer skips that property at every element it walks and takes the tag from the
   property's string value, and where there is no string to take the root used to fall back to
   `Resource`. `{"resourceType":{"modifierExtension":[{"url":"http://example.org/x"}]},"status":"final"}`
-  reads `RESOURCE_TYPE_UNKNOWN` at error severity with `valid: false`, and `safeToSummarize: false`
+  reads `FHIR_RESOURCE_TYPE_UNKNOWN` at error severity with `valid: false`, and `safeToSummarize: false`
   for the unhandled modifier extension the type gate carries; it came back as
   `<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>`, which re-reads with an
   empty issue list, `valid` and `safeToSummarize` both `true`, and no modifier extension anywhere. The
@@ -1080,14 +1080,14 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   route that stays open. **Not** closed by it: a JSON decimal still comes back from XML as a string,
   and `Observation.value[x]` is still outside the array-wrapper window.
 - **A name carrying a colon is refused rather than written with its prefix unbound**
-  (`UNSERIALIZABLE_PREFIXED_NAME`). XML reads a colon in an element name as a namespace prefix, and
+  (`FHIR_UNSERIALIZABLE_PREFIXED_NAME`). XML reads a colon in an element name as a namespace prefix, and
   Namespaces in XML 1.0 requires every prefix other than `xml` and `xmlns` to be declared. The model
   carries no namespace bindings, so this writer has nothing to declare one with, and it used to write
   the name verbatim: `<v:x value="1"/>`, `<:x/>`, `<a:b:c/>`, `<xmlns:x/>`, and a root read as
   `<v:Observation>` written back as `<v:Observation xmlns="http://hl7.org/fhir">`. A conformant parser
   rejects every one of those documents. This library's own re-read accepted them, and lost something
   on the way: a prefix rebound between siblings (`<p:x xmlns:p="urn:a"/>` beside
-  `<p:x xmlns:p="urn:b"/>`) reads with `MIXED_XML_SPELLING`, and after one write and one re-read that
+  `<p:x xmlns:p="urn:b"/>`) reads with `FHIR_MIXED_XML_SPELLING`, and after one write and one re-read that
   report was gone. The check runs at every tag position at every depth, including a resource
   composed into `contained` or `Bundle.entry.resource` after it was read. **One exemption**: `xml:`
   followed by a local part with no colon in it is written, because the `xml` prefix is bound by
@@ -1096,14 +1096,14 @@ references, performs no I/O, resolves no URI, and bounds nesting depth. Adversar
   reads with an empty issue list, validates `valid: true`, and is refused. Declaring a binding instead would author a namespace the sender
   never sent, and for a root whose prefix nothing bound there is no namespace to declare at all.
   Every earlier refusal is raised first, so a name that both carries a colon and breaks the tag stays
-  `UNSERIALIZABLE_ELEMENT_NAME`. The read is unchanged, and `serializeResource` writes these names
+  `FHIR_UNSERIALIZABLE_ELEMENT_NAME`. The read is unchanged, and `serializeResource` writes these names
   as JSON strings and is the route that stays open. **Not** closed by it: a name with no colon that is
   not an XML 1.0 `Name` (`a&b`, `1abc`) is refused on a code of its own, below, not this one, and the
   local part after `xml:` is not checked, so `<xml:1abc/>` is still written. A `div` string whose own
   markup carries an unbound prefix never reaches this check, and is refused by the `div` branch on
-  `UNSERIALIZABLE_DIV_PREFIX` instead, as above.
+  `FHIR_UNSERIALIZABLE_DIV_PREFIX` instead, as above.
 - **A tag name that is not an XML 1.0 `Name`, and a character outside XML 1.0 `Char`, are refused
-  rather than written** (`UNSERIALIZABLE_XML_NAME`, `UNSERIALIZABLE_XML_CHARACTER`). The line is the
+  rather than written** (`FHIR_UNSERIALIZABLE_XML_NAME`, `FHIR_UNSERIALIZABLE_XML_CHARACTER`). The line is the
   XML 1.0 grammar a conforming processor applies, not this library's own round trip: `<a&b/>`,
   `<1abc/>`, `<-x/>` and a tag carrying U+0000 all re-read here unchanged and are all rejected by a
   third-party parser, and a U+0000 in a string value used to be written raw into its `value`
@@ -1160,7 +1160,7 @@ serializeResource(fromXml); // → '{"resourceType":"Patient","active":"true","n
 
 // The reader refuses an XXE / entity-expansion attack loudly, never resolving or expanding it:
 parseResourceXml('<!DOCTYPE x [ <!ENTITY e SYSTEM "file:///etc/passwd"> ]><Patient/>');
-// throws FhirXmlError { code: "DTD_FORBIDDEN" }
+// throws FhirXmlError { code: "FHIR_DTD_FORBIDDEN" }
 ```
 
 ### Bundles, references, and Bulk NDJSON streaming
@@ -1186,11 +1186,11 @@ executed** (there is no server here).
 - **`streamNdjson` / `parseNdjsonLine`**: a streaming `application/fhir+ndjson` reader over any chunk
   iterable, one resource per line, each read through the precision-preserving codec (a decimal never
   through a `number`). A malformed line is isolated (reported by **line number, never content**), the
-  stream continues, and memory stays bounded (`LINE_TOO_LONG`).
-- **New findings** (in `validateResource` for a `Bundle`): `REFERENCE_UNRESOLVED` (warning, preserved),
-  `CONTAINED_CYCLE` (error), `FULLURL_ID_MISMATCH` (error: a `urn:uuid` fullUrl is exempt),
-  `FULLURL_DUPLICATE` (error, R4's `bdl-7`: a `fullUrl` repeated at the same `meta.versionId`
-  outside a `history` Bundle), and `CONTAINED_ID_DUPLICATE` (error, also on any resource validated:
+  stream continues, and memory stays bounded (`FHIR_NDJSON_LINE_TOO_LONG`).
+- **New findings** (in `validateResource` for a `Bundle`): `FHIR_REFERENCE_UNRESOLVED` (warning, preserved),
+  `FHIR_CONTAINED_CYCLE` (error), `FHIR_FULLURL_ID_MISMATCH` (error: a `urn:uuid` fullUrl is exempt),
+  `FHIR_FULLURL_DUPLICATE` (error, R4's `bdl-7`: a `fullUrl` repeated at the same `meta.versionId`
+  outside a `history` Bundle), and `FHIR_CONTAINED_ID_DUPLICATE` (error, also on any resource validated:
   a contained id repeated). All value-free (a FHIRPath location, never a value, reference, or id).
 
 ```ts
@@ -1213,7 +1213,7 @@ const { issues } = validateResource(
       '{"resourceType":"Observation","id":"b","hasMember":[{"reference":"#a"}]}]}}]}',
   ).resource,
 );
-issues.some((i) => i.code === "CONTAINED_CYCLE"); // true
+issues.some((i) => i.code === "FHIR_CONTAINED_CYCLE"); // true
 
 // Stream a Bulk NDJSON export without loading the file; a bad line is isolated, not fatal:
 for await (const record of streamNdjson(readableChunks)) {
@@ -1236,23 +1236,23 @@ before.
   `parameter.part.resource`, at any depth. A resource type with no built-in schema is checked too.
 - **What it reports**, each an `error` in both modes, at most once per narrative, at the location of
   the `div` (`Patient.text.div`, `Bundle.entry[1].resource.text.div`):
-  - `NARRATIVE_UNREADABLE`: not a string, not well-formed XML, or something the XML reader refuses
+  - `FHIR_NARRATIVE_UNREADABLE`: not a string, not well-formed XML, or something the XML reader refuses
     (a DTD, an entity other than the five XML predefines, so `&nbsp;` too, a CDATA section, or
     nesting deeper than 256 elements). Nothing else is checked in a narrative that cannot be read.
-  - `NARRATIVE_ROOT_INVALID`: the root is not a `div` in the XHTML namespace.
-  - `NARRATIVE_ELEMENT_ILLEGAL`: an element outside the basic HTML formatting set R4 allows
+  - `FHIR_NARRATIVE_ROOT_INVALID`: the root is not a `div` in the XHTML namespace.
+  - `FHIR_NARRATIVE_ELEMENT_ILLEGAL`: an element outside the basic HTML formatting set R4 allows
     (`txt-1`), or outside the XHTML namespace. XHTML is case-sensitive, so `<BR/>` is not `<br/>`.
-  - `NARRATIVE_ATTRIBUTE_ILLEGAL`: an attribute R4 does not allow on that element.
-  - `NARRATIVE_ACTIVE_CONTENT` (issue type `security`): a `script`, `iframe`, `frame`, `frameset`,
+  - `FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL`: an attribute R4 does not allow on that element.
+  - `FHIR_NARRATIVE_ACTIVE_CONTENT` (issue type `security`): a `script`, `iframe`, `frame`, `frameset`,
     `object`, `embed` or `applet` element in any case and any namespace, an `on...` event-handler
     attribute, or a `javascript:` or `vbscript:` URL in a link, image or citation, with the scheme
     read the way a browser reads it: every tab, line feed and carriage return in the value is
     removed and leading control characters and spaces are trimmed first. Reported under
     its own code, not as an illegal element or attribute, so a hazard is told apart from a
     formatting slip.
-  - `NARRATIVE_BLOCK_IN_PARAGRAPH`: a `div`, `blockquote`, `table`, `ol`, `ul` or `p` inside a `p`,
+  - `FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH`: a `div`, `blockquote`, `table`, `ol`, `ul` or `p` inside a `p`,
     at any depth.
-  - `NARRATIVE_EMPTY`: no character other than whitespace and no image (`txt-2`).
+  - `FHIR_NARRATIVE_EMPTY`: no character other than whitespace and no image (`txt-2`).
 - **Where the lists come from**: the elements and attributes are the ones the HL7 reference
   validator enforces for `txt-1`, R4's reading of the HTML 4.0 formatting chapters. Elements compare
   by expanded name, so a narrative spelled with a prefix bound to the XHTML namespace reads like
@@ -1283,7 +1283,7 @@ const { resource } = parseResource(
   }),
 );
 validateResource(resource).issues.map((i) => `${i.code} ${i.expression}`);
-// ["NARRATIVE_ACTIVE_CONTENT Patient.text.div"]
+// ["FHIR_NARRATIVE_ACTIVE_CONTENT Patient.text.div"]
 ```
 
 ## What this will be

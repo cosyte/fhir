@@ -47,7 +47,7 @@ function asItems(node: FhirNode | undefined): readonly FhirNode[] {
  * @example
  * ```ts
  * import { locateDoseQuantities, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"MedicationRequest","dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"code":"mg"}}]}]}',
  * );
  * locateDoseQuantities(resource, "MedicationRequest")[0]?.path;
@@ -89,7 +89,7 @@ export function locateDoseQuantities(resource: FhirComplex, rt: string): Located
  * @example
  * ```ts
  * import { parseResource, readMedicationDoses, resourceType } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"MedicationRequest","dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"system":"http://unitsofmeasure.org","code":"mg"}}]}]}',
  * );
  * readMedicationDoses(resource, resourceType(resource))[0]?.code; // "mg"

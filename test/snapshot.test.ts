@@ -12,7 +12,7 @@ import {
 import { req } from "./_util.js";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 const base = loadSd({

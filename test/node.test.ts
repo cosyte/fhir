@@ -46,7 +46,7 @@ describe("model node constructors and guards", () => {
 
   it("resourceType returns undefined when absent or non-string", () => {
     expect(resourceType(complex([]))).toBeUndefined();
-    const { resource } = parseResource('{"resourceType":"Patient"}');
+    const resource = parseResource('{"resourceType":"Patient"}');
     expect(resourceType(resource)).toBe("Patient");
   });
 });

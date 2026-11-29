@@ -7,7 +7,7 @@ import {
   FhirSerializeError,
   parseResource,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResourceXml,
   validateResource,
 } from "../src/index.js";
@@ -55,13 +55,13 @@ import { NEGATION_CODE_READS } from "../src/safety/codes.js";
 
 /** The readout of a JSON document. */
 function safetyOf(json: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** Whether `assertSafeToSummarize` refused, so the refusal can be asserted as a value. */
 function refuses(json: string): boolean {
   try {
-    assertSafeToSummarize(parseResource(json).resource);
+    assertSafeToSummarize(parseResource(json));
     return false;
   } catch (err) {
     return err instanceof FhirSafetyError;
@@ -180,11 +180,11 @@ describe("a Coding wrapper the negation read went through is reported at the rea
   });
 
   it("raises the wrapper as an error-severity issue, so the document is not valid", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"ServiceRequest","verificationStatus":{"coding":[{"code":["refuted"]}]}}',
     );
     const result = validateResource(resource);
-    const wrapped = result.issues.filter((issue) => issue.code === "ARRAY_WRAPPED_SCALAR");
+    const wrapped = result.issues.filter((issue) => issue.code === "FHIR_ARRAY_WRAPPED_SCALAR");
 
     expect(wrapped.map((issue) => issue.expression)).toStrictEqual([
       "ServiceRequest.verificationStatus.coding[0].code",
@@ -194,7 +194,7 @@ describe("a Coding wrapper the negation read went through is reported at the rea
   });
 
   it("reaches the standalone collector too, since both come from one walk", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"ServiceRequest","verificationStatus":{"coding":[{"code":["refuted"]}]}}',
     );
 
@@ -204,7 +204,7 @@ describe("a Coding wrapper the negation read went through is reported at the rea
   });
 
   it("refuses to write a wrapper XML cannot spell back, rather than flattening it away", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"ServiceRequest","verificationStatus":{"coding":[{"code":["refuted"]}]}}',
     );
 
@@ -216,7 +216,7 @@ describe("a Coding wrapper the negation read went through is reported at the rea
     } catch (err) {
       refused = err instanceof FhirSerializeError ? err : undefined;
     }
-    expect(refused?.code).toBe(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER);
+    expect(refused?.code).toBe(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER);
   });
 });
 

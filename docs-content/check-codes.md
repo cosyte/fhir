@@ -12,9 +12,9 @@ contents, so with no service supplied it verifies that a coding names a system i
 that a binding's strength is respected, and it never invents a membership answer:
 
 ```ts runnable
-import { isKnownSystem, LOINC_SYSTEM } from "@cosyte/fhir";
+import { isKnownSystem, LOINC_URI } from "@cosyte/fhir";
 
-isKnownSystem(LOINC_SYSTEM); // => true
+isKnownSystem(LOINC_URI); // => true
 isKnownSystem("http://example.org/not-a-code-system"); // => false
 ```
 
@@ -24,53 +24,55 @@ its `system`, and leaves the verdict alone:
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"http://example.org/local-drugs","code":"X1"}]}}',
 );
 
 const outcome = validateResource(resource);
 
 outcome.valid; // => true
-outcome.issues.map((issue) => [issue.code, issue.severity]); // => [["CODE_SYSTEM_UNKNOWN", "information"]]
+outcome.issues.map((issue) => [issue.code, issue.severity]); // => [["FHIR_CODE_SYSTEM_UNKNOWN", "information"]]
 outcome.issues.map((issue) => issue.expression); // => ["MedicationRequest.medicationCodeableConcept.coding[0].system"]
 ```
 
 ## Plug in a terminology service
 
 Supply a terminology service through the validation options when you need real membership answers.
-The service receives only the value set, the system and the code, never the resource, and answers
-`"in"`, `"not-in"` or `"unknown"`. Without a service, the same document draws no membership finding
+It takes the shapes of `@cosyte/terminology`: it receives the coding's system and code and the value
+set's URL, never the resource, and answers with `undetermined` false and a boolean `result`, or with
+`undetermined` true, so an adapter can return that package's `validateCodeInValueSet` answer as it
+is. Without a service, the same document draws no membership finding
 at all: silence about membership is not a claim that the code is in the value set.
 
 ```ts runnable
-import { parseResource, RXNORM_SYSTEM, validateResource } from "@cosyte/fhir";
-import type { TerminologyService } from "@cosyte/fhir";
+import { parseResource, RXNORM_URI, validateResource } from "@cosyte/fhir";
+import type { FhirTerminologyService } from "@cosyte/fhir";
 
 // A stand-in for a real terminology server: it knows one invented code and nothing else.
-const service: TerminologyService = {
-  validateCode({ system, code }) {
-    if (system !== RXNORM_SYSTEM) return { membership: "unknown" };
-    return { membership: code === "1000001" ? "in" : "not-in", systemVersion: "2026-08-04" };
+const service: FhirTerminologyService = {
+  validateCodeInValueSet({ system, code }) {
+    if (system !== RXNORM_URI) return { undetermined: true };
+    return { undetermined: false, result: code === "1000001", systemVersion: "2026-08-04" };
   },
 };
 
 const request = (code: string) =>
   parseResource(
-    `{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"${code}"}]}}`,
-  ).resource;
+    `{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_URI}","code":"${code}"}]}}`,
+  );
 
 validateResource(request("1000001"), { terminology: service }).valid; // => true
 
 const outcome = validateResource(request("1000002"), { terminology: service });
 
 outcome.valid; // => false
-outcome.issues.map((issue) => issue.code); // => ["CODE_NOT_IN_VALUESET"]
+outcome.issues.map((issue) => issue.code); // => ["FHIR_CODE_NOT_IN_VALUESET"]
 outcome.issues.map((issue) => issue.codeSystemVersion); // => [{ declared: true, version: "2026-08-04" }]
 
 validateResource(request("1000002")).issues; // => []
 ```
 
-A service should answer `"unknown"` when it cannot decide, never throw or guess. A finding that came
+A service should answer with `undetermined` true when it cannot decide, never throw or guess. A finding that came
 from a service carries the code system release the service declared, exactly as it declared it, so a
 verdict can be re-read later against the release that produced it; a service that declares none is
 recorded as undeclared.
@@ -78,10 +80,10 @@ recorded as undeclared.
 ## Reference
 
 - [`isKnownSystem`](./api/@cosyte/fhir.md#isknownsystem), [`KNOWN_SYSTEMS`](./api/@cosyte/fhir.md#known_systems)
-  and the system constants such as [`LOINC_SYSTEM`](./api/@cosyte/fhir.md#loinc_system).
-- [`TerminologyService`](./api/@cosyte/fhir.md#terminologyservice), the interface a service of your own
-  implements, passed as `terminology` in [`ValidateOptions`](./api/@cosyte/fhir.md#validateoptions), and
-  the [`CodeValidationResult`](./api/@cosyte/fhir.md#codevalidationresult) it returns.
+  and the system constants such as [`LOINC_URI`](./api/@cosyte/fhir.md#loinc_uri).
+- [`FhirTerminologyService`](./api/@cosyte/fhir.md#fhirterminologyservice), the interface a service of
+  your own implements, passed as `terminology` in [`ValidateOptions`](./api/@cosyte/fhir.md#validateoptions),
+  and the [`FhirValueSetMembership`](./api/@cosyte/fhir.md#fhirvaluesetmembership) it returns.
 - [`TERMINOLOGY_BINDINGS`](./api/@cosyte/fhir.md#terminology_bindings), the bindings the validator checks
   without being told, and `bindings` in `ValidateOptions` to add your own.
 - [Current limits](./limits.md#no-terminology-content-is-bundled) explains why no terminology

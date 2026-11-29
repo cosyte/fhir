@@ -35,7 +35,7 @@ import { codingsOf, primitiveString, typesOf, type Coded } from "../safety/codes
 // module and not the other way round. The readout carries the SAME code the validator raises
 // because a caller switching on one and reading the other must never see two vocabularies for one
 // encoding fault.
-import { VALIDATION_CODES, type ValidationCode } from "../validate/issues.js";
+import { FHIR_VALIDATION_CODES, type FhirValidationCode } from "../validate/issues.js";
 import { readQuantity, type Quantity } from "./ucum.js";
 
 /**
@@ -65,7 +65,7 @@ export type ObservationValueType = (typeof OBSERVATION_VALUE_TYPES)[number];
  * variant that is present; `quantity` is populated **only** when `type === "Quantity"`, so a caller
  * that wants a number must check the type first. `ambiguous` lists any *additional* variants also
  * present, a `value[x]` is a `0..1` choice, so a non-empty `ambiguous` is a structural defect (the
- * kind the structural validator reports as `CHOICE_AMBIGUOUS` once Observation is a modeled
+ * kind the structural validator reports as `FHIR_CHOICE_AMBIGUOUS` once Observation is a modeled
  * schema). This reader surfaces it here regardless, so the extra variant is never silently dropped.
  */
 export interface ObservationValue {
@@ -80,11 +80,11 @@ export interface ObservationValue {
   /** Additional `value[x]` variants also present (a structural ambiguity); empty in a clean resource. */
   readonly ambiguous: readonly ObservationValueType[];
   /**
-   * The published {@link ../validate/issues.js} `ValidationCode` for the ENCODING the present
+   * The published {@link ../validate/issues.js} `FhirValidationCode` for the ENCODING the present
    * variant arrived in, when FHIR JSON gives that shape no meaning at a `0..1` choice, and
    * `undefined` otherwise, which is every conformant document.
    *
-   * The one value it takes today is `ARRAY_WRAPPED_CHOICE`: the variant arrived wrapped in a JSON
+   * The one value it takes today is `FHIR_ARRAY_WRAPPED_CHOICE`: the variant arrived wrapped in a JSON
    * array, which json.html §2.6.2.2 reserves for a repeating element. **This is the channel that
    * distinguishes "the sender wrote a value here and nothing read it" from "the sender wrote no
    * value here"**, which `quantity: undefined` alone cannot: a `valueQuantity` of `[{"value":5,
@@ -96,7 +96,7 @@ export interface ObservationValue {
    * it and holds a shape the variant cannot carry is not this channel's business; nothing here is
    * a general "the value was unreadable" report.
    */
-  readonly encodingIssue: ValidationCode | undefined;
+  readonly encodingIssue: FhirValidationCode | undefined;
 }
 
 /** The present `value[x]` variants as `{ type, node }`, in FHIR's declared order (`[]` when none). */
@@ -132,7 +132,7 @@ const OBSERVATION_VALUE_NAMES: readonly string[] = OBSERVATION_VALUE_TYPES.map(
  * @example
  * ```ts
  * import { parseResource, readObservationValue } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","valueString":"POSITIVE"}');
+ * const resource = parseResource('{"resourceType":"Observation","valueString":"POSITIVE"}');
  * const v = readObservationValue(resource);
  * v?.type;     // "String", NOT a Quantity; reading it as a number would be wrong
  * v?.quantity; // undefined
@@ -152,7 +152,7 @@ export function readObservationValue(node: FhirComplex): ObservationValue | unde
     // does not license: tolerate the form, never invent the content.
     quantity: first.type === "Quantity" && !wrapped ? readQuantity(first.node) : undefined,
     ambiguous: rest.map((r) => r.type),
-    encodingIssue: wrapped ? VALIDATION_CODES.ARRAY_WRAPPED_CHOICE : undefined,
+    encodingIssue: wrapped ? FHIR_VALIDATION_CODES.FHIR_ARRAY_WRAPPED_CHOICE : undefined,
   };
 }
 
@@ -333,7 +333,7 @@ export interface ObservationReferenceRange {
  * @example
  * ```ts
  * import { parseResource, readReferenceRanges } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","referenceRange":[{"low":{"value":70,"code":"mg/dL"}}]}',
  * );
  * readReferenceRanges(resource)[0]?.low?.code; // "mg/dL"
@@ -365,7 +365,7 @@ export function readReferenceRanges(observation: FhirComplex): ObservationRefere
  * @example
  * ```ts
  * import { parseResource, readInterpretations } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","interpretation":[{"coding":[{"code":"H"}]}]}',
  * );
  * readInterpretations(resource)[0]?.code; // "H"

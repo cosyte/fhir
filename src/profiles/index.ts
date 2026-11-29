@@ -49,7 +49,7 @@ export type { ProfileOptions } from "./validate-profile.js";
 export { collectInvariantIssues } from "./invariants.js";
 export type { InvariantOptions } from "./invariants.js";
 
-export { defineProfile, InvalidProfileError } from "./define-profile.js";
+export { defineFhirProfile, FhirInvalidProfileError } from "./define-profile.js";
 export type { ProfileConstraintSpec, ProfileElementSpec, ProfileSpec } from "./define-profile.js";
 
 export {

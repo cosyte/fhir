@@ -30,9 +30,9 @@ export {
 export {
   parseNdjsonLine,
   streamNdjson,
-  NDJSON_ERROR_CODES,
+  FHIR_NDJSON_ERROR_CODES,
   type NdjsonError,
-  type NdjsonErrorCode,
+  type FhirNdjsonErrorCode,
   type NdjsonOptions,
   type NdjsonRecord,
 } from "./ndjson.js";

@@ -8,14 +8,14 @@
  *
  * 1. **System (content-free, no service needed).** A bound coding's `system` is checked against the
  *    binding's known systems and the frozen {@link ../terminology/systems.js known-systems registry}:
- *    - a system the binding's value set does **not** draw from is `CODE_SYSTEM_UNEXPECTED`, an
+ *    - a system the binding's value set does **not** draw from is `FHIR_CODE_SYSTEM_UNEXPECTED`, an
  *      `error` for a `required` binding, a `warning` for `extensible`/`preferred` (a code from another
  *      system may be a legitimate extension), nothing for `example`;
- *    - a system not in the registry at all is `CODE_SYSTEM_UNKNOWN` (`information`), an unrecognized
+ *    - a system not in the registry at all is `FHIR_CODE_SYSTEM_UNKNOWN` (`information`), an unrecognized
  *      (perhaps local) system is not a defect; the library just cannot validate its codes.
  * 2. **Membership (needs a terminology service).** When a {@link ../terminology/service.js
  *    TerminologyService} is supplied and the system is one the binding expects, the coding is checked
- *    for value-set membership. A definitive `not-in` is `CODE_NOT_IN_VALUESET` at the strength's
+ *    for value-set membership. A definitive `not-in` is `FHIR_CODE_NOT_IN_VALUESET` at the strength's
  *    severity (`required`/`extensible` → `error`, `preferred` → `warning`, `example` →
  *    `information`). An `"unknown"` answer, or **no service at all**, emits nothing: the layer
  *    degrades to the content-free system checks and never invents a false "not a member" error
@@ -55,7 +55,11 @@ import {
   type BindingStrength,
   type TerminologyBinding,
 } from "../terminology/bindings.js";
-import type { CodeValidationResult, TerminologyService } from "../terminology/service.js";
+import type {
+  FhirTerminologyService,
+  FhirValueSetMembership,
+  TerminologyService,
+} from "../terminology/service.js";
 import { isKnownSystem } from "../terminology/systems.js";
 import {
   ISSUE_SEVERITIES,
@@ -68,10 +72,12 @@ import {
 /** Terminology inputs to {@link collectTerminologyIssues}, both optional (both degrade cleanly). */
 export interface TerminologyOptions {
   /**
-   * A pluggable terminology service for value-set membership. **None is bundled**; with none
-   * supplied, membership checks are skipped and the layer degrades to the content-free system checks.
+   * A terminology service for value-set membership, in the shape of `@cosyte/terminology`. **None is
+   * bundled**; with none supplied, membership checks are skipped and the layer degrades to the
+   * content-free system checks. A service of the old `validateCode` shape is still taken for one
+   * minor release.
    */
-  readonly terminology?: TerminologyService;
+  readonly terminology?: FhirTerminologyService | TerminologyService;
   /** Extra element bindings, overriding the built-ins by path (profiles feed these). */
   readonly bindings?: readonly TerminologyBinding[];
 }
@@ -94,7 +100,7 @@ interface LocatedCoding {
  * @example
  * ```ts
  * import { collectTerminologyIssues, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"AllergyIntolerance",' +
  *     '"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10-cm","code":"T78.40XA"}]}}',
  * );
@@ -171,7 +177,7 @@ function locatedCodings(node: FhirNode, basePath: string): LocatedCoding[] {
 function checkCoding(
   coding: LocatedCoding,
   binding: TerminologyBinding,
-  service: TerminologyService | undefined,
+  service: FhirTerminologyService | TerminologyService | undefined,
   issues: ValidationIssue[],
 ): void {
   const { system, code, path } = coding;
@@ -185,12 +191,12 @@ function checkCoding(
       // A known system the value set does not draw from, strength-scaled, never for `example`.
       const severity = systemUnexpectedSeverity(binding.strength);
       if (severity !== undefined) {
-        issues.push(validationIssue("CODE_SYSTEM_UNEXPECTED", severity, `${path}.system`));
+        issues.push(validationIssue("FHIR_CODE_SYSTEM_UNEXPECTED", severity, `${path}.system`));
       }
     } else {
       // An unrecognized system, informational only; codes from it cannot be validated.
       issues.push(
-        validationIssue("CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
+        validationIssue("FHIR_CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
       );
     }
     return; // A wrong/unknown system is decided; do not also ask a service about membership.
@@ -199,24 +205,53 @@ function checkCoding(
   // The binding declares no closed system set and the system is unrecognized, cannot validate.
   if (binding.systems === undefined && !isKnownSystem(system)) {
     issues.push(
-      validationIssue("CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
+      validationIssue("FHIR_CODE_SYSTEM_UNKNOWN", ISSUE_SEVERITIES.INFORMATION, `${path}.system`),
     );
     return;
   }
 
   // System is expected (or a known system under a system-less binding): ask the service, if any.
   if (service === undefined || code === undefined) return;
-  const answer = service.validateCode({ valueSet: binding.valueSet, system, code });
-  // "in" or "unknown" → nothing, and no release record either (fail-safe: never guess). A declared
-  // release on such an answer is discarded with the answer; there is no finding to hang it on.
-  if (answer.membership !== "not-in") return;
+  const answer = membershipOf(service, { system, code }, binding.valueSet);
+  // Only a decided `result: false` is a finding. A member, an undetermined answer, and (from
+  // untyped JavaScript) any other shape → nothing, and no release record either (fail-safe: never
+  // guess). A declared release on such an answer is discarded with it; there is no finding to hang
+  // it on.
+  if (answer.undetermined !== false || answer.result !== false) return;
   const severity = notInSeverity(binding.strength);
   /* v8 ignore else -- unreachable: notInSeverity() answers every BindingStrength */
   if (severity !== undefined) {
     issues.push(
-      validationIssue("CODE_NOT_IN_VALUESET", severity, path, undefined, declaredRelease(answer)),
+      validationIssue(
+        "FHIR_CODE_NOT_IN_VALUESET",
+        severity,
+        path,
+        undefined,
+        declaredRelease(answer),
+      ),
     );
   }
+}
+
+/**
+ * Ask a service about one coding, in the shape of `@cosyte/terminology`'s answer. A service of the
+ * old `validateCode` shape, taken for one minor release, has its answer read into that shape:
+ * `"not-in"` is a decided `false`, and any other answer is undetermined, since only a decided `false`
+ * is ever acted on.
+ */
+function membershipOf(
+  service: FhirTerminologyService | TerminologyService,
+  coding: { readonly system: string; readonly code: string },
+  valueSet: string,
+):
+  | FhirValueSetMembership
+  | { readonly undetermined: false; readonly result: false; readonly systemVersion: unknown } {
+  if ("validateCodeInValueSet" in service) return service.validateCodeInValueSet(coding, valueSet);
+  const old = service.validateCode({ valueSet, ...coding });
+  // Only `not-in` can become a finding, so every other answer, `in` included, reads as undetermined:
+  // the caller of this function acts on a decided `false` alone.
+  if (old.membership !== "not-in") return { undetermined: true };
+  return { undetermined: false, result: false, systemVersion: old.systemVersion };
 }
 
 /**
@@ -233,7 +268,7 @@ function checkCoding(
  * because the library holds no code-system content from which any of those could be derived and
  * would be inventing currency the service never claimed.
  */
-function declaredRelease(answer: CodeValidationResult): CodeSystemVersionRecord {
+function declaredRelease(answer: { readonly systemVersion?: unknown }): CodeSystemVersionRecord {
   const declared: unknown = answer.systemVersion;
   if (typeof declared !== "string" || declared.trim() === "") return { declared: false };
   return { declared: true, version: declared };

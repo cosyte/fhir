@@ -18,7 +18,7 @@ import {
   isList,
   parseFhirPath,
   parseResource,
-  UnsupportedFhirPathError,
+  FhirPathError,
   type FpColl,
 } from "../src/index.js";
 import { evaluate } from "../src/fhirpath/evaluate.js";
@@ -45,7 +45,7 @@ function withIdentifiers(type: string, values: readonly (string | undefined)[]) 
           : { system: "http://example.org/ids", value },
       ),
     }),
-  ).resource;
+  );
   const list = req(getProperty(resource, "identifier"));
   const items = isList(list) ? list.items : [list];
   return { resource, identifiers: items.filter(isComplex) };
@@ -108,7 +108,7 @@ describe("AC-9: matches() refuses what it cannot decide, and is empty over an em
   it("refuses an input that is not a string", () => {
     const patient = parseResource(
       JSON.stringify({ resourceType: "Patient", active: true, multipleBirthInteger: 2 }),
-    ).resource;
+    );
     expect(evaluateInvariant("active.matches('true')", patient, patient)).toEqual(UNCHECKED);
     expect(evaluateInvariant("multipleBirth.matches('2')", patient, patient)).toEqual(UNCHECKED);
     const { resource } = withIdentifiers("Organization", ["12345"]);
@@ -154,7 +154,7 @@ describe("AC-9: matches() refuses what it cannot decide, and is empty over an em
       NOT_SATISFIED,
     );
     expect(() => evaluate(parseFhirPath("value.matches('^[0-9]{5}$')"), at, ctx)).not.toThrow(
-      UnsupportedFhirPathError,
+      FhirPathError,
     );
   });
 });

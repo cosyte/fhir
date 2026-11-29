@@ -12,7 +12,7 @@
  *   never an untyped throw (a `RangeError` stack overflow, a `TypeError`, …) and never a non-return.**
  *
  * A `RangeError` from unbounded recursion is the specific failure this guards: it is why the JSON
- * reader carries a `MAX_DEPTH_EXCEEDED` bound (mirroring the XML reader), so a tower of `[[[[…]]]]`
+ * reader carries a `FHIR_MAX_DEPTH_EXCEEDED` bound (mirroring the XML reader), so a tower of `[[[[…]]]]`
  * is refused with a typed fatal rather than overflowing V8's stack.
  *
  * This complements the round-trip / immutability property suites (`roundtrip.property.test.ts`,
@@ -26,12 +26,11 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
   FhirXmlError,
   loadStructureDefinition,
-  NDJSON_ERROR_CODES,
-  XML_FATAL_CODES,
+  FHIR_NDJSON_ERROR_CODES,
   parseNdjsonLine,
   parseResource,
   parseResourceXml,
@@ -41,7 +40,7 @@ import {
   serializeResource,
   SLICE_UNCHECKED_REASONS,
   validateResource,
-  VALIDATION_CODES,
+  FHIR_VALIDATION_CODES,
   type StructureDefinition,
 } from "../src/index.js";
 
@@ -61,8 +60,8 @@ const RUN_CONFIG = propertyRun({
   seed: FUZZ_SEED,
 });
 
-const JSON_FATAL_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const XML_FATAL_SET: ReadonlySet<string> = new Set(Object.values(XML_FATAL_CODES));
+const JSON_FATAL_SET: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
+const XML_FATAL_SET: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
 
 const FIXTURE_DIR = new URL("./__fixtures__/", import.meta.url);
 
@@ -102,7 +101,7 @@ function assertJsonSafe(raw: string): ReturnType<typeof parseResource> | undefin
   try {
     const result = parseResource(raw);
     // A clean return always carries a value-free issues array.
-    expect(Array.isArray(result.issues)).toBe(true);
+    expect(Array.isArray(result.warnings)).toBe(true);
     return result;
   } catch (err) {
     expect(err, "parseResource threw a non-FhirCodecError").toBeInstanceOf(FhirCodecError);
@@ -226,7 +225,7 @@ describe("fuzz: JSON, structural mutation & truncation of spec-clean fixtures ne
   });
 });
 
-describe("fuzz: JSON, deep nesting is a typed MAX_DEPTH_EXCEEDED, never a stack overflow", () => {
+describe("fuzz: JSON, deep nesting is a typed FHIR_MAX_DEPTH_EXCEEDED, never a stack overflow", () => {
   // The whole point of the bound: without it, these overflow V8's stack with an untyped RangeError.
   it("a tower of arrays past the bound", () => {
     fc.assert(
@@ -238,7 +237,7 @@ describe("fuzz: JSON, deep nesting is a typed MAX_DEPTH_EXCEEDED, never a stack 
           error = err;
         }
         expect(error).toBeInstanceOf(FhirCodecError);
-        expect((error as FhirCodecError).code).toBe(FATAL_CODES.MAX_DEPTH_EXCEEDED);
+        expect((error as FhirCodecError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
       }),
       // 50 cases on a pull request, not the fuzz count: each builds and reads a document up to
       // 20,000 levels deep. The nightly depth runs it at 10,000.
@@ -253,7 +252,7 @@ describe("fuzz: JSON, deep nesting is a typed MAX_DEPTH_EXCEEDED, never a stack 
     try {
       parseResource(raw);
     } catch (err) {
-      expect((err as FhirCodecError).code).toBe(FATAL_CODES.MAX_DEPTH_EXCEEDED);
+      expect((err as FhirCodecError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     }
   });
 
@@ -338,7 +337,7 @@ describe("fuzz: JSON, misaligned `_element` arrays fail closed with a typed fata
           if (nValues === nMeta) {
             expect(threw).toBeUndefined();
           } else {
-            expect(threw?.code).toBe(FATAL_CODES.PRIMITIVE_EXTENSION_MISALIGNED);
+            expect(threw?.code).toBe(FHIR_FATAL_CODES.FHIR_PRIMITIVE_EXTENSION_MISALIGNED);
           }
         },
       ),
@@ -358,7 +357,7 @@ describe("fuzz: JSON, validateResource never throws over any resource that parse
       fc.property(anyJson, (raw) => {
         const result = assertJsonSafe(raw);
         if (result === undefined) return; // typed fatal on parse, nothing to validate
-        expect(() => validateResource(result.resource)).not.toThrow();
+        expect(() => validateResource(result)).not.toThrow();
       }),
       RUN_CONFIG,
     );
@@ -496,12 +495,12 @@ const SLICING_PROFILES: readonly StructureDefinition[] = [
     },
   },
 ].map((sd) => {
-  const loaded = loadStructureDefinition(parseResource(JSON.stringify(sd)).resource);
+  const loaded = loadStructureDefinition(parseResource(JSON.stringify(sd)));
   if (loaded === undefined) throw new Error("a fuzz profile did not load");
   return loaded;
 });
 
-const VALIDATION_CODE_SET: ReadonlySet<string> = new Set(Object.values(VALIDATION_CODES));
+const VALIDATION_CODE_SET: ReadonlySet<string> = new Set(Object.values(FHIR_VALIDATION_CODES));
 const SLICE_REASON_SET: ReadonlySet<string> = new Set(Object.values(SLICE_UNCHECKED_REASONS));
 
 /** Reference strings a hostile document points at: fragments, prototype names, URLs, nothing. */
@@ -578,10 +577,10 @@ describe("fuzz: JSON, type and profile slicing discriminators never throw and st
       fc.property(anyJson, (raw) => {
         const result = assertJsonSafe(raw);
         if (result === undefined) return;
-        const { issues } = validateResource(result.resource, { profiles: SLICING_PROFILES });
+        const { issues } = validateResource(result, { profiles: SLICING_PROFILES });
         for (const issue of issues) {
           expect(VALIDATION_CODE_SET.has(issue.code)).toBe(true);
-          if (issue.code === "PROFILE_SLICE_UNCHECKED") {
+          if (issue.code === "FHIR_PROFILE_SLICE_UNCHECKED") {
             expect(SLICE_REASON_SET.has(String(issue.sliceReason))).toBe(true);
           } else {
             expect(issue.sliceReason).toBeUndefined();
@@ -590,18 +589,18 @@ describe("fuzz: JSON, type and profile slicing discriminators never throw and st
           // missing and no occurrence falls outside it.
           expect(issue.expression.startsWith("Observation.hasMember:")).toBe(false);
           expect(issue.expression.startsWith("Bundle.entry:obs")).toBe(false);
-          if (issue.code === "PROFILE_SLICE_UNMATCHED") {
+          if (issue.code === "FHIR_PROFILE_SLICE_UNMATCHED") {
             expect(issue.expression.startsWith("Observation.hasMember")).toBe(false);
             expect(issue.expression.startsWith("Bundle.entry")).toBe(false);
           }
         }
         // Every Observation and Bundle root carries a profile-discriminated slicing, always unchecked.
         const sliced = { Observation: "Observation.hasMember", Bundle: "Bundle.entry" } as const;
-        const rt = resourceType(result.resource);
+        const rt = resourceType(result);
         if (rt === "Observation" || rt === "Bundle") {
           expect(issues).toContainEqual(
             expect.objectContaining({
-              code: "PROFILE_SLICE_UNCHECKED",
+              code: "FHIR_PROFILE_SLICE_UNCHECKED",
               expression: sliced[rt],
               sliceReason: SLICE_UNCHECKED_REASONS.PROFILE_DISCRIMINATOR,
             }),
@@ -624,7 +623,7 @@ describe("fuzz: JSON, survivor round-trip: anything that parses serializes and r
       fc.property(anyJson, (raw) => {
         const result = assertJsonSafe(raw);
         if (result === undefined) return;
-        const serialized = serializeResource(result.resource);
+        const serialized = serializeResource(result);
         expect(() => parseResource(serialized)).not.toThrow();
       }),
       RUN_CONFIG,
@@ -657,7 +656,7 @@ describe("fuzz: JSON, prototype-chain property names never fault the validator",
           const raw = `{"resourceType":"${rt}","${name}":"x"}`;
           const result = assertJsonSafe(raw);
           if (result === undefined) return;
-          expect(() => validateResource(result.resource)).not.toThrow();
+          expect(() => validateResource(result)).not.toThrow();
         },
       ),
       RUN_CONFIG,
@@ -667,7 +666,7 @@ describe("fuzz: JSON, prototype-chain property names never fault the validator",
   it("nested prototype-member property names are also safe", () => {
     for (const name of dangerousNames) {
       const raw = `{"resourceType":"Patient","name":[{"${name}":"x"}]}`;
-      const { resource } = parseResource(raw);
+      const resource = parseResource(raw);
       expect(() => validateResource(resource)).not.toThrow();
     }
   });
@@ -693,7 +692,7 @@ function assertXmlSafe(raw: string): ReturnType<typeof parseResourceXml> | undef
   }
   try {
     const result = parseResourceXml(raw);
-    expect(Array.isArray(result.issues)).toBe(true);
+    expect(Array.isArray(result.warnings)).toBe(true);
     return result;
   } catch (err) {
     expect(err, "parseResourceXml threw a non-FhirXmlError").toBeInstanceOf(FhirXmlError);
@@ -764,7 +763,7 @@ describe("fuzz: XML, mutation & truncation of spec-clean fixtures never crash", 
 });
 
 describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by construction", () => {
-  it("any DOCTYPE (the XXE + billion-laughs vector) is refused with DTD_FORBIDDEN, no I/O, no expansion", () => {
+  it("any DOCTYPE (the XXE + billion-laughs vector) is refused with FHIR_DTD_FORBIDDEN, no I/O, no expansion", () => {
     const payloads = [
       // Classic XXE, external entity pointing at a local file.
       '<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]><Patient><name value="&x;"/></Patient>',
@@ -785,7 +784,7 @@ describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by constr
         error = err;
       }
       expect(error).toBeInstanceOf(FhirXmlError);
-      expect((error as FhirXmlError).code).toBe(XML_FATAL_CODES.DTD_FORBIDDEN);
+      expect((error as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN);
     }
   });
 
@@ -803,7 +802,7 @@ describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by constr
             error = err;
           }
           expect(error).toBeInstanceOf(FhirXmlError);
-          expect((error as FhirXmlError).code).toBe(XML_FATAL_CODES.DTD_FORBIDDEN);
+          expect((error as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN);
         },
       ),
       // 100 cases on a pull request: the prolog draws from four characters up to eight long, so
@@ -815,7 +814,7 @@ describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by constr
   it("a prototype-member entity name is refused, never resolved through Object.prototype", () => {
     // Regression: `&constructor;` / `&toString;` / `&__proto__;` once resolved, because the
     // predefined-entity lookup read inherited `Object.prototype` members. Only the five own names
-    // are defined; everything else is UNDEFINED_ENTITY.
+    // are defined; everything else is FHIR_UNDEFINED_ENTITY.
     for (const name of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__"]) {
       let error: unknown;
       try {
@@ -824,11 +823,11 @@ describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by constr
         error = err;
       }
       expect(error).toBeInstanceOf(FhirXmlError);
-      expect((error as FhirXmlError).code).toBe(XML_FATAL_CODES.UNDEFINED_ENTITY);
+      expect((error as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY);
     }
   });
 
-  it("an undefined named entity (no DTD present) is refused with UNDEFINED_ENTITY, never resolved", () => {
+  it("an undefined named entity (no DTD present) is refused with FHIR_UNDEFINED_ENTITY, never resolved", () => {
     fc.assert(
       fc.property(
         fc
@@ -847,7 +846,7 @@ describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by constr
             error = err;
           }
           expect(error).toBeInstanceOf(FhirXmlError);
-          expect((error as FhirXmlError).code).toBe(XML_FATAL_CODES.UNDEFINED_ENTITY);
+          expect((error as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY);
         },
       ),
       RUN_CONFIG,
@@ -855,7 +854,7 @@ describe("fuzz: XML, XXE / billion-laughs / entity attacks are refused by constr
   });
 });
 
-describe("fuzz: XML, deep nesting is a typed MAX_DEPTH_EXCEEDED, never a stack overflow", () => {
+describe("fuzz: XML, deep nesting is a typed FHIR_MAX_DEPTH_EXCEEDED, never a stack overflow", () => {
   it("a tower of elements past the bound", () => {
     fc.assert(
       fc.property(fc.integer({ min: 300, max: 20_000 }), (depth) => {
@@ -866,7 +865,7 @@ describe("fuzz: XML, deep nesting is a typed MAX_DEPTH_EXCEEDED, never a stack o
           error = err;
         }
         expect(error).toBeInstanceOf(FhirXmlError);
-        expect((error as FhirXmlError).code).toBe(XML_FATAL_CODES.MAX_DEPTH_EXCEEDED);
+        expect((error as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
       }),
       // 50 cases on a pull request, not the fuzz count: each builds and reads a document up to
       // 20,000 levels deep. The nightly depth runs it at 10,000.
@@ -963,7 +962,7 @@ function hostileNarrative(): fc.Arbitrary<string> {
 }
 
 describe("fuzz: narrative XHTML, hostile markup is checked, never echoed, never changed", () => {
-  const codes: ReadonlySet<string> = new Set(Object.keys(VALIDATION_CODES));
+  const codes: ReadonlySet<string> = new Set(Object.keys(FHIR_VALIDATION_CODES));
 
   it("validation never throws, reports only registered codes, and leaves the div byte for byte", () => {
     fc.assert(
@@ -975,13 +974,13 @@ describe("fuzz: narrative XHTML, hostile markup is checked, never echoed, never 
             resourceType: "Patient",
             text: { status: "generated", div },
           });
-          const { resource } = parseResource(text);
+          const resource = parseResource(text);
           // A throw here fails the property: validation is total over any narrative.
           const result = validateResource(resource, { mode });
           const issues = result.issues;
           for (const issue of issues) expect(codes.has(issue.code)).toBe(true);
           // Every narrative finding sits at the div and says nothing of what is in it.
-          for (const issue of issues.filter((i) => i.code.startsWith("NARRATIVE_"))) {
+          for (const issue of issues.filter((i) => i.code.startsWith("FHIR_NARRATIVE_"))) {
             expect(issue.expression).toBe("Patient.text.div");
           }
           const surface = JSON.stringify(issues) + serializeResource(result.toOperationOutcome());
@@ -1024,12 +1023,12 @@ describe("fuzz: narrative XHTML, hostile markup is checked, never echoed, never 
       );
     fc.assert(
       fc.property(active, (div) => {
-        const { resource } = parseResource(
+        const resource = parseResource(
           JSON.stringify({ resourceType: "Patient", text: { status: "generated", div } }),
         );
         const result = validateResource(resource);
         expect(result.valid).toBe(false);
-        expect(result.issues.map((i) => i.code)).toContain("NARRATIVE_ACTIVE_CONTENT");
+        expect(result.issues.map((i) => i.code)).toContain("FHIR_NARRATIVE_ACTIVE_CONTENT");
       }),
       RUN_CONFIG,
     );
@@ -1057,7 +1056,7 @@ describe("fuzz: NDJSON, parseNdjsonLine isolates every failure and never throws"
         }).not.toThrow();
         // Exactly one of resource / error (or neither, for a blank line), never both, never a throw.
         if (record?.error) {
-          expect(Object.values(NDJSON_ERROR_CODES)).toContain(record.error.code);
+          expect(Object.values(FHIR_NDJSON_ERROR_CODES)).toContain(record.error.code);
           expect(record.error.line).toBe(lineNo);
           expect(record.resource).toBeUndefined();
         }
@@ -1068,20 +1067,17 @@ describe("fuzz: NDJSON, parseNdjsonLine isolates every failure and never throws"
 });
 
 describe("fuzz: registries stay pinned (a silent code rename would be caught here)", () => {
-  it("FATAL_CODES is exactly the documented set (the parse refusals and the depth-bound guard)", () => {
-    expect(Object.keys(FATAL_CODES).sort()).toEqual(
+  it("FHIR_FATAL_CODES is exactly the documented set of both readers' refusals and the depth-bound guard", () => {
+    expect(Object.keys(FHIR_FATAL_CODES).sort()).toEqual(
       [
-        "MALFORMED_JSON",
-        "MAX_DEPTH_EXCEEDED",
-        "PRIMITIVE_EXTENSION_MISALIGNED",
-        "INVALID_OPTIONS",
+        "FHIR_MALFORMED_JSON",
+        "FHIR_MAX_DEPTH_EXCEEDED",
+        "FHIR_PRIMITIVE_EXTENSION_MISALIGNED",
+        "FHIR_INVALID_OPTIONS",
+        "FHIR_MALFORMED_XML",
+        "FHIR_DTD_FORBIDDEN",
+        "FHIR_UNDEFINED_ENTITY",
       ].sort(),
-    );
-  });
-
-  it("XML_FATAL_CODES is exactly the documented set", () => {
-    expect(Object.keys(XML_FATAL_CODES).sort()).toEqual(
-      ["MALFORMED_XML", "DTD_FORBIDDEN", "UNDEFINED_ENTITY", "MAX_DEPTH_EXCEEDED"].sort(),
     );
   });
 });

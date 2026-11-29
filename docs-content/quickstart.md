@@ -20,8 +20,8 @@ The document below is a synthetic systolic blood pressure, written the way a ser
 Every value in it is fabricated, and the same document is committed as a synthetic test fixture in
 this repository.
 
-`parseResource` takes the document text and returns two things: the resource model, and the
-diagnostics the read produced. It never throws for content it can keep, and it never rewrites a
+`parseResource` takes the document text and returns the resource model, with the diagnostics the
+read produced on it as `warnings`. It never throws for content it can keep, and it never rewrites a
 value to make it fit.
 
 ```ts runnable
@@ -42,10 +42,11 @@ const document = `{
   }
 }`;
 
-const { resource, issues } = parseResource(document);
+const resource = parseResource(document);
+const warnings = resource.warnings;
 
 resource.kind; // => "complex"
-issues.map((issue) => issue.code); // => ["DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["FHIR_DECIMAL_PRECISION_AT_RISK"]
 ```
 
 That single diagnostic is the point of the codec rather than a complaint about the document. The
@@ -62,7 +63,7 @@ it were a number:
 ```ts runnable
 import { parseResource, readObservationValue } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","valueQuantity":{"value":120.0,"unit":"mmHg","system":"http://unitsofmeasure.org","code":"mm[Hg]"}}',
 );
 
@@ -87,7 +88,7 @@ Warnings and informational findings do not make a resource invalid; errors do.
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"http://loinc.org","code":"8480-6"}]}}',
 );
 
@@ -104,14 +105,14 @@ absent is how a negation gets lost.
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/local-flag","valueBoolean":true}]}',
 );
 
 const outcome = validateResource(resource);
 
 outcome.valid; // => false
-outcome.issues.map((issue) => issue.code); // => ["UNHANDLED_MODIFIER_EXTENSION"]
+outcome.issues.map((issue) => issue.code); // => ["FHIR_UNHANDLED_MODIFIER_EXTENSION"]
 outcome.issues.map((issue) => issue.expression); // => ["Patient.modifierExtension[0]"]
 ```
 

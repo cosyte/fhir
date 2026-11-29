@@ -17,8 +17,8 @@
  * ({@link ../fhirpath/index.js}); no StructureDefinition document is bundled. Each outcome maps
  * exactly as the profile layer maps it:
  *
- * - a constraint that does not hold → `INVARIANT_VIOLATED` at `error`, carrying the key;
- * - an expression the engine cannot evaluate → `INVARIANT_UNCHECKED` at `information`, carrying the
+ * - a constraint that does not hold → `FHIR_INVARIANT_VIOLATED` at `error`, carrying the key;
+ * - an expression the engine cannot evaluate → `FHIR_INVARIANT_UNCHECKED` at `information`, carrying the
  *   key, **never treated as satisfied**.
  *
  * **What is deliberately not here.** The seven keys the safety layer hand-evaluates (`ait-1`,
@@ -34,7 +34,7 @@
  * selection is empty, `where` over an empty collection is empty, `trace` returns its input and
  * `empty()` is `true`, so the constraint holds and nothing is reported. With at least one entry the
  * filter needs `descendants()`, FHIR-type `as()` and string concatenation, which are outside the
- * subset, so it is reported `INVARIANT_UNCHECKED`: never assumed to hold. A supplied profile whose
+ * subset, so it is reported `FHIR_INVARIANT_UNCHECKED`: never assumed to hold. A supplied profile whose
  * snapshot carries `dom-3` with this same expression is answered by this decision too, so a
  * resource with no `contained` entry draws no `dom-3` finding under that profile either.
  *
@@ -51,7 +51,7 @@
  * @packageDocumentation
  */
 
-import { UnsupportedFhirPathError } from "../fhirpath/errors.js";
+import { FhirPathError } from "../fhirpath/errors.js";
 import { convertToBoolean, evaluate, type FpColl } from "../fhirpath/evaluate.js";
 import { parseFhirPath, type Expr } from "../fhirpath/parser.js";
 import {
@@ -204,7 +204,7 @@ function compile(expression: string): Parsed {
   try {
     return { ast: parseFhirPath(expression), failed: false };
   } catch (error) {
-    return { ast: undefined, failed: !(error instanceof UnsupportedFhirPathError) };
+    return { ast: undefined, failed: !(error instanceof FhirPathError) };
   }
 }
 
@@ -539,8 +539,8 @@ export function collectBaseInvariantFindings(
     const path = typeof at === "string" ? at : at.text();
     const issue =
       outcome === "violated"
-        ? validationIssue("INVARIANT_VIOLATED", ISSUE_SEVERITIES.ERROR, path, key)
-        : validationIssue("INVARIANT_UNCHECKED", ISSUE_SEVERITIES.INFORMATION, path, key);
+        ? validationIssue("FHIR_INVARIANT_VIOLATED", ISSUE_SEVERITIES.ERROR, path, key)
+        : validationIssue("FHIR_INVARIANT_UNCHECKED", ISSUE_SEVERITIES.INFORMATION, path, key);
     findings.push({ issue, focus });
   };
 

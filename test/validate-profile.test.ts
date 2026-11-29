@@ -12,11 +12,11 @@ import {
 import { req } from "./_util.js";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 function codes(issues: readonly ValidationIssue[]): string[] {
@@ -74,7 +74,7 @@ describe("collectProfileIssues: must-support as a system obligation", () => {
       patient: { reference: "Patient/1" },
     });
     const issues = collectProfileIssues(allergy, allergyProfile);
-    const ms = issues.filter((i) => i.code === "MUST_SUPPORT_ABSENT");
+    const ms = issues.filter((i) => i.code === "FHIR_MUST_SUPPORT_ABSENT");
     expect(ms).toHaveLength(1);
     expect(req(ms[0]).severity).toBe("information");
     expect(req(ms[0]).expression).toBe("AllergyIntolerance.verificationStatus");
@@ -91,7 +91,7 @@ describe("collectProfileIssues: must-support as a system obligation", () => {
       patient: { reference: "Patient/1" },
     });
     expect(codes(collectProfileIssues(allergy, allergyProfile))).not.toContain(
-      "MUST_SUPPORT_ABSENT",
+      "FHIR_MUST_SUPPORT_ABSENT",
     );
   });
 
@@ -101,7 +101,7 @@ describe("collectProfileIssues: must-support as a system obligation", () => {
       code: { coding: [{ code: "x" }] },
     });
     const issues = collectProfileIssues(allergy, allergyProfile);
-    const min = issues.filter((i) => i.code === "CARDINALITY_MIN");
+    const min = issues.filter((i) => i.code === "FHIR_CARDINALITY_MIN");
     expect(min.map((i) => i.expression)).toContain("AllergyIntolerance.patient");
     expect(req(min[0]).severity).toBe("error");
   });
@@ -137,15 +137,15 @@ describe("collectProfileIssues: cardinality is per parent, not root-flattened", 
 
   it("does not false-error a required child when its optional parent is absent", () => {
     const obs = parse({ resourceType: "Observation", status: "final" }); // no component, no reaction
-    expect(codes(collectProfileIssues(obs, nested))).not.toContain("CARDINALITY_MIN");
+    expect(codes(collectProfileIssues(obs, nested))).not.toContain("FHIR_CARDINALITY_MIN");
   });
 
-  it("does not false-error CARDINALITY_MAX when each parent holds one child (not N total)", () => {
+  it("does not false-error FHIR_CARDINALITY_MAX when each parent holds one child (not N total)", () => {
     const obs = parse({
       resourceType: "Observation",
       component: [{ code: { text: "a" } }, { code: { text: "b" } }, { code: { text: "c" } }],
     });
-    expect(codes(collectProfileIssues(obs, nested))).not.toContain("CARDINALITY_MAX");
+    expect(codes(collectProfileIssues(obs, nested))).not.toContain("FHIR_CARDINALITY_MAX");
   });
 
   it("still flags a required child missing within a present parent", () => {
@@ -154,7 +154,7 @@ describe("collectProfileIssues: cardinality is per parent, not root-flattened", 
       component: [{ code: { text: "a" } }, { valueString: "x" }],
     });
     const issues = collectProfileIssues(obs, nested);
-    const min = issues.filter((i) => i.code === "CARDINALITY_MIN");
+    const min = issues.filter((i) => i.code === "FHIR_CARDINALITY_MIN");
     expect(min).toHaveLength(1);
     expect(req(min[0]).expression).toBe("Observation.component[1].code"); // second component lacks code
   });
@@ -178,8 +178,8 @@ describe("collectProfileIssues: fixed[x] and pattern[x]", () => {
       parse({ resourceType: "Observation", status: "preliminary" }),
       fixedStatus,
     );
-    expect(codes(bad)).toContain("PROFILE_FIXED_MISMATCH");
-    expect(req(bad.find((i) => i.code === "PROFILE_FIXED_MISMATCH")).severity).toBe("error");
+    expect(codes(bad)).toContain("FHIR_PROFILE_FIXED_MISMATCH");
+    expect(req(bad.find((i) => i.code === "FHIR_PROFILE_FIXED_MISMATCH")).severity).toBe("error");
   });
 
   it("passes when the value matches the fixed value", () => {
@@ -187,7 +187,7 @@ describe("collectProfileIssues: fixed[x] and pattern[x]", () => {
       codes(
         collectProfileIssues(parse({ resourceType: "Observation", status: "final" }), fixedStatus),
       ),
-    ).not.toContain("PROFILE_FIXED_MISMATCH");
+    ).not.toContain("FHIR_PROFILE_FIXED_MISMATCH");
   });
 
   const patternCategory = loadSd({
@@ -218,9 +218,11 @@ describe("collectProfileIssues: fixed[x] and pattern[x]", () => {
       category: [{ coding: [{ code: "laboratory" }] }],
     });
     expect(codes(collectProfileIssues(ok, patternCategory))).not.toContain(
-      "PROFILE_PATTERN_MISMATCH",
+      "FHIR_PROFILE_PATTERN_MISMATCH",
     );
-    expect(codes(collectProfileIssues(bad, patternCategory))).toContain("PROFILE_PATTERN_MISMATCH");
+    expect(codes(collectProfileIssues(bad, patternCategory))).toContain(
+      "FHIR_PROFILE_PATTERN_MISMATCH",
+    );
   });
 });
 
@@ -273,8 +275,8 @@ describe("collectProfileIssues: slicing", () => {
       ],
     });
     const issues = codes(collectProfileIssues(obs, vitalsProfile));
-    expect(issues).not.toContain("PROFILE_SLICE_UNMATCHED");
-    expect(issues).not.toContain("CARDINALITY_MIN");
+    expect(issues).not.toContain("FHIR_PROFILE_SLICE_UNMATCHED");
+    expect(issues).not.toContain("FHIR_CARDINALITY_MIN");
   });
 
   it("flags an unmatched occurrence under closed slicing and the missing required slice", () => {
@@ -283,9 +285,9 @@ describe("collectProfileIssues: slicing", () => {
       category: [{ coding: [{ code: "laboratory" }] }],
     });
     const issues = collectProfileIssues(obs, vitalsProfile);
-    expect(codes(issues)).toContain("PROFILE_SLICE_UNMATCHED");
+    expect(codes(issues)).toContain("FHIR_PROFILE_SLICE_UNMATCHED");
     const min = issues.find(
-      (i) => i.code === "CARDINALITY_MIN" && i.expression === "Observation.category:VSCat",
+      (i) => i.code === "FHIR_CARDINALITY_MIN" && i.expression === "Observation.category:VSCat",
     );
     expect(min).toBeDefined();
   });
@@ -313,8 +315,8 @@ describe("collectProfileIssues: slicing", () => {
     });
     const obs = parse({ resourceType: "Observation", valueString: "POSITIVE" });
     const issues = collectProfileIssues(obs, typeSliced);
-    expect(codes(issues)).toContain("PROFILE_SLICE_UNCHECKED");
-    expect(codes(issues)).not.toContain("PROFILE_SLICE_UNMATCHED");
+    expect(codes(issues)).toContain("FHIR_PROFILE_SLICE_UNCHECKED");
+    expect(codes(issues)).not.toContain("FHIR_PROFILE_SLICE_UNMATCHED");
   });
 });
 
@@ -331,7 +333,7 @@ describe("collectProfileVersionIssues: meta.profile version pins", () => {
       patient: { reference: "Patient/1" },
     });
     const issues = collectProfileVersionIssues(obs, [allergyProfile]); // supplied is 6.1.0
-    expect(codes(issues)).toEqual(["PROFILE_VERSION_MISMATCH"]);
+    expect(codes(issues)).toEqual(["FHIR_PROFILE_VERSION_MISMATCH"]);
     expect(req(issues[0]).severity).toBe("warning");
     expect(req(issues[0]).expression).toBe("AllergyIntolerance.meta.profile[0]");
   });
@@ -378,10 +380,12 @@ describe("validateResource: profile layer wiring", () => {
       patient: { reference: "Patient/1" },
     });
     const withoutProfiles = validateResource(allergy);
-    expect(codes(withoutProfiles.issues)).not.toContain("MUST_SUPPORT_ABSENT");
+    expect(codes(withoutProfiles.issues)).not.toContain("FHIR_MUST_SUPPORT_ABSENT");
 
     const withProfiles = validateResource(allergy, { profiles: [allergyProfile] });
-    expect(codes(withProfiles.issues).filter((c) => c === "MUST_SUPPORT_ABSENT")).toHaveLength(1);
+    expect(codes(withProfiles.issues).filter((c) => c === "FHIR_MUST_SUPPORT_ABSENT")).toHaveLength(
+      1,
+    );
     expect(withProfiles.valid).toBe(true);
   });
 
@@ -396,8 +400,8 @@ describe("validateResource: profile layer wiring", () => {
       code: { coding: [{ code: "x" }] },
     });
     const result = validateResource(allergy, { profiles: [allergyProfile] });
-    expect(codes(result.issues)).toContain("PROFILE_VERSION_MISMATCH");
-    expect(codes(result.issues)).toContain("CARDINALITY_MIN"); // patient min 1, absent
+    expect(codes(result.issues)).toContain("FHIR_PROFILE_VERSION_MISMATCH");
+    expect(codes(result.issues)).toContain("FHIR_CARDINALITY_MIN"); // patient min 1, absent
     expect(result.valid).toBe(false);
   });
 });

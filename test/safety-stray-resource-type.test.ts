@@ -32,11 +32,11 @@ import { propertyRun } from "./_property-run.js";
 const NS = ' xmlns="http://hl7.org/fhir"';
 
 function json(document: unknown): FhirComplex {
-  return parseResource(JSON.stringify(document)).resource;
+  return parseResource(JSON.stringify(document));
 }
 
 function xml(text: string): FhirComplex {
-  return parseResourceXml(text).resource;
+  return parseResourceXml(text);
 }
 
 function expectDeclined(resource: FhirComplex, notAssessed: readonly string[]): void {

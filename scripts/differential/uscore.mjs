@@ -38,7 +38,7 @@
  * declares a profile carrying the row, and the element the row anchors on is present) or
  * `not reached` with the reason. A row counts as agreement only on a document that reaches it, where
  * this library DECIDED it, and whose document-level comparison is not a violation. An answer that is
- * only `INVARIANT_UNCHECKED` is printed as `unchecked` and never counted as agreement, whatever the
+ * only `FHIR_INVARIANT_UNCHECKED` is printed as `unchecked` and never counted as agreement, whatever the
  * oracle answered. A slice-scoped row is printed `not reached (slice-scoped)`, because the profile
  * layer does not evaluate a constraint scoped to a slice, and a row anchored on an element present
  * only as a primitive occurrence is printed `not evaluated (primitive occurrence)` for that document,
@@ -100,7 +100,7 @@ export const ROW_ANSWER = Object.freeze({
   VIOLATED: "violated",
   /** The anchor is present as a complex occurrence and no finding carries the key: it holds. */
   SATISFIED: "satisfied",
-  /** Every finding carrying the key is `INVARIANT_UNCHECKED`. Never agreement. */
+  /** Every finding carrying the key is `FHIR_INVARIANT_UNCHECKED`. Never agreement. */
   UNCHECKED: "unchecked",
   /** The anchor is present only as a primitive occurrence, which the profile layer does not reach. */
   NOT_EVALUATED: "not evaluated (primitive occurrence)",
@@ -526,8 +526,8 @@ export function wasValidated(ours) {
  */
 export function rowAnswer(issues, row, occurrences) {
   const carrying = issues.filter((i) => i.constraint === row.key && atAnchor(i.location, row));
-  if (carrying.some((i) => i.code === "INVARIANT_VIOLATED")) return ROW_ANSWER.VIOLATED;
-  if (carrying.length > 0 && carrying.every((i) => i.code === "INVARIANT_UNCHECKED")) {
+  if (carrying.some((i) => i.code === "FHIR_INVARIANT_VIOLATED")) return ROW_ANSWER.VIOLATED;
+  if (carrying.length > 0 && carrying.every((i) => i.code === "FHIR_INVARIANT_UNCHECKED")) {
     return ROW_ANSWER.UNCHECKED;
   }
   return occurrences.complex > 0 ? ROW_ANSWER.SATISFIED : ROW_ANSWER.NOT_EVALUATED;
@@ -684,7 +684,7 @@ export function formatReachReport(report) {
     for (const d of result.documents) {
       if (d.answer === ROW_ANSWER.UNCHECKED) {
         lines.push(
-          `    unchecked: ${d.id}, this library's only answer for ${result.row.key} is INVARIANT_UNCHECKED; not counted as agreement.`,
+          `    unchecked: ${d.id}, this library's only answer for ${result.row.key} is FHIR_INVARIANT_UNCHECKED; not counted as agreement.`,
         );
       } else if (d.answer === ROW_ANSWER.NOT_EVALUATED) {
         lines.push(`    ${ROW_ANSWER.NOT_EVALUATED}: ${d.id}; not counted as agreement.`);
@@ -733,7 +733,7 @@ export function formatUsCoreDocuments(records, ids) {
 
 /**
  * How often this library left a slicing undecided across the US Core pass: the count of
- * `PROFILE_SLICE_UNCHECKED` findings in the documents it validated, the documents carrying one, and
+ * `FHIR_PROFILE_SLICE_UNCHECKED` findings in the documents it validated, the documents carrying one, and
  * the count per reason the finding names (`unstated` for a finding that names none). Printed every
  * run, so a change to which slicings are decided shows up as a number rather than a claim.
  *
@@ -741,12 +741,12 @@ export function formatUsCoreDocuments(records, ids) {
  * @returns the printed lines
  */
 export function formatSliceUnchecked(documents) {
-  return formatUncheckedCount(documents, "PROFILE_SLICE_UNCHECKED", "sliceReason", "reason");
+  return formatUncheckedCount(documents, "FHIR_PROFILE_SLICE_UNCHECKED", "sliceReason", "reason");
 }
 
 /**
  * How often this library reported a profile constraint not checked across the US Core pass: the
- * count of `PROFILE_CONSTRAINT_UNCHECKED` findings in the documents it validated, the documents
+ * count of `FHIR_PROFILE_CONSTRAINT_UNCHECKED` findings in the documents it validated, the documents
  * carrying one, and the count per kind of constraint (`unstated` for a finding that names none).
  * Printed every run, beside {@link formatSliceUnchecked}, for the same reason.
  *
@@ -756,7 +756,7 @@ export function formatSliceUnchecked(documents) {
 export function formatConstraintUnchecked(documents) {
   return formatUncheckedCount(
     documents,
-    "PROFILE_CONSTRAINT_UNCHECKED",
+    "FHIR_PROFILE_CONSTRAINT_UNCHECKED",
     "uncheckedConstraint",
     "kind",
   );

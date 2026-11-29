@@ -22,7 +22,7 @@ import {
   buildRegistry,
   parseResource,
   validateResource,
-  type ValidationCode,
+  type FhirValidationCode,
   type ValidationIssue,
 } from "../src/index.js";
 
@@ -31,11 +31,11 @@ function check(
   json: string,
   options?: Parameters<typeof validateResource>[1],
 ): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
 
 /** The set of codes present in a result, for order-independent assertions. */
-function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {
+function codes(result: ReturnType<typeof validateResource>): FhirValidationCode[] {
   return result.issues.map((issue) => issue.code);
 }
 
@@ -51,7 +51,7 @@ const MINIMAL = `{"resourceType":"Observation","status":"final","code":${CODE}}`
 /**
  * An Observation carrying `name` beside the two mandatory elements, or REPLACING one of them when
  * the name is `status` or `code`. Composed rather than concatenated on purpose: writing the property
- * twice would draw a DUPLICATE_PROPERTY finding, and a test that grades a binding must not be
+ * twice would draw a FHIR_DUPLICATE_PROPERTY finding, and a test that grades a binding must not be
  * grading the shadowed-member rule by accident.
  */
 function withElement(name: string, value: string): string {
@@ -225,29 +225,29 @@ describe("the built-in Observation element table", () => {
 // -- AC1: the type is checked, and no longer reported as unmodeled -------------------------------
 
 describe("validateResource: an Observation is checked against its own elements", () => {
-  it("emits no RESOURCE_NOT_MODELED and nothing else for a conformant minimal document", () => {
+  it("emits no FHIR_RESOURCE_NOT_MODELED and nothing else for a conformant minimal document", () => {
     const result = check(MINIMAL);
-    expect(codes(result)).not.toContain("RESOURCE_NOT_MODELED");
+    expect(codes(result)).not.toContain("FHIR_RESOURCE_NOT_MODELED");
     expect(result.issues).toEqual([]);
     expect(result.valid).toBe(true);
   });
 
   it("checks the type's own elements: a bad instant on issued is a value-domain finding", () => {
     const result = check(withElement("issued", '"2026-13-45T99:00:00Z"'));
-    expect(codes(result)).toEqual(["PRIMITIVE_INVALID"]);
+    expect(codes(result)).toEqual(["FHIR_PRIMITIVE_INVALID"]);
     expect(result.issues[0]?.expression).toBe("Observation.issued");
     expect(result.valid).toBe(false);
   });
 
   it("checks the type's own cardinality: a repeated 0..1 element is a max violation", () => {
     const result = check(withElement("issued", '["2026-01-01T09:00:00Z","2026-01-02T09:00:00Z"]'));
-    expect(codes(result)).toContain("CARDINALITY_MAX");
-    expect(at(result, "Observation.issued")[0]?.code).toBe("CARDINALITY_MAX");
+    expect(codes(result)).toContain("FHIR_CARDINALITY_MAX");
+    expect(at(result, "Observation.issued")[0]?.code).toBe("FHIR_CARDINALITY_MAX");
   });
 
-  it("still emits no RESOURCE_NOT_MODELED for an Observation that is otherwise wrong", () => {
+  it("still emits no FHIR_RESOURCE_NOT_MODELED for an Observation that is otherwise wrong", () => {
     const result = check('{"resourceType":"Observation","status":"nonesuch"}');
-    expect(codes(result)).not.toContain("RESOURCE_NOT_MODELED");
+    expect(codes(result)).not.toContain("FHIR_RESOURCE_NOT_MODELED");
   });
 });
 
@@ -256,7 +256,7 @@ describe("validateResource: an Observation is checked against its own elements",
 describe("validateResource: the required ObservationStatus binding on Observation.status", () => {
   it("errors on a code outside the eight-code set, with no terminology service supplied", () => {
     const result = check(withElement("status", '"complete"'));
-    expect(codes(result)).toEqual(["CODE_INVALID"]);
+    expect(codes(result)).toEqual(["FHIR_CODE_INVALID"]);
     const issue = result.issues[0];
     expect(issue?.expression).toBe("Observation.status");
     expect(issue?.severity).toBe("error");
@@ -267,7 +267,7 @@ describe("validateResource: the required ObservationStatus binding on Observatio
   it("errors on a near miss of a member code, which is what a hand-rolled feed writes", () => {
     for (const nearMiss of ["Final", "entered_in_error", "in-progress", "finals", "FINAL"]) {
       const result = check(withElement("status", JSON.stringify(nearMiss)));
-      expect(codes(result), `"${nearMiss}" was accepted`).toContain("CODE_INVALID");
+      expect(codes(result), `"${nearMiss}" was accepted`).toContain("FHIR_CODE_INVALID");
       expect(at(result, "Observation.status")[0]?.severity).toBe("error");
     }
   });
@@ -282,7 +282,7 @@ describe("validateResource: the required ObservationStatus binding on Observatio
       expect(
         status.map((issue) => issue.code),
         JSON.stringify(malformed),
-      ).toEqual(["PRIMITIVE_INVALID"]);
+      ).toEqual(["FHIR_PRIMITIVE_INVALID"]);
       expect(status[0]?.severity).toBe("error");
       expect(result.valid).toBe(false);
     }
@@ -290,7 +290,7 @@ describe("validateResource: the required ObservationStatus binding on Observatio
 
   it("errors the same way in strict mode: the binding is not a mode-sensitive rule", () => {
     const result = check(withElement("status", '"complete"'), { mode: "strict" });
-    expect(codes(result)).toEqual(["CODE_INVALID"]);
+    expect(codes(result)).toEqual(["FHIR_CODE_INVALID"]);
     expect(result.issues[0]?.severity).toBe("error");
   });
 
@@ -309,8 +309,8 @@ describe("validateResource: the required ObservationStatus binding on Observatio
       const result = check(withElement("status", JSON.stringify(status)));
       // `entered-in-error` is a retraction: information, surfaced by the always-on safety layer and
       // never withdrawn by this change. Nothing else may appear for an otherwise minimal document.
-      const expected: ValidationCode[] =
-        status === "entered-in-error" ? ["RETRACTED_RESOURCE"] : [];
+      const expected: FhirValidationCode[] =
+        status === "entered-in-error" ? ["FHIR_RETRACTED_RESOURCE"] : [];
       expect(codes(result), `${status} drew an unexpected finding`).toEqual(expected);
       expect(result.valid).toBe(true);
     }
@@ -341,7 +341,7 @@ describe("validateResource: choice exclusivity on Observation.value[x]", () => {
       `{"resourceType":"Observation","status":"final","code":${CODE},` +
       '"valueString":"synthetic","valueInteger":3}';
     const result = check(json);
-    expect(codes(result)).toEqual(["CHOICE_AMBIGUOUS"]);
+    expect(codes(result)).toEqual(["FHIR_CHOICE_AMBIGUOUS"]);
     expect(result.issues[0]?.expression).toBe("Observation.value[x]");
     expect(result.issues[0]?.severity).toBe("error");
     expect(result.valid).toBe(false);
@@ -355,10 +355,10 @@ describe("validateResource: choice exclusivity on Observation.value[x]", () => {
           `{"resourceType":"Observation","status":"final","code":${CODE},` +
           `${JSON.stringify(firstName)}:${firstValue},${JSON.stringify(secondName)}:${secondValue}}`;
         const result = check(json);
-        const ambiguous = result.issues.filter((issue) => issue.code === "CHOICE_AMBIGUOUS");
+        const ambiguous = result.issues.filter((issue) => issue.code === "FHIR_CHOICE_AMBIGUOUS");
         expect(ambiguous.length, `${firstName} + ${secondName}`).toBe(1);
         expect(ambiguous[0]?.expression).toBe("Observation.value[x]");
-        expect(codes(result), `${firstName} + ${secondName}`).not.toContain("CARDINALITY_MAX");
+        expect(codes(result), `${firstName} + ${secondName}`).not.toContain("FHIR_CARDINALITY_MAX");
       }
     }
   });
@@ -366,7 +366,7 @@ describe("validateResource: choice exclusivity on Observation.value[x]", () => {
   it("errors when all eleven are present at once, still exactly once", () => {
     const all = VALUE_VARIANTS.map(([name, value]) => `${JSON.stringify(name)}:${value}`).join(",");
     const result = check(`{"resourceType":"Observation","status":"final","code":${CODE},${all}}`);
-    expect(result.issues.filter((issue) => issue.code === "CHOICE_AMBIGUOUS").length).toBe(1);
+    expect(result.issues.filter((issue) => issue.code === "FHIR_CHOICE_AMBIGUOUS").length).toBe(1);
   });
 
   it("applies the same exclusivity to effective[x]", () => {
@@ -374,7 +374,7 @@ describe("validateResource: choice exclusivity on Observation.value[x]", () => {
       `{"resourceType":"Observation","status":"final","code":${CODE},` +
       '"effectiveDateTime":"2026-01-01T09:00:00Z","effectivePeriod":{"start":"2026-01-01T09:00:00Z"}}';
     const result = check(json);
-    expect(codes(result)).toEqual(["CHOICE_AMBIGUOUS"]);
+    expect(codes(result)).toEqual(["FHIR_CHOICE_AMBIGUOUS"]);
     expect(result.issues[0]?.expression).toBe("Observation.effective[x]");
   });
 });
@@ -396,7 +396,7 @@ describe("validateResource: unknown-element reporting on an Observation", () => 
     it(`emits no unknown-element finding for any R4-defined element in ${mode} mode`, () => {
       for (const [name, value] of ELEMENT_SAMPLES) {
         const result = check(withElement(name, value), { mode });
-        expect(codes(result), `${name} was reported unknown`).not.toContain("UNKNOWN_ELEMENT");
+        expect(codes(result), `${name} was reported unknown`).not.toContain("FHIR_UNKNOWN_ELEMENT");
       }
     });
   }
@@ -413,14 +413,14 @@ describe("validateResource: unknown-element reporting on an Observation", () => 
     for (const mode of ["lenient", "strict"] as const) {
       const result = check(json, { mode });
       expect(codes(result), `unknown element reported in ${mode} mode`).not.toContain(
-        "UNKNOWN_ELEMENT",
+        "FHIR_UNKNOWN_ELEMENT",
       );
     }
   });
 
   it("warns in lenient mode on an element R4 does not define, at that element's path", () => {
     const result = check(withElement("wibble", "1"));
-    expect(codes(result)).toEqual(["UNKNOWN_ELEMENT"]);
+    expect(codes(result)).toEqual(["FHIR_UNKNOWN_ELEMENT"]);
     expect(result.issues[0]?.severity).toBe("warning");
     expect(result.issues[0]?.expression).toBe("Observation.wibble");
     expect(result.valid).toBe(true);
@@ -428,7 +428,7 @@ describe("validateResource: unknown-element reporting on an Observation", () => 
 
   it("errors in strict mode on the same element, at the same path", () => {
     const result = check(withElement("wibble", "1"), { mode: "strict" });
-    expect(codes(result)).toEqual(["UNKNOWN_ELEMENT"]);
+    expect(codes(result)).toEqual(["FHIR_UNKNOWN_ELEMENT"]);
     expect(result.issues[0]?.severity).toBe("error");
     expect(result.issues[0]?.expression).toBe("Observation.wibble");
     expect(result.valid).toBe(false);
@@ -438,8 +438,8 @@ describe("validateResource: unknown-element reporting on an Observation", () => 
     // `Observation.instantiatesCanonical` is R5; `valueDecimal` is not one of the eleven R4 variants.
     for (const name of ["instantiatesCanonical", "valueDecimal", "bodyStructure"]) {
       const result = check(withElement(name, '"x"'));
-      expect(codes(result), `${name} was not reported unknown`).toContain("UNKNOWN_ELEMENT");
-      expect(at(result, `Observation.${name}`)[0]?.code).toBe("UNKNOWN_ELEMENT");
+      expect(codes(result), `${name} was not reported unknown`).toContain("FHIR_UNKNOWN_ELEMENT");
+      expect(at(result, `Observation.${name}`)[0]?.code).toBe("FHIR_UNKNOWN_ELEMENT");
     }
   });
 
@@ -448,7 +448,7 @@ describe("validateResource: unknown-element reporting on an Observation", () => 
       `{"resourceType":"Observation","status":"final","code":${CODE},"id":"synthetic-1",` +
       '"meta":{"versionId":"1"},"language":"en","text":{"status":"generated","div":"<div>x</div>"}}';
     const result = check(json, { mode: "strict" });
-    expect(codes(result)).not.toContain("UNKNOWN_ELEMENT");
+    expect(codes(result)).not.toContain("FHIR_UNKNOWN_ELEMENT");
   });
 });
 
@@ -459,23 +459,23 @@ describe("validateResource: an Observation carrying nothing but its resourceType
 
   it("reports exactly the two absent mandatory elements as cardinality findings", () => {
     const cardinality = result.issues
-      .filter((issue) => issue.code === "CARDINALITY_MIN")
+      .filter((issue) => issue.code === "FHIR_CARDINALITY_MIN")
       .map((issue) => issue.expression)
       .sort();
     expect(cardinality).toEqual(["Observation.code", "Observation.status"]);
-    for (const issue of result.issues.filter((i) => i.code === "CARDINALITY_MIN")) {
+    for (const issue of result.issues.filter((i) => i.code === "FHIR_CARDINALITY_MIN")) {
       expect(issue.severity).toBe("error");
       expect(issue.type).toBe("required");
     }
   });
 
-  it("emits no RESOURCE_NOT_MODELED and no unknown-element finding", () => {
-    expect(codes(result)).not.toContain("RESOURCE_NOT_MODELED");
-    expect(codes(result)).not.toContain("UNKNOWN_ELEMENT");
+  it("emits no FHIR_RESOURCE_NOT_MODELED and no unknown-element finding", () => {
+    expect(codes(result)).not.toContain("FHIR_RESOURCE_NOT_MODELED");
+    expect(codes(result)).not.toContain("FHIR_UNKNOWN_ELEMENT");
   });
 
   it("emits nothing else at all", () => {
-    expect(codes(result)).toEqual(["CARDINALITY_MIN", "CARDINALITY_MIN"]);
+    expect(codes(result)).toEqual(["FHIR_CARDINALITY_MIN", "FHIR_CARDINALITY_MIN"]);
     expect(result.valid).toBe(false);
   });
 });
@@ -492,22 +492,22 @@ describe("validateResource: Observation.status present as an object", () => {
   it("reports it as a datatype mismatch at the status path", () => {
     const result = check(json);
     const status = at(result, "Observation.status");
-    expect(status.map((issue) => issue.code)).toEqual(["TYPE_MISMATCH"]);
+    expect(status.map((issue) => issue.code)).toEqual(["FHIR_TYPE_MISMATCH"]);
     expect(status[0]?.severity).toBe("error");
     expect(result.valid).toBe(false);
   });
 
   it("does not additionally report it as a required-binding violation", () => {
     // The value never became a readable `code`, so a binding verdict on it would be invented.
-    expect(codes(check(json))).not.toContain("CODE_INVALID");
-    expect(codes(check(json, { mode: "strict" }))).not.toContain("CODE_INVALID");
+    expect(codes(check(json))).not.toContain("FHIR_CODE_INVALID");
+    expect(codes(check(json, { mode: "strict" }))).not.toContain("FHIR_CODE_INVALID");
   });
 
   it("holds for an empty object and for a list of objects too", () => {
     for (const shape of ["{}", '[{"a":1}]', '{"value":"final"}']) {
       const result = check(`{"resourceType":"Observation","status":${shape},"code":${CODE}}`);
-      expect(codes(result), shape).toContain("TYPE_MISMATCH");
-      expect(codes(result), shape).not.toContain("CODE_INVALID");
+      expect(codes(result), shape).toContain("FHIR_TYPE_MISMATCH");
+      expect(codes(result), shape).not.toContain("FHIR_CODE_INVALID");
     }
   });
 });
@@ -521,20 +521,20 @@ describe("validateResource: Observation.component and Observation.referenceRange
       '"component":[{"code":{"text":"synthetic"},"valueString":"synthetic"}],' +
       '"referenceRange":[{"low":{"value":70},"high":{"value":99}}]}';
     for (const mode of ["lenient", "strict"] as const) {
-      expect(codes(check(json, { mode }))).not.toContain("UNKNOWN_ELEMENT");
+      expect(codes(check(json, { mode }))).not.toContain("FHIR_UNKNOWN_ELEMENT");
     }
   });
 
   it("emits no choice-exclusivity finding for a component holding two value[x] variants", () => {
     // `component.value[x]` is a backbone child and is deliberately unmodeled in this layer: the
-    // outer `value[x]` is absent, so a CHOICE_AMBIGUOUS here would be about the inner one.
+    // outer `value[x]` is absent, so a FHIR_CHOICE_AMBIGUOUS here would be about the inner one.
     const json =
       `{"resourceType":"Observation","status":"final","code":${CODE},` +
       '"component":[{"code":{"text":"synthetic"},"valueString":"synthetic","valueInteger":3}]}';
     for (const mode of ["lenient", "strict"] as const) {
       const result = check(json, { mode });
-      expect(codes(result), mode).not.toContain("CHOICE_AMBIGUOUS");
-      expect(codes(result), mode).not.toContain("UNKNOWN_ELEMENT");
+      expect(codes(result), mode).not.toContain("FHIR_CHOICE_AMBIGUOUS");
+      expect(codes(result), mode).not.toContain("FHIR_UNKNOWN_ELEMENT");
     }
   });
 
@@ -547,7 +547,7 @@ describe("validateResource: Observation.component and Observation.referenceRange
     const result = check(json, { mode: "strict" });
     expect(
       result.issues
-        .filter((issue) => issue.code === "UNKNOWN_ELEMENT")
+        .filter((issue) => issue.code === "FHIR_UNKNOWN_ELEMENT")
         .map((issue) => [issue.expression, issue.severity]),
     ).toEqual([
       ["Observation.component[0].nonesuch", "error"],
@@ -555,11 +555,11 @@ describe("validateResource: Observation.component and Observation.referenceRange
       ["Observation.referenceRange[0].valueString", "error"],
       ["Observation.referenceRange[0].valueInteger", "error"],
     ]);
-    expect(codes(result)).not.toContain("CHOICE_AMBIGUOUS");
+    expect(codes(result)).not.toContain("FHIR_CHOICE_AMBIGUOUS");
   });
 
   it("still enforces the backbone's own node shape: a bare primitive is a mismatch", () => {
     const result = check(withElement("component", '"synthetic"'));
-    expect(at(result, "Observation.component")[0]?.code).toBe("TYPE_MISMATCH");
+    expect(at(result, "Observation.component")[0]?.code).toBe("FHIR_TYPE_MISMATCH");
   });
 });

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   parseResource,
   readRawJson,
   serializeResource,
@@ -82,7 +82,7 @@ describe("readRawJson: precision-preserving JSON reader", () => {
       }
       expect(thrown).toBeInstanceOf(FhirCodecError);
       const error = thrown as FhirCodecError;
-      expect(error.code).toBe(FATAL_CODES.MALFORMED_JSON);
+      expect(error.code).toBe(FHIR_FATAL_CODES.FHIR_MALFORMED_JSON);
       expect(typeof error.offset).toBe("number");
     });
   });
@@ -91,16 +91,17 @@ describe("readRawJson: precision-preserving JSON reader", () => {
 describe("a boolean held inside a complex array is kept and written back as written", () => {
   it.each(["true", "false"])("keeps %s at its position and writes it back", (literal) => {
     const json = `{"resourceType":"Patient","name":[{"family":"X"},${literal}]}`;
-    const { resource, issues } = parseResource(json);
-    expect(issues.map((i) => [i.code, i.expression])).toEqual([
-      [ISSUE_CODES.UNKNOWN_PROPERTY, "Patient.name[1]"],
+    const resource = parseResource(json);
+    const issues = resource.warnings;
+    expect(issues.map((i) => [i.code, i.position.expression])).toEqual([
+      [FHIR_WARNING_CODES.FHIR_UNKNOWN_PROPERTY, "Patient.name[1]"],
     ]);
     expect(serializeResource(resource)).toBe(json);
   });
 });
 
 describe("readRawJson: the nesting bound", () => {
-  it("refuses a document nested past the bound with MAX_DEPTH_EXCEEDED, not a stack overflow", () => {
+  it("refuses a document nested past the bound with FHIR_MAX_DEPTH_EXCEEDED, not a stack overflow", () => {
     let thrown: unknown;
     try {
       readRawJson(`${"[".repeat(300)}${"]".repeat(300)}`);
@@ -108,7 +109,7 @@ describe("readRawJson: the nesting bound", () => {
       thrown = err;
     }
     expect(thrown).toBeInstanceOf(FhirCodecError);
-    expect((thrown as FhirCodecError).code).toBe(FATAL_CODES.MAX_DEPTH_EXCEEDED);
+    expect((thrown as FhirCodecError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     expect(() => readRawJson(`${"[".repeat(200)}${"]".repeat(200)}`)).not.toThrow();
   });
 });

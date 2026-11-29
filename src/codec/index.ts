@@ -10,10 +10,10 @@
  */
 
 export { parseResource } from "./read.js";
-export type { ReadResult } from "./read.js";
+export type { FhirResource, ReadResult } from "./read.js";
 export { serializeResource } from "./write.js";
-export { FhirSerializeError, SERIALIZE_ERROR_CODES } from "./serialize-guard.js";
-export type { SerializeErrorCode } from "./serialize-guard.js";
+export { FhirSerializeError, FHIR_SERIALIZE_ERROR_CODES } from "./serialize-guard.js";
+export type { FhirSerializeErrorCode } from "./serialize-guard.js";
 export { readRawJson } from "./raw-json.js";
 export type {
   RawArray,
@@ -32,8 +32,15 @@ export {
   undefinedJsonNull,
   unexpectedXmlContent,
   unknownProperty,
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
 } from "./issues.js";
-export type { FatalCode, FhirIssue, IssueCode, IssueSeverity } from "./issues.js";
+export type {
+  FhirFatalCode,
+  FhirIssue,
+  FhirParseWarning,
+  FhirPosition,
+  FhirWarningCode,
+  IssueSeverity,
+} from "./issues.js";

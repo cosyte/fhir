@@ -14,7 +14,7 @@ document rather than its root alone:
 ```ts runnable
 import { parseResource, readSafety } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"entered-in-error","code":{"text":"synthetic"}}',
 );
 
@@ -40,16 +40,13 @@ pairs the code with its location, and only an `intent` that is not one of the ei
 ```ts runnable
 import { parseResource, readSafety } from "@cosyte/fhir";
 
-const patient = readSafety(
-  parseResource('{"resourceType":"Patient","deceasedBoolean":true}').resource,
-);
+const patient = readSafety(parseResource('{"resourceType":"Patient","deceasedBoolean":true}'));
 
 patient.modifierElements; // => [{ element: "deceased", location: "Patient.deceasedBoolean" }]
 patient.safeToSummarize; // => false
 
 const request = readSafety(
-  parseResource('{"resourceType":"MedicationRequest","status":"active","intent":"proposal"}')
-    .resource,
+  parseResource('{"resourceType":"MedicationRequest","status":"active","intent":"proposal"}'),
 );
 
 request.intents; // => [{ code: "proposal", location: "MedicationRequest.intent" }]
@@ -71,15 +68,14 @@ defines for that datatype, such as `"OLD"` or `"maiden"` on an identifier, is lo
 import { parseResource, readSafety } from "@cosyte/fhir";
 
 const person = readSafety(
-  parseResource('{"resourceType":"Patient","address":[{"use":"old","city":"Nowhere"}]}').resource,
+  parseResource('{"resourceType":"Patient","address":[{"use":"old","city":"Nowhere"}]}'),
 );
 
 person.datatypeUses; // => [{ code: "old", location: "Patient.address[0].use" }]
 person.safeToSummarize; // => true
 
 const unreadable = readSafety(
-  parseResource('{"resourceType":"Patient","identifier":[{"use":"OLD","value":"SYN-0001"}]}')
-    .resource,
+  parseResource('{"resourceType":"Patient","identifier":[{"use":"OLD","value":"SYN-0001"}]}'),
 );
 
 unreadable.unreadableDatatypeUses; // => ["Patient.identifier[0].use"]
@@ -113,7 +109,7 @@ node a resource and does not hide the entry's resource, and the node that carrie
 import { parseResource, readSafety } from "@cosyte/fhir";
 
 const request = readSafety(
-  parseResource('{"resourceType":"ServiceRequest","status":"revoked","intent":"order"}').resource,
+  parseResource('{"resourceType":"ServiceRequest","status":"revoked","intent":"order"}'),
 );
 
 request.status; // => "revoked"
@@ -125,7 +121,7 @@ const bundle = readSafety(
     '{"resourceType":"Bundle","type":"collection","entry":[' +
       '{"resource":{"resourceType":"Observation","status":"final","code":{"text":"synthetic"}}},' +
       '{"resource":{"resourceType":"Encounter","status":"cancelled"}}]}',
-  ).resource,
+  ),
 );
 
 bundle.notAssessed; // => ["Bundle.entry[1].resource"]
@@ -150,7 +146,7 @@ declared: `<status xmlns="urn:vendor" value="final"/>` is spelled like the FHIR 
 one, and neither is an element under `xmlns=""`. Only the narrative `div` in the XHTML namespace is
 exempt. No valid document carries one, but the reader keeps it, and a summary that walked the whole
 model would read whatever sits under it, a retraction included. `validateResource` reports the same
-elements as `UNKNOWN_ELEMENT`, a warning when lenient and an error when strict. Both writers refuse a
+elements as `FHIR_UNKNOWN_ELEMENT`, a warning when lenient and an error when strict. Both writers refuse a
 model holding an element read from another namespace, so the decline cannot be lost by writing the
 model out and reading it back.
 
@@ -159,12 +155,12 @@ A value written where the definitions put a complex type (`"code": "x"` on an `O
 element. So is a string, number, boolean or `null` written beside objects in one array, such as
 a string before an `Identifier` in `identifier`, at its own position, whichever member comes first;
 the objects beside it are read as elements. `validateResource` does not report either as
-`UNKNOWN_ELEMENT`: the element name is defined.
+`FHIR_UNKNOWN_ELEMENT`: the element name is defined.
 
 ```ts runnable
 import { parseResource, readSafety, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Bundle",
     type: "collection",
@@ -182,7 +178,7 @@ safety.notAssessed; // => ["Bundle.entry[0].note"]
 safety.safeToSummarize; // => false
 
 const unknown = validateResource(resource, { mode: "strict" }).issues.filter(
-  (issue) => issue.code === "UNKNOWN_ELEMENT",
+  (issue) => issue.code === "FHIR_UNKNOWN_ELEMENT",
 );
 unknown.map((issue) => issue.expression); // => ["Bundle.entry[0].note"]
 ```
@@ -204,7 +200,7 @@ shape sits there:
 ```ts runnable
 import { assertSafeToSummarize, FhirSafetyError, parseResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","modifierExtension":[{"url":"http://example.org/local-flag","valueBoolean":true}]}',
 );
 

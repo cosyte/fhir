@@ -15,17 +15,17 @@ A fatal read is thrown as a typed error carrying a code. A non-fatal finding is 
 the read result or in the validation findings, and is never thrown.
 
 Each code below is listed, with what it means, in the API reference:
-[`FATAL_CODES`](./api/@cosyte/fhir.md#fatal_codes) for the JSON reader's refusals,
-[`XML_FATAL_CODES`](./api/@cosyte/fhir.md#xml_fatal_codes) for the XML reader's,
-[`ISSUE_CODES`](./api/@cosyte/fhir.md#issue_codes) for the findings a read returns,
-[`VALIDATION_CODES`](./api/@cosyte/fhir.md#validation_codes) for the findings validation returns,
-[`SERIALIZE_ERROR_CODES`](./api/@cosyte/fhir.md#serialize_error_codes) for a refused write, and
-[`NDJSON_ERROR_CODES`](./api/@cosyte/fhir.md#ndjson_error_codes) for a line of an NDJSON export that did not
+[`FHIR_FATAL_CODES`](./api/@cosyte/fhir.md#fatal_codes) for the JSON reader's refusals,
+[`FHIR_FATAL_CODES`](./api/@cosyte/fhir.md#xml_fatal_codes) for the XML reader's,
+[`FHIR_WARNING_CODES`](./api/@cosyte/fhir.md#issue_codes) for the findings a read returns,
+[`FHIR_VALIDATION_CODES`](./api/@cosyte/fhir.md#validation_codes) for the findings validation returns,
+[`FHIR_SERIALIZE_ERROR_CODES`](./api/@cosyte/fhir.md#serialize_error_codes) for a refused write, and
+[`FHIR_NDJSON_ERROR_CODES`](./api/@cosyte/fhir.md#ndjson_error_codes) for a line of an NDJSON export that did not
 read.
 
 ## The XML reader refuses a document carrying a DOCTYPE
 
-You get a thrown error whose code is `DTD_FORBIDDEN`, and nothing is parsed.
+You get a thrown error whose code is `FHIR_DTD_FORBIDDEN`, and nothing is parsed.
 
 The reader refuses every document type declaration outright. Resolving one is how external entity
 attacks read files off the machine running the parser, and how a small document expands into
@@ -33,7 +33,7 @@ gigabytes of memory. Refusing is not configurable, because a switch to turn it o
 attacker only has to find once.
 
 ```ts runnable
-import { FhirXmlError, XML_FATAL_CODES, parseResourceXml } from "@cosyte/fhir";
+import { FhirXmlError, FHIR_FATAL_CODES, parseResourceXml } from "@cosyte/fhir";
 
 const readXml = (input: string): string => {
   try {
@@ -44,7 +44,7 @@ const readXml = (input: string): string => {
   }
 };
 
-readXml('<!DOCTYPE Observation><Observation xmlns="http://hl7.org/fhir"/>'); // => XML_FATAL_CODES.DTD_FORBIDDEN
+readXml('<!DOCTYPE Observation><Observation xmlns="http://hl7.org/fhir"/>'); // => FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN
 ```
 
 **What to do**: strip the declaration upstream. A FHIR XML resource has no legitimate use for a DTD,
@@ -54,7 +54,7 @@ the refusal exists to close.
 
 ## The XML reader refuses an entity it does not define
 
-You get a thrown error whose code is `UNDEFINED_ENTITY`.
+You get a thrown error whose code is `FHIR_UNDEFINED_ENTITY`.
 
 Only the five predefined XML entities and numeric character references are accepted. Anything else
 would have to be looked up, and a lookup is either a local definition (which arrives in a DTD, see
@@ -65,7 +65,7 @@ accented name spelled with a numeric reference reads fine.
 
 ## A document is refused for depth
 
-You get a thrown error whose code is `MAX_DEPTH_EXCEEDED`, from either codec.
+You get a thrown error whose code is `FHIR_MAX_DEPTH_EXCEEDED`, from either codec.
 
 Both readers stop at a fixed nesting bound. Without one, a deeply nested document is a denial of
 service that arrives as a stack overflow deep inside the runtime, untyped and impossible to handle
@@ -76,7 +76,7 @@ legitimate sender trips it, the shape of what they are sending is worth a conver
 
 ## The JSON reader refuses the input outright
 
-You get a thrown error whose code is `MALFORMED_JSON`, carrying an offset into the input string (in
+You get a thrown error whose code is `FHIR_MALFORMED_JSON`, carrying an offset into the input string (in
 UTF-16 code units, not bytes) and no slice of the input.
 
 **What to do**: check the transport before the document. Truncation at a proxy, a doubled response
@@ -86,7 +86,7 @@ likely to be patient data as anything else in the document.
 
 ## A property appears twice in one JSON object
 
-You get a `DUPLICATE_PROPERTY` finding at warning severity. The document is still read.
+You get a `FHIR_DUPLICATE_PROPERTY` warning on the parsed resource. The document is still read.
 
 FHIR requires unique property names and expresses repetition with an array, so a repeated name has
 no defined winner. The reader keeps the first value as the element's value, keeps the shadowed one
@@ -95,10 +95,12 @@ rather than discarding it, and reports the position:
 ```ts runnable
 import { parseResource } from "@cosyte/fhir";
 
-const { issues } = parseResource('{"resourceType":"Patient","gender":"male","gender":"female"}');
+const warnings = parseResource(
+  '{"resourceType":"Patient","gender":"male","gender":"female"}',
+).warnings;
 
-issues.map((issue) => issue.code); // => ["DUPLICATE_PROPERTY"]
-issues.map((issue) => issue.expression); // => ["Patient.gender"]
+warnings.map((warning) => warning.code); // => ["FHIR_DUPLICATE_PROPERTY"]
+warnings.map((warning) => warning.position.expression); // => ["Patient.gender"]
 ```
 
 **What to do**: do not resolve it yourself by picking a side, and be careful about summarizing the
@@ -109,7 +111,7 @@ back out unchanged: the writers refuse rather than silently pick a winner.
 
 ## A resource carries a modifierExtension the library does not know
 
-You get an `UNHANDLED_MODIFIER_EXTENSION` finding at error severity, so `valid` is false.
+You get an `FHIR_UNHANDLED_MODIFIER_EXTENSION` finding at error severity, so `valid` is false.
 
 A modifier extension changes the meaning of the element it sits on. An unknown one cannot be
 ignored, because ignoring it means processing the resource as though the modifier were not there,
@@ -118,11 +120,11 @@ which is how a negation or a retraction gets lost.
 ```ts runnable
 import { parseResource, readSafety, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","modifierExtension":[{"url":"http://example.org/local-flag","valueBoolean":true}]}',
 );
 
-validateResource(resource).issues.map((issue) => issue.code); // => ["UNHANDLED_MODIFIER_EXTENSION"]
+validateResource(resource).issues.map((issue) => issue.code); // => ["FHIR_UNHANDLED_MODIFIER_EXTENSION"]
 readSafety(resource).safeToSummarize; // => false
 ```
 
@@ -133,15 +135,15 @@ instead of quietly producing a summary that omits a modifier.
 
 ## A profile constraint was not evaluated
 
-You get an `INVARIANT_UNCHECKED` finding at informational severity, carrying the constraint key.
+You get an `FHIR_INVARIANT_UNCHECKED` finding at informational severity, carrying the constraint key.
 
 The library evaluates FHIRPath through a bounded, in-repository subset rather than a full engine.
 An expression outside that subset is reported as unchecked instead of being assumed to pass:
 
 ```ts runnable
-import { defineProfile, parseResource, validateResource } from "@cosyte/fhir";
+import { defineFhirProfile, parseResource, validateResource } from "@cosyte/fhir";
 
-const profile = defineProfile({
+const profile = defineFhirProfile({
   url: "http://example.org/StructureDefinition/local-observation",
   name: "LocalObservation",
   type: "Observation",
@@ -155,13 +157,13 @@ const profile = defineProfile({
   ],
 });
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"}}',
 );
 
 const outcome = validateResource(resource, { profiles: [profile] });
 
-outcome.issues.map((issue) => issue.code); // => ["INVARIANT_UNCHECKED"]
+outcome.issues.map((issue) => issue.code); // => ["FHIR_INVARIANT_UNCHECKED"]
 outcome.issues.map((issue) => issue.constraint); // => ["local-1"]
 ```
 
@@ -172,7 +174,7 @@ see it: check the findings.
 
 ## A profile slice was not decided
 
-You get a `PROFILE_SLICE_UNCHECKED` finding at informational severity.
+You get a `FHIR_PROFILE_SLICE_UNCHECKED` finding at informational severity.
 
 The slicing on that element could not be decided, and the finding's `sliceReason` says why. The
 common ones: a `profile` discriminator, which this library does not decide yet
@@ -193,7 +195,7 @@ evaluated.
 
 ## A profile slice has no slicing over it
 
-You get a `PROFILE_SLICE_NO_SLICING` finding at informational severity.
+You get a `FHIR_PROFILE_SLICE_NO_SLICING` finding at informational severity.
 
 The profile names a slice, such as `Observation.component:coded`, but the element it slices
 (`Observation.component`) declares no `slicing`, or is missing from the snapshot. Without a slicing
@@ -206,7 +208,7 @@ be evaluated. If it came from someone else, check that its snapshot was generate
 
 ## An element is not in the base definition
 
-You get an `UNKNOWN_ELEMENT` finding: a warning on a lenient read, an error in strict mode.
+You get an `FHIR_UNKNOWN_ELEMENT` finding: a warning on a lenient read, an error in strict mode.
 
 The element was preserved, not dropped. Lenient is the right default for reading somebody else's
 document, and strict is the right mode for checking your own before you send it.
@@ -216,8 +218,8 @@ On a write, treat it as an error and fix the element before sending.
 
 ## Text written directly on an XML element
 
-You get an `UNEXPECTED_XML_CONTENT` finding on the read. On a primitive element, validation also
-raises `DROPPED_ELEMENT_TEXT` at error severity.
+You get an `FHIR_UNEXPECTED_XML_CONTENT` finding on the read. On a primitive element, validation also
+raises `FHIR_DROPPED_ELEMENT_TEXT` at error severity.
 
 FHIR XML carries a primitive's value in a `value` attribute, so character data written directly on
 an element is non-conformant. On a primitive element the reader takes the text as the value, so the
@@ -231,14 +233,14 @@ JSON expecting agreement.
 
 ## The writer refuses to serialize a resource
 
-You get a thrown error whose code is one of `SERIALIZE_ERROR_CODES`.
+You get a thrown error whose code is one of `FHIR_SERIALIZE_ERROR_CODES`.
 
 The writers author no value of their own. When a model carries something the target format cannot
 spell back, the choice is to invent content, drop content, or refuse, and the library refuses. The
 duplicate property above is one such case, and so is a resource type that cannot be written as an
 XML tag. An element or a root the XML reader read from a namespace other than FHIR's is another:
 neither format can spell that namespace, so both writers refuse it with
-`UNSERIALIZABLE_FOREIGN_NAMESPACE` or `UNSERIALIZABLE_FOREIGN_ROOT`.
+`FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` or `FHIR_UNSERIALIZABLE_FOREIGN_ROOT`.
 
 **What to do**: read the code to find out which shape stopped it, and fix the model rather than the
 writer. In almost every case the underlying document was already non-conformant on the read, and the

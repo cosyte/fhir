@@ -261,7 +261,7 @@ export function corpus(): CorpusDocument[] {
  * from one key to another is a moved finding rather than an identical string.
  *
  * Joined with ` at ` rather than an `@`, and the reason is a gate rather than taste: this package
- * spells a diagnostic `IssueCode@FHIRPath`, which no email recogniser can tell from an address by
+ * spells a diagnostic `FhirWarningCode@FHIRPath`, which no email recogniser can tell from an address by
  * shape, and these strings are COMMITTED as expectation data. Not writing the shape keeps the PHI
  * gate's declared-domain list from growing one entry per FHIRPath root in the corpus.
  */

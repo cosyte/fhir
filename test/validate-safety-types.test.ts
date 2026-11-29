@@ -7,7 +7,7 @@
  * per type drawing nothing at all, and one document per finding the layer can produce.
  *
  * WHY THIS FILE EXISTS AND WHY IT IS DATA-DRIVEN. The registry treats a registered type as FULLY
- * DESCRIBED: any property a table does not name draws `UNKNOWN_ELEMENT`, and any element it does not
+ * DESCRIBED: any property a table does not name draws `FHIR_UNKNOWN_ELEMENT`, and any element it does not
  * carry is never cardinality-checked. So a table missing one row R4 defines manufactures an error on
  * a conformant document, and a table that invents an optional where R4 says mandatory turns an
  * invalid document valid. Both are fail-OPEN, and neither is visible from a suite that only asks
@@ -240,10 +240,10 @@ describe("the built-in schema registry over the safety-critical resource types",
       parseResource(
         '{"resourceType":"ServiceRequest","status":"active","intent":"order",' +
           '"code":{"text":"synthetic"},"subject":{"reference":"Patient/synthetic-1"}}',
-      ).resource,
+      ),
       { mode: "strict" },
     );
-    expect(result.issues.map((issue) => issue.code)).toEqual(["RESOURCE_NOT_MODELED"]);
+    expect(result.issues.map((issue) => issue.code)).toEqual(["FHIR_RESOURCE_NOT_MODELED"]);
     expect(result.valid).toBe(true);
   });
 });
@@ -444,7 +444,7 @@ function check(
   json: string,
   options?: Parameters<typeof validateResource>[1],
 ): ReturnType<typeof validateResource> {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
 
 /** The findings at exactly one location, as `code/severity` strings. */
@@ -482,7 +482,7 @@ const PRIMITIVE_SAMPLES: Readonly<Record<string, string>> = {
 /**
  * A shape-correct synthetic value for one occurrence of `element` at `datatype`. Only the node SHAPE
  * has to be right: the sweeps below grade whether a NAME resolves, and a wrong-shaped value would
- * draw TYPE_MISMATCH rather than the UNKNOWN_ELEMENT they are looking for. A complex datatype gets
+ * draw FHIR_TYPE_MISMATCH rather than the FHIR_UNKNOWN_ELEMENT they are looking for. A complex datatype gets
  * an empty object, which is a complex node and nothing more, because this layer never enters one.
  */
 function sampleFor(element: DirectElement, datatype: string): string {
@@ -659,8 +659,8 @@ describe("a conformant minimal document of a newly modeled type", () => {
 
     it(`${row.type}: draws no issue at all, from any layer`, () => {
       const parsed = parseResource(minimal);
-      expect(parsed.issues, `${row.type}: the reader reported something`).toEqual([]);
-      const result = validateResource(parsed.resource);
+      expect(parsed.warnings, `${row.type}: the reader reported something`).toEqual([]);
+      const result = validateResource(parsed);
       expect(result.issues, `${row.type}: a conformant document drew a finding`).toEqual([]);
       expect(result.valid).toBe(true);
     });
@@ -679,7 +679,7 @@ describe("a conformant minimal document of a newly modeled type", () => {
         expect(
           check(json).issues.map((issue) => issue.code),
           json,
-        ).not.toContain("RESOURCE_NOT_MODELED");
+        ).not.toContain("FHIR_RESOURCE_NOT_MODELED");
       }
     });
   }
@@ -689,13 +689,13 @@ describe("a conformant minimal document of a newly modeled type", () => {
 
 describe("a property the R4 StructureDefinition does not define", () => {
   for (const row of TYPE_CASES) {
-    it(`${row.type}: is UNKNOWN_ELEMENT at that property, warning then error`, () => {
+    it(`${row.type}: is FHIR_UNKNOWN_ELEMENT at that property, warning then error`, () => {
       const json = document(row.type, `${row.required},"wibble":1`);
       const lenient = check(json);
-      expect(at(lenient, `${row.type}.wibble`)).toEqual(["UNKNOWN_ELEMENT/warning"]);
+      expect(at(lenient, `${row.type}.wibble`)).toEqual(["FHIR_UNKNOWN_ELEMENT/warning"]);
       expect(lenient.valid, "a warning does not fail a document").toBe(true);
       const strict = check(json, { mode: "strict" });
-      expect(at(strict, `${row.type}.wibble`)).toEqual(["UNKNOWN_ELEMENT/error"]);
+      expect(at(strict, `${row.type}.wibble`)).toEqual(["FHIR_UNKNOWN_ELEMENT/error"]);
       expect(strict.valid).toBe(false);
     });
 
@@ -717,7 +717,7 @@ describe("a property the R4 StructureDefinition does not define", () => {
           );
           const codes = check(json, { mode: "strict" }).issues.map((issue) => issue.code);
           expect(codes, `${row.type}.${property} was reported unknown`).not.toContain(
-            "UNKNOWN_ELEMENT",
+            "FHIR_UNKNOWN_ELEMENT",
           );
           swept += 1;
         }
@@ -731,10 +731,10 @@ describe("a property the R4 StructureDefinition does not define", () => {
 
 describe("a document omitting an element R4 gives a minimum of one", () => {
   for (const row of TYPE_CASES) {
-    it(`${row.type}: is CARDINALITY_MIN at that element`, () => {
+    it(`${row.type}: is FHIR_CARDINALITY_MIN at that element`, () => {
       const [properties, location] = row.missingMandatory;
       const result = check(document(row.type, properties));
-      expect(at(result, location), row.type).toEqual(["CARDINALITY_MIN/error"]);
+      expect(at(result, location), row.type).toEqual(["FHIR_CARDINALITY_MIN/error"]);
       expect(result.issues.find((issue) => issue.expression === location)?.type).toBe("required");
       expect(result.valid).toBe(false);
     });
@@ -742,7 +742,7 @@ describe("a document omitting an element R4 gives a minimum of one", () => {
     it(`${row.type}: reports exactly the mandatory set for a bare resourceType`, () => {
       const result = check(document(row.type, '"id":"synthetic-1"'));
       const reported = result.issues
-        .filter((issue) => issue.code === "CARDINALITY_MIN")
+        .filter((issue) => issue.code === "FHIR_CARDINALITY_MIN")
         .map((issue) => issue.expression)
         .sort();
       const expected = directElements(row.type)
@@ -761,13 +761,13 @@ describe("a document repeating an element R4 gives a maximum of one", () => {
   for (const row of TYPE_CASES) {
     const [name, value] = row.singleton;
 
-    it(`${row.type}: is CARDINALITY_MAX at that element`, () => {
+    it(`${row.type}: is FHIR_CARDINALITY_MAX at that element`, () => {
       const json = document(
         row.type,
         `${row.required},${JSON.stringify(name)}:[${value},${value}]`,
       );
       const result = check(json);
-      expect(at(result, `${row.type}.${name}`), row.type).toContain("CARDINALITY_MAX/error");
+      expect(at(result, `${row.type}.${name}`), row.type).toContain("FHIR_CARDINALITY_MAX/error");
       expect(result.valid).toBe(false);
     });
 
@@ -780,7 +780,7 @@ describe("a document repeating an element R4 gives a maximum of one", () => {
       expect(
         check(json).issues.map((issue) => issue.code),
         `${row.type}.${listName}`,
-      ).not.toContain("CARDINALITY_MAX");
+      ).not.toContain("FHIR_CARDINALITY_MAX");
     });
   }
 });
@@ -812,9 +812,9 @@ describe("a code outside the enumerated set of a required-strength binding", () 
     const [property, value] = row.badCode;
     const location = `${row.type}.${property}`;
 
-    it(`${location}: an out-of-set code is CODE_INVALID at that element`, () => {
+    it(`${location}: an out-of-set code is FHIR_CODE_INVALID at that element`, () => {
       const result = check(document(row.type, withProperty(row, property, value)));
-      expect(at(result, location), row.type).toEqual(["CODE_INVALID/error"]);
+      expect(at(result, location), row.type).toEqual(["FHIR_CODE_INVALID/error"]);
       expect(result.issues.find((issue) => issue.expression === location)?.type).toBe(
         "code-invalid",
       );
@@ -823,7 +823,7 @@ describe("a code outside the enumerated set of a required-strength binding", () 
 
     it(`${location}: errors the same way in strict mode, so the binding is not mode-sensitive`, () => {
       const json = document(row.type, withProperty(row, property, value));
-      expect(at(check(json, { mode: "strict" }), location)).toEqual(["CODE_INVALID/error"]);
+      expect(at(check(json, { mode: "strict" }), location)).toEqual(["FHIR_CODE_INVALID/error"]);
     });
 
     it(`${location}: accepts every code the published value set lists`, () => {
@@ -834,7 +834,7 @@ describe("a code outside the enumerated set of a required-strength binding", () 
       for (const code of codes) {
         const json = document(row.type, withProperty(row, property, JSON.stringify(code)));
         expect(at(check(json), location), `${location} rejected ${code}`).not.toContain(
-          "CODE_INVALID/error",
+          "FHIR_CODE_INVALID/error",
         );
       }
     });
@@ -859,7 +859,7 @@ describe("a code outside the enumerated set of a required-strength binding", () 
     const result = check(
       document("AllergyIntolerance", `${AI_CLINICAL},${PATIENT},"category":["food","drug"]`),
     );
-    expect(at(result, "AllergyIntolerance.category[1]")).toEqual(["CODE_INVALID/error"]);
+    expect(at(result, "AllergyIntolerance.category[1]")).toEqual(["FHIR_CODE_INVALID/error"]);
     expect(at(result, "AllergyIntolerance.category[0]")).toEqual([]);
   });
 });
@@ -868,25 +868,25 @@ describe("a code outside the enumerated set of a required-strength binding", () 
 
 describe("a value whose node shape contradicts the datatype R4 states", () => {
   for (const row of TYPE_CASES) {
-    it(`${row.type}: an object where a primitive belongs is TYPE_MISMATCH`, () => {
+    it(`${row.type}: an object where a primitive belongs is FHIR_TYPE_MISMATCH`, () => {
       const json = document(
         row.type,
         `${row.required},${JSON.stringify(row.singleton[0])}:{"nonesuch":1}`,
       );
       const result = check(json);
       expect(at(result, `${row.type}.${row.singleton[0]}`), row.type).toEqual([
-        "TYPE_MISMATCH/error",
+        "FHIR_TYPE_MISMATCH/error",
       ]);
       expect(result.valid).toBe(false);
     });
 
-    it(`${row.type}: a bare primitive where a complex datatype belongs is TYPE_MISMATCH`, () => {
+    it(`${row.type}: a bare primitive where a complex datatype belongs is FHIR_TYPE_MISMATCH`, () => {
       const json = document(
         row.type,
         `${row.required},${JSON.stringify(row.complexElement)}:"synthetic"`,
       );
       expect(at(check(json), `${row.type}.${row.complexElement}`), row.type).toContain(
-        "TYPE_MISMATCH/error",
+        "FHIR_TYPE_MISMATCH/error",
       );
     });
   }
@@ -894,10 +894,10 @@ describe("a value whose node shape contradicts the datatype R4 states", () => {
 
 describe("two variants of the same choice[x] present at once", () => {
   for (const row of TYPE_CASES) {
-    it(`${row.type}: is CHOICE_AMBIGUOUS once, at the [x] path, never a cardinality max`, () => {
+    it(`${row.type}: is FHIR_CHOICE_AMBIGUOUS once, at the [x] path, never a cardinality max`, () => {
       const [properties, location] = row.twoVariants;
       const result = check(document(row.type, `${row.required},${properties}`));
-      const ambiguous = result.issues.filter((issue) => issue.code === "CHOICE_AMBIGUOUS");
+      const ambiguous = result.issues.filter((issue) => issue.code === "FHIR_CHOICE_AMBIGUOUS");
       expect(
         ambiguous.map((issue) => issue.expression),
         row.type,
@@ -905,7 +905,7 @@ describe("two variants of the same choice[x] present at once", () => {
       expect(
         result.issues.map((issue) => issue.code),
         row.type,
-      ).not.toContain("CARDINALITY_MAX");
+      ).not.toContain("FHIR_CARDINALITY_MAX");
       expect(result.valid).toBe(false);
     });
 
@@ -922,7 +922,7 @@ describe("two variants of the same choice[x] present at once", () => {
           expect(
             check(json).issues.map((issue) => issue.code),
             `${row.type}.${property} alone`,
-          ).not.toContain("CHOICE_AMBIGUOUS");
+          ).not.toContain("FHIR_CHOICE_AMBIGUOUS");
         }
       }
     });
@@ -943,7 +943,7 @@ describe("a caller-supplied schema for a safety-critical type", () => {
 
       // Built-in: `identifier` resolves and `onlyThis` does not.
       const builtIn = check(json, { mode: "strict" }).issues.filter(
-        (issue) => issue.code === "UNKNOWN_ELEMENT",
+        (issue) => issue.code === "FHIR_UNKNOWN_ELEMENT",
       );
       expect(
         builtIn.map((issue) => issue.expression),
@@ -953,7 +953,7 @@ describe("a caller-supplied schema for a safety-critical type", () => {
       // Caller-supplied: exactly the other way round, so the caller's table REPLACED the built-in
       // one rather than being merged under it.
       const supplied = check(json, { mode: "strict", schemas }).issues.filter(
-        (issue) => issue.code === "UNKNOWN_ELEMENT",
+        (issue) => issue.code === "FHIR_UNKNOWN_ELEMENT",
       );
       expect(
         supplied.map((issue) => issue.expression),
@@ -963,7 +963,7 @@ describe("a caller-supplied schema for a safety-critical type", () => {
 
     it(`${type}: the caller's cardinality is the one enforced`, () => {
       const result = check(document(type, PROBE), { schemas });
-      const min = result.issues.filter((issue) => issue.code === "CARDINALITY_MIN");
+      const min = result.issues.filter((issue) => issue.code === "FHIR_CARDINALITY_MIN");
       expect(
         min.map((issue) => issue.expression),
         type,
@@ -975,7 +975,7 @@ describe("a caller-supplied schema for a safety-critical type", () => {
         schemas,
         mode: "strict",
       });
-      expect(at(result, `${type}.id`), type).toEqual(["PRIMITIVE_INVALID/error"]);
+      expect(at(result, `${type}.id`), type).toEqual(["FHIR_PRIMITIVE_INVALID/error"]);
     });
   }
 });

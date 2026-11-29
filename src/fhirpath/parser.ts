@@ -9,20 +9,20 @@
  * "unchecked". That order is the published table's, read left to right loosest-first; the shared
  * corpus (`test/fhirpath-suite.test.ts`) is what pins it, and it caught this parser placing `is`/`as`
  * one level too loose. Anything the grammar does not recognize (an unexpected token, a trailing token, a
- * malformed call) raises {@link ./errors.js UnsupportedFhirPathError}: the evaluator's fail-safe
+ * malformed call) raises {@link ./errors.js FhirPathError}: the evaluator's fail-safe
  * treats a parse failure exactly like an unsupported evaluation, the invariant is reported
  * *unchecked*, never silently passed.
  *
  * Note the grammar is **broad on purpose**, it parses operators (`*`, `div`, `&`, `~`, …) and
  * functions the *evaluator* does not implement. That is deliberate: parsing them into a well-formed
- * tree and letting the evaluator raise `UnsupportedFhirPathError` at the exact unsupported node keeps
+ * tree and letting the evaluator raise `FhirPathError` at the exact unsupported node keeps
  * the "unchecked, never mis-evaluated" contract precise, rather than rejecting a whole expression at
  * parse time because one sub-term is out of scope.
  *
  * @packageDocumentation
  */
 
-import { UnsupportedFhirPathError } from "./errors.js";
+import { FhirPathError } from "./errors.js";
 import { tokenize, type Token } from "./lexer.js";
 
 /** A parsed FHIRPath expression node. */
@@ -74,7 +74,7 @@ class Parser {
     const expr = this.parseImplies();
     if (this.pos < this.tokens.length) {
       /* v8 ignore next -- the `?? ""` is unreachable: a token exists at any position below the length */
-      throw new UnsupportedFhirPathError(`unexpected trailing token '${this.peek()?.value ?? ""}'`);
+      throw new FhirPathError(`unexpected trailing token '${this.peek()?.value ?? ""}'`);
     }
     return expr;
   }
@@ -85,7 +85,7 @@ class Parser {
 
   private next(): Token {
     const token = this.tokens[this.pos];
-    if (token === undefined) throw new UnsupportedFhirPathError("unexpected end of expression");
+    if (token === undefined) throw new FhirPathError("unexpected end of expression");
     this.pos += 1;
     return token;
   }
@@ -105,7 +105,7 @@ class Parser {
   /** Consume the given symbol or throw. */
   private expectSymbol(value: string): void {
     if (!this.isSymbol(value)) {
-      throw new UnsupportedFhirPathError(`expected '${value}'`);
+      throw new FhirPathError(`expected '${value}'`);
     }
     this.pos += 1;
   }
@@ -175,12 +175,12 @@ class Parser {
   /** A type specifier is a dotted identifier chain, e.g. `Quantity`, `System.String`, `FHIR.code`. */
   private parseTypeSpecifier(): string {
     const first = this.next();
-    if (first.type !== "identifier") throw new UnsupportedFhirPathError("expected a type name");
+    if (first.type !== "identifier") throw new FhirPathError("expected a type name");
     let name = first.value;
     while (this.isSymbol(".")) {
       this.pos += 1;
       const part = this.next();
-      if (part.type !== "identifier") throw new UnsupportedFhirPathError("malformed type name");
+      if (part.type !== "identifier") throw new FhirPathError("malformed type name");
       name += `.${part.value}`;
     }
     return name;
@@ -257,7 +257,7 @@ class Parser {
   private parseInvocation(target: Expr | null): Expr {
     const token = this.next();
     if (token.type !== "identifier") {
-      throw new UnsupportedFhirPathError(`expected a name after '.', got '${token.value}'`);
+      throw new FhirPathError(`expected a name after '.', got '${token.value}'`);
     }
     if (this.isSymbol("(")) {
       const args = this.parseArgs();
@@ -285,7 +285,7 @@ class Parser {
 
   private parsePrimary(): Expr {
     const token = this.peek();
-    if (token === undefined) throw new UnsupportedFhirPathError("unexpected end of expression");
+    if (token === undefined) throw new FhirPathError("unexpected end of expression");
 
     if (token.type === "string") {
       this.pos += 1;
@@ -294,7 +294,7 @@ class Parser {
     if (token.type === "number") {
       this.pos += 1;
       const value = Number(token.value);
-      if (!Number.isFinite(value)) throw new UnsupportedFhirPathError("malformed number literal");
+      if (!Number.isFinite(value)) throw new FhirPathError("malformed number literal");
       return { kind: "number", value };
     }
     if (token.type === "envvar") {
@@ -317,7 +317,7 @@ class Parser {
         this.expectSymbol("}");
         return { kind: "empty" };
       }
-      throw new UnsupportedFhirPathError(`unexpected symbol '${token.value}'`);
+      throw new FhirPathError(`unexpected symbol '${token.value}'`);
     }
     // identifier: a boolean literal, a keyword used illegally at the head, or a member/call on focus.
     if (token.value === "true" || token.value === "false") {
@@ -325,7 +325,7 @@ class Parser {
       return { kind: "bool", value: token.value === "true" };
     }
     if (KEYWORD_OPS.has(token.value)) {
-      throw new UnsupportedFhirPathError(`operator '${token.value}' has no left operand`);
+      throw new FhirPathError(`operator '${token.value}' has no left operand`);
     }
     return this.parseInvocation(null);
   }
@@ -336,7 +336,7 @@ class Parser {
  *
  * @param expression - The FHIRPath source (e.g. an `ElementDefinition.constraint.expression`).
  * @returns The parsed expression tree.
- * @throws {UnsupportedFhirPathError} when the expression is malformed or uses a token the bounded subset
+ * @throws {FhirPathError} when the expression is malformed or uses a token the bounded subset
  *   does not recognize, the caller's fail-safe reports the invariant *unchecked*, never passed.
  * @example
  * ```ts

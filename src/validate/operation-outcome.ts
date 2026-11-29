@@ -33,7 +33,7 @@ import { complex, list, primitive, type FhirComplex, type FhirProperty } from ".
 import {
   diagnosticFor,
   CODE_SYSTEM_VERSION_RECORD_CODES,
-  CODE_SYSTEM_VERSION_RECORD_SYSTEM,
+  CODE_SYSTEM_VERSION_RECORD_URI,
   ISSUE_SEVERITIES,
   ISSUE_TYPES,
   type CodeSystemVersionRecord,
@@ -59,7 +59,7 @@ function issueNode(issue: ValidationIssue): FhirComplex {
  * all; `diagnostics` is untouched either way and stays keyed by the finding code alone.
  *
  * - An **invariant** finding names its constraint key in `details.text`, a public FHIR identifier
- *   (e.g. `"ait-1"`), never an instance value. A `PROFILE_CONSTRAINT_UNCHECKED` finding names the
+ *   (e.g. `"ait-1"`), never an instance value. A `FHIR_PROFILE_CONSTRAINT_UNCHECKED` finding names the
  *   kind of constraint not checked there the same way (e.g. `"binding"`), a fixed name.
  * - A **membership** finding names its code-system release record in `details.coding`: the marker
  *   from {@link CODE_SYSTEM_VERSION_RECORD_CODES} says whether the caller's service declared a
@@ -67,7 +67,7 @@ function issueNode(issue: ValidationIssue): FhirComplex {
  *   purpose, so no release string a service could declare (`"undeclared"` included) can be mistaken
  *   for the marker, and an undeclared answer is a positive statement rather than an absence.
  *
- * The two never co-occur (only `CODE_NOT_IN_VALUESET` carries a release record and it is not an
+ * The two never co-occur (only `FHIR_CODE_NOT_IN_VALUESET` carries a release record and it is not an
  * invariant finding), and `details.text` is written at most once regardless.
  */
 function detailsNode(issue: ValidationIssue): FhirComplex | undefined {
@@ -88,7 +88,7 @@ function recordCoding(record: CodeSystemVersionRecord): FhirComplex {
     ? CODE_SYSTEM_VERSION_RECORD_CODES.DECLARED
     : CODE_SYSTEM_VERSION_RECORD_CODES.UNDECLARED;
   return complex([
-    { name: "system", value: primitive(CODE_SYSTEM_VERSION_RECORD_SYSTEM) },
+    { name: "system", value: primitive(CODE_SYSTEM_VERSION_RECORD_URI) },
     { name: "code", value: primitive(marker) },
   ]);
 }

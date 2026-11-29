@@ -16,12 +16,12 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout of a JSON document, written out so each assertion below pins the literal it names. */
 function safetyOf(json: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /** The readout of an XML document. */
 function safetyOfXml(xml: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResourceXml(xml).resource);
+  return readSafety(parseResourceXml(xml));
 }
 
 /**
@@ -38,7 +38,7 @@ function disclosed(safety: ReturnType<typeof readSafety>): readonly string[] {
 /** Whether `assertSafeToSummarize` refused, so the refusal can be asserted as a value. */
 function refuses(json: string): boolean {
   try {
-    assertSafeToSummarize(parseResource(json).resource);
+    assertSafeToSummarize(parseResource(json));
     return false;
   } catch (err) {
     return err instanceof FhirSafetyError;
@@ -161,7 +161,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
       expect(refuses(json)).toBe(true);
 
       try {
-        assertSafeToSummarize(parseResource(json).resource);
+        assertSafeToSummarize(parseResource(json));
         expect.unreachable("expected a refusal");
       } catch (err) {
         expect(err).toBeInstanceOf(FhirSafetyError);
@@ -202,7 +202,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
     });
 
     it("agrees with the exported collector, which is the same walk", () => {
-      const { resource } = parseResource(bundleWith(buried));
+      const resource = parseResource(bundleWith(buried));
 
       expect(unreadableNegationCodes(resource, "Bundle")).toEqual(disclosed(readSafety(resource)));
     });
@@ -375,7 +375,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
       // Pinned on `hasUnreadableCode` rather than only through a document, because the pass-1
       // remedy on `#84` made a guard redundant and the surviving mutation was only visible when the
       // predicate was asserted directly.
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         `<Procedure ${FHIR_NS}><status><extension url="http://example.org/x">` +
           '<valueString value="a"/></extension></status></Procedure>',
       );
@@ -463,7 +463,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
       // On a type with no built-in schema nothing tells the validator that `status` is a `code`, so
       // the document still reads valid there. `MedicationAdministration` carries `not-done` in R4
       // and is not modeled.
-      const { resource } = parseResource(
+      const resource = parseResource(
         '{"resourceType":"MedicationAdministration","status":{"value":"not-done"}}',
       );
 
@@ -477,9 +477,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
       // The boundary above closed for `Procedure` when its built-in schema arrived: `status` is a
       // `code` there, so an object at it is a shape the schema contradicts and the document is not
       // valid. The readout's refusal is unchanged.
-      const { resource } = parseResource(
-        '{"resourceType":"Procedure","status":{"value":"not-done"}}',
-      );
+      const resource = parseResource('{"resourceType":"Procedure","status":{"value":"not-done"}}');
       const result = validateResource(resource);
 
       expect(result.valid).toBe(false);
@@ -487,7 +485,7 @@ describe("content where a code belongs is disclosed, not read through", () => {
         result.issues
           .filter((issue) => issue.expression === "Procedure.status")
           .map((issue) => issue.code),
-      ).toEqual(["TYPE_MISMATCH"]);
+      ).toEqual(["FHIR_TYPE_MISMATCH"]);
     });
 
     it("6. leaves an empty array at status alone", () => {

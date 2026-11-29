@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_MAX_DEPTH,
-  FATAL_CODES,
+  FHIR_FATAL_CODES,
   FhirCodecError,
   FhirXmlError,
-  ISSUE_CODES,
-  XML_FATAL_CODES,
+  FHIR_WARNING_CODES,
   parseResource,
   parseResourceXml,
   readRawJson,
   readRawXml,
-  type ParseOptions,
+  type FhirParseOptions,
 } from "../src/index.js";
 import { readJsonTapeWithin, releaseJsonTape } from "../src/codec/raw-json.js";
 
@@ -43,10 +42,14 @@ const PRECISE_JSON = '{"resourceType":"Observation","valueQuantity":{"value":0.0
 describe("parse options: strict mode", () => {
   it("returns the warning in the default lenient read, and with strict off", () => {
     for (const options of [undefined, {}, { strict: false }] as const) {
-      const { issues } = parseResource(DUPLICATE_JSON, options);
-      expect(issues.map((issue) => issue.code)).toEqual([ISSUE_CODES.DUPLICATE_PROPERTY]);
+      const issues = parseResource(DUPLICATE_JSON, options).warnings;
+      expect(issues.map((issue) => issue.code)).toEqual([
+        FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
+      ]);
       const xml = parseResourceXml(FOREIGN_XML, options);
-      expect(xml.issues.map((issue) => issue.code)).toEqual([ISSUE_CODES.UNEXPECTED_XML_CONTENT]);
+      expect(xml.warnings.map((issue) => issue.code)).toEqual([
+        FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT,
+      ]);
     }
   });
 
@@ -54,11 +57,11 @@ describe("parse options: strict mode", () => {
     const error = thrown(() => parseResource(DUPLICATE_JSON, { strict: true }));
     expect(error).toBeInstanceOf(FhirCodecError);
     const codec = error as FhirCodecError;
-    expect(codec.code).toBe(ISSUE_CODES.DUPLICATE_PROPERTY);
+    expect(codec.code).toBe(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
     expect(codec.expression).toBe("Patient.gender");
     expect(codec.offset).toBeUndefined();
     expect(codec.message).toBe(
-      "Strict mode: the read reported DUPLICATE_PROPERTY at Patient.gender.",
+      "Strict mode: the read reported FHIR_DUPLICATE_PROPERTY at Patient.gender.",
     );
     expect(codec.message).not.toContain("other");
   });
@@ -66,7 +69,7 @@ describe("parse options: strict mode", () => {
   it("throws at the first of several warnings, in the order the read reported them", () => {
     const text =
       '{"resourceType":"Patient","active":true,"active":false,"gender":"unknown","gender":"other"}';
-    expect(parseResource(text).issues.map((issue) => issue.expression)).toEqual([
+    expect(parseResource(text).warnings.map((issue) => issue.position.expression)).toEqual([
       "Patient.active",
       "Patient.gender",
     ]);
@@ -78,27 +81,27 @@ describe("parse options: strict mode", () => {
     const error = thrown(() => parseResourceXml(FOREIGN_XML, { strict: true }));
     expect(error).toBeInstanceOf(FhirCodecError);
     const codec = error as FhirCodecError;
-    expect(codec.code).toBe(ISSUE_CODES.UNEXPECTED_XML_CONTENT);
+    expect(codec.code).toBe(FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT);
     expect(codec.expression).toBe("Patient.<withheld>");
     expect(codec.message).not.toContain("Synth-Q");
   });
 
-  it("returns an information issue in strict mode, since it is not a warning", () => {
-    const { issues } = parseResource(PRECISE_JSON, { strict: true });
-    expect(issues.map((issue) => [issue.code, issue.severity])).toEqual([
-      [ISSUE_CODES.DECIMAL_PRECISION_AT_RISK, "information"],
+  it("returns the decimal precision warning in strict mode, since it reports a spec-clean number", () => {
+    const issues = parseResource(PRECISE_JSON, { strict: true }).warnings;
+    expect(issues.map((issue) => issue.code)).toEqual([
+      FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
     ]);
   });
 
-  it("throws at a warning that follows an information issue", () => {
+  it("throws at a warning that follows the decimal precision warning", () => {
     const text =
       '{"resourceType":"Observation","valueQuantity":{"value":0.010},"status":"final","status":"final"}';
-    expect(parseResource(text).issues.map((issue) => issue.severity)).toEqual([
-      "information",
-      "warning",
+    expect(parseResource(text).warnings.map((issue) => issue.code)).toEqual([
+      FHIR_WARNING_CODES.FHIR_DECIMAL_PRECISION_AT_RISK,
+      FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
     ]);
     const error = thrown(() => parseResource(text, { strict: true })) as FhirCodecError;
-    expect(error.code).toBe(ISSUE_CODES.DUPLICATE_PROPERTY);
+    expect(error.code).toBe(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
     expect(error.expression).toBe("Observation.status");
   });
 
@@ -111,9 +114,9 @@ describe("parse options: strict mode", () => {
 
   it("applies to a tree as it does to text", () => {
     const error = thrown(() => parseResource(readRawJson(DUPLICATE_JSON), { strict: true }));
-    expect((error as FhirCodecError).code).toBe(ISSUE_CODES.DUPLICATE_PROPERTY);
+    expect((error as FhirCodecError).code).toBe(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
     const xmlError = thrown(() => parseResourceXml(readRawXml(FOREIGN_XML), { strict: true }));
-    expect((xmlError as FhirCodecError).code).toBe(ISSUE_CODES.UNEXPECTED_XML_CONTENT);
+    expect((xmlError as FhirCodecError).code).toBe(FHIR_WARNING_CODES.FHIR_UNEXPECTED_XML_CONTENT);
   });
 });
 
@@ -123,41 +126,41 @@ describe("parse options: limits only tighten", () => {
   });
 
   it("reads JSON nested exactly to a tighter bound, and refuses one level more", () => {
-    expect(parseResource(nestedJson(3), { limits: { maxDepth: 3 } }).issues).toEqual([]);
+    expect(parseResource(nestedJson(3), { limits: { maxDepth: 3 } }).warnings).toEqual([]);
     const error = thrown(() => parseResource(nestedJson(4), { limits: { maxDepth: 3 } }));
     expect(error).toBeInstanceOf(FhirCodecError);
-    expect((error as FhirCodecError).code).toBe(FATAL_CODES.MAX_DEPTH_EXCEEDED);
+    expect((error as FhirCodecError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     expect((error as FhirCodecError).message).toContain("(3)");
   });
 
   it("reads JSON at the default bound when no limit is given, and refuses past it", () => {
-    expect(parseResource(nestedJson(DEFAULT_MAX_DEPTH)).issues).toEqual([]);
-    expect(parseResource(nestedJson(DEFAULT_MAX_DEPTH), { limits: {} }).issues).toEqual([]);
+    expect(parseResource(nestedJson(DEFAULT_MAX_DEPTH)).warnings).toEqual([]);
+    expect(parseResource(nestedJson(DEFAULT_MAX_DEPTH), { limits: {} }).warnings).toEqual([]);
     const error = thrown(() => parseResource(nestedJson(DEFAULT_MAX_DEPTH + 1))) as FhirCodecError;
-    expect(error.code).toBe(FATAL_CODES.MAX_DEPTH_EXCEEDED);
+    expect(error.code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     expect(error.message).toContain("(256)");
   });
 
   it("reads XML nested exactly to a tighter bound, and refuses one level more", () => {
-    expect(parseResourceXml(nestedXml(2), { limits: { maxDepth: 3 } }).resource).toBeDefined();
+    expect(parseResourceXml(nestedXml(2), { limits: { maxDepth: 3 } })).toBeDefined();
     const error = thrown(() => parseResourceXml(nestedXml(3), { limits: { maxDepth: 3 } }));
     expect(error).toBeInstanceOf(FhirXmlError);
-    expect((error as FhirXmlError).code).toBe(XML_FATAL_CODES.MAX_DEPTH_EXCEEDED);
+    expect((error as FhirXmlError).code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     expect((error as FhirXmlError).message).toContain("(3)");
   });
 
   it("reads XML at the default bound when no limit is given, and refuses past it", () => {
-    expect(parseResourceXml(nestedXml(DEFAULT_MAX_DEPTH - 1)).resource).toBeDefined();
+    expect(parseResourceXml(nestedXml(DEFAULT_MAX_DEPTH - 1))).toBeDefined();
     const error = thrown(() => parseResourceXml(nestedXml(DEFAULT_MAX_DEPTH))) as FhirXmlError;
-    expect(error.code).toBe(XML_FATAL_CODES.MAX_DEPTH_EXCEEDED);
+    expect(error.code).toBe(FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED);
     expect(error.message).toContain("(256)");
   });
 
   it("accepts every whole number from 1 to the default", () => {
     for (const maxDepth of [1, 2, DEFAULT_MAX_DEPTH - 1, DEFAULT_MAX_DEPTH]) {
-      const options: ParseOptions = { limits: { maxDepth } };
-      expect(parseResource('{"resourceType":"Patient"}', options).issues).toEqual([]);
-      expect(parseResourceXml('<Patient xmlns="http://hl7.org/fhir"/>', options).issues).toEqual(
+      const options: FhirParseOptions = { limits: { maxDepth } };
+      expect(parseResource('{"resourceType":"Patient"}', options).warnings).toEqual([]);
+      expect(parseResourceXml('<Patient xmlns="http://hl7.org/fhir"/>', options).warnings).toEqual(
         [],
       );
     }
@@ -166,7 +169,7 @@ describe("parse options: limits only tighten", () => {
   it("refuses a limit that would raise the bound or is not a whole number of at least 1", () => {
     const bad: unknown[] = [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 257, 1e6, "3", null];
     for (const maxDepth of bad) {
-      const options = { limits: { maxDepth } } as unknown as ParseOptions;
+      const options = { limits: { maxDepth } } as unknown as FhirParseOptions;
       for (const call of [
         () => parseResource('{"resourceType":"Patient"}', options),
         () => parseResourceXml('<Patient xmlns="http://hl7.org/fhir"/>', options),
@@ -174,7 +177,7 @@ describe("parse options: limits only tighten", () => {
       ]) {
         const error = thrown(call);
         expect(error, String(maxDepth)).toBeInstanceOf(FhirCodecError);
-        expect((error as FhirCodecError).code).toBe(FATAL_CODES.INVALID_OPTIONS);
+        expect((error as FhirCodecError).code).toBe(FHIR_FATAL_CODES.FHIR_INVALID_OPTIONS);
         expect((error as FhirCodecError).message).toBe(
           "limits.maxDepth must be a whole number from 1 to 256; a limit only tightens.",
         );

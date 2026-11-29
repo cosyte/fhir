@@ -7,10 +7,10 @@
  * external-entity attack surface. The two hardening decisions live in {@link ./issues.js} and are
  * enforced here:
  *
- * 1. a `<!DOCTYPE …>` is refused (`DTD_FORBIDDEN`) before any element is parsed, so no entity, internal
+ * 1. a `<!DOCTYPE …>` is refused (`FHIR_DTD_FORBIDDEN`) before any element is parsed, so no entity, internal
  *    (billion-laughs) or external (XXE), is ever *declared*; and
  * 2. any entity reference beyond the five predefined names and numeric character references is refused
- *    (`UNDEFINED_ENTITY`), so none is ever *resolved*.
+ *    (`FHIR_UNDEFINED_ENTITY`), so none is ever *resolved*.
  *
  * The reader performs no I/O, resolves no URI, and bounds nesting depth, so adversarial input yields a
  * typed {@link ./issues.js FhirXmlError}, never a hang, an OOM, a fetch, or a crash. It maps the FHIR
@@ -29,7 +29,8 @@
  * @packageDocumentation
  */
 
-import { FhirXmlError, XML_FATAL_CODES } from "./issues.js";
+import { FHIR_FATAL_CODES } from "../codec/issues.js";
+import { FhirXmlError } from "./issues.js";
 import { DEFAULT_MAX_DEPTH } from "../codec/options.js";
 
 /**
@@ -84,7 +85,7 @@ class RawXmlReader {
   /** Told the code point of each numeric character reference as it is decoded; never alters the parse. */
   readonly #onReference: ((codePoint: number) => void) | undefined;
   /**
-   * The deepest element nesting the read descends before refusing with `MAX_DEPTH_EXCEEDED`: the
+   * The deepest element nesting the read descends before refusing with `FHIR_MAX_DEPTH_EXCEEDED`: the
    * reader's default, {@link DEFAULT_MAX_DEPTH}, or a tighter bound the caller asked for. The bound
    * turns a pathological document into a typed error instead of a stack overflow.
    */
@@ -145,7 +146,7 @@ class RawXmlReader {
         this.skipComment();
       } else if (this.#startsWith("<!DOCTYPE") || this.#startsWith("<!doctype")) {
         throw new FhirXmlError(
-          XML_FATAL_CODES.DTD_FORBIDDEN,
+          FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN,
           "A <!DOCTYPE …> declaration is refused: a DTD is the only place XML can declare an " +
             "entity, so refusing it closes the XXE and billion-laughs vectors at once.",
           this.#pos,
@@ -154,7 +155,7 @@ class RawXmlReader {
         // Any other markup declaration at this level (a stray CDATA, an entity/element decl) is
         // either a DTD fragment or unsupported, refuse rather than guess.
         throw new FhirXmlError(
-          XML_FATAL_CODES.DTD_FORBIDDEN,
+          FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN,
           "An unsupported markup declaration (<!…>) is refused outside of element content.",
           this.#pos,
         );
@@ -180,7 +181,7 @@ class RawXmlReader {
   private parseElement(depth: number): XmlElement {
     if (depth >= this.#maxDepth) {
       throw new FhirXmlError(
-        XML_FATAL_CODES.MAX_DEPTH_EXCEEDED,
+        FHIR_FATAL_CODES.FHIR_MAX_DEPTH_EXCEEDED,
         `Element nesting exceeded the reader's depth bound (${String(this.#maxDepth)}); refused as a DoS guard.`,
         this.#pos,
       );
@@ -232,7 +233,7 @@ class RawXmlReader {
       }
       if (this.#startsWith("<!")) {
         throw new FhirXmlError(
-          XML_FATAL_CODES.DTD_FORBIDDEN,
+          FHIR_FATAL_CODES.FHIR_DTD_FORBIDDEN,
           "A markup declaration (<!…>) inside element content is refused.",
           this.#pos,
         );
@@ -328,7 +329,7 @@ class RawXmlReader {
 
   /**
    * Decode one entity reference at `#pos`. Accepts only the five predefined names and numeric
-   * character references; **refuses** anything else with `UNDEFINED_ENTITY`. A named entity cannot
+   * character references; **refuses** anything else with `FHIR_UNDEFINED_ENTITY`. A named entity cannot
    * be legally defined (DTDs are refused), so refusing here means the reader never resolves, expands,
    * or fetches, the core of the XXE / billion-laughs guarantee.
    */
@@ -339,7 +340,7 @@ class RawXmlReader {
     // Bound the search so a lone '&' cannot scan the whole document.
     if (semi === -1 || semi - this.#pos > 32) {
       throw new FhirXmlError(
-        XML_FATAL_CODES.UNDEFINED_ENTITY,
+        FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY,
         "An '&' that does not begin a valid entity or character reference is refused.",
         start,
       );
@@ -355,7 +356,7 @@ class RawXmlReader {
     const replacement = Object.hasOwn(PREDEFINED, body) ? PREDEFINED[body] : undefined;
     if (replacement === undefined) {
       throw new FhirXmlError(
-        XML_FATAL_CODES.UNDEFINED_ENTITY,
+        FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY,
         "An entity reference other than the five predefined XML entities or a numeric character " +
           "reference is undefined (DTDs are refused); refused, never resolved or expanded.",
         start,
@@ -371,7 +372,7 @@ class RawXmlReader {
     const valid = isHex ? /^[0-9a-fA-F]+$/.test(digits) : /^[0-9]+$/.test(digits);
     if (!valid || digits.length === 0 || digits.length > 8) {
       throw new FhirXmlError(
-        XML_FATAL_CODES.UNDEFINED_ENTITY,
+        FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY,
         "A malformed numeric character reference is refused.",
         start,
       );
@@ -379,7 +380,7 @@ class RawXmlReader {
     const code = Number.parseInt(digits, isHex ? 16 : 10);
     if (code > 0x10ffff) {
       throw new FhirXmlError(
-        XML_FATAL_CODES.UNDEFINED_ENTITY,
+        FHIR_FATAL_CODES.FHIR_UNDEFINED_ENTITY,
         "A numeric character reference outside the Unicode range is refused.",
         start,
       );
@@ -389,7 +390,11 @@ class RawXmlReader {
   }
 
   private fail(message: string): FhirXmlError {
-    return new FhirXmlError(XML_FATAL_CODES.MALFORMED_XML, `Malformed XML: ${message}`, this.#pos);
+    return new FhirXmlError(
+      FHIR_FATAL_CODES.FHIR_MALFORMED_XML,
+      `Malformed XML: ${message}`,
+      this.#pos,
+    );
   }
 }
 
@@ -398,7 +403,7 @@ class RawXmlReader {
  * decoding the five predefined entities and numeric character references, and normalizing attribute
  * values as XML 1.0 §3.3.3 requires (a literal tab, line feed or carriage return becomes a space; a
  * character reference keeps the character it names). **Refuses** any DTD
- * (`DTD_FORBIDDEN`) or non-predefined entity (`UNDEFINED_ENTITY`), and bounds nesting depth, so it
+ * (`FHIR_DTD_FORBIDDEN`) or non-predefined entity (`FHIR_UNDEFINED_ENTITY`), and bounds nesting depth, so it
  * is XXE- and billion-laughs-safe and never crashes on adversarial input. Throws
  * {@link FhirXmlError} on any refusal or well-formedness error, with an `offset` and no snippet.
  *

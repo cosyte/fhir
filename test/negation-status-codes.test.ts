@@ -14,7 +14,7 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout of a JSON document, written out so each assertion below reads the literal it pins. */
 function safetyOf(json: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResource(json).resource);
+  return readSafety(parseResource(json));
 }
 
 /**
@@ -148,7 +148,7 @@ describe("the not-done / not-taken negations are read wherever a status spells t
     });
 
     it("reads the lexical spelling the schema-free XML reader keeps as text", () => {
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         `<Procedure ${FHIR_NS}><status value="not-done"/><subject><reference value="Patient/1"/>` +
           `</subject></Procedure>`,
       );
@@ -159,7 +159,7 @@ describe("the not-done / not-taken negations are read wherever a status spells t
     it("keeps the negation across a parse -> serialize -> parse round trip", () => {
       const source =
         '{"resourceType":"Procedure","status":"not-done","subject":{"reference":"Patient/1"}}';
-      const reread = parseResource(serializeResource(parseResource(source).resource)).resource;
+      const reread = parseResource(serializeResource(parseResource(source)));
 
       expect(readSafety(reread).negations).toEqual(["not-done"]);
     });
@@ -182,7 +182,7 @@ describe("the not-done / not-taken negations are read wherever a status spells t
     it("reads through an array wrapper around status on a type with no cardinality", () => {
       // Declared residual, in the safe direction and identical in shape to the `doNotPerform` one:
       // on a type outside `SAFETY_RESOURCE_TYPES` the wrapper is read through and the negation
-      // surfaced, but the wrapper itself draws no `ARRAY_WRAPPED_SCALAR`, because reporting one is an
+      // surfaced, but the wrapper itself draws no `FHIR_ARRAY_WRAPPED_SCALAR`, because reporting one is an
       // `error` and that stays where a cardinality is known. Strictly better than the base commit,
       // which read nothing here and reported nothing either.
       const procedure = safetyOf('{"resourceType":"Procedure","status":["not-done"]}');
@@ -225,18 +225,14 @@ describe("the not-done / not-taken negations are read wherever a status spells t
   describe("pinned in both states: the retraction read the shared function now serves", () => {
     it("still retracts on a status code, on any resource type", () => {
       expect(
-        isRetracted(
-          parseResource('{"resourceType":"Observation","status":"entered-in-error"}').resource,
-        ),
+        isRetracted(parseResource('{"resourceType":"Observation","status":"entered-in-error"}')),
       ).toBe(true);
       expect(
-        isRetracted(
-          parseResource('{"resourceType":"Patient","status":"entered-in-error"}').resource,
-        ),
+        isRetracted(parseResource('{"resourceType":"Patient","status":"entered-in-error"}')),
       ).toBe(true);
-      expect(
-        isRetracted(parseResource('{"resourceType":"Observation","status":"final"}').resource),
-      ).toBe(false);
+      expect(isRetracted(parseResource('{"resourceType":"Observation","status":"final"}'))).toBe(
+        false,
+      );
       expect(
         safetyOf('{"resourceType":"Observation","status":"entered-in-error"}').negations,
       ).toEqual(["entered-in-error"]);

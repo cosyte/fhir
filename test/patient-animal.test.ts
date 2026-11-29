@@ -40,7 +40,7 @@ function sub(url: string, code: string): Record<string, unknown> {
 
 /** A Patient carrying the given patient-level extensions. */
 function patient(extension: unknown, extra: Record<string, unknown> = {}): FhirComplex {
-  return parseResource(JSON.stringify({ resourceType: "Patient", ...extra, extension })).resource;
+  return parseResource(JSON.stringify({ resourceType: "Patient", ...extra, extension }));
 }
 
 /** The `text` of a CodeableConcept read back, or `undefined`. */
@@ -88,7 +88,7 @@ describe("readPatientAnimal", () => {
   });
 
   it("returns undefined for a resource that is not a Patient", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({ resourceType: "Observation", extension: [FULL[1]] }),
     );
     expect(readPatientAnimal(resource)).toBeUndefined();
@@ -114,7 +114,7 @@ describe("readPatientAnimal", () => {
     expect(textOf(animal?.breed)).toBe("text-syn-b");
     expect(animal?.issues).toEqual([
       {
-        code: "CARDINALITY_MIN",
+        code: "FHIR_CARDINALITY_MIN",
         severity: "error",
         type: "required",
         expression: "Patient.extension[1].extension:species",
@@ -126,7 +126,7 @@ describe("readPatientAnimal", () => {
     const animal = readPatientAnimal(patient({ url: ANIMAL_URL }));
     expect(animal).toBeDefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Patient.extension[0].extension:species"],
+      ["FHIR_CARDINALITY_MIN", "Patient.extension[0].extension:species"],
     ]);
   });
 
@@ -136,7 +136,7 @@ describe("readPatientAnimal", () => {
     expect(animal?.breed).toBeUndefined();
     expect(animal?.genderStatus).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MAX", "Patient.extension[2]"],
+      ["FHIR_CARDINALITY_MAX", "Patient.extension[2]"],
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("readPatientAnimal", () => {
     expect(animal?.species).toBeUndefined();
     expect(textOf(animal?.breed)).toBe("text-syn-b");
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MAX", "Patient.extension[0].extension[2]"],
+      ["FHIR_CARDINALITY_MAX", "Patient.extension[0].extension[2]"],
     ]);
   });
 
@@ -162,7 +162,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.genderStatus).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Patient.extension[0].extension[1].value[x]"],
+      ["FHIR_CARDINALITY_MIN", "Patient.extension[0].extension[1].value[x]"],
     ]);
   });
 
@@ -177,7 +177,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["TYPE_MISMATCH", "Patient.extension[0].extension[0].value[x]"],
+      ["FHIR_TYPE_MISMATCH", "Patient.extension[0].extension[0].value[x]"],
     ]);
   });
 
@@ -189,7 +189,7 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["TYPE_MISMATCH", "Patient.extension[0].extension[0].valueCodeableConcept"],
+      ["FHIR_TYPE_MISMATCH", "Patient.extension[0].extension[0].valueCodeableConcept"],
     ]);
   });
 
@@ -204,60 +204,60 @@ describe("readPatientAnimal", () => {
     );
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CHOICE_AMBIGUOUS", "Patient.extension[0].extension[0].value[x]"],
+      ["FHIR_CHOICE_AMBIGUOUS", "Patient.extension[0].extension[0].value[x]"],
     ]);
   });
 
   it("refuses a sub-extension whose value property is repeated", () => {
     const text = `{"resourceType":"Patient","extension":[{"url":"${ANIMAL_URL}","extension":[{"url":"species","valueCodeableConcept":{"text":"syn-a"},"valueCodeableConcept":{"text":"syn-b"}}]}]}`;
-    const animal = readPatientAnimal(parseResource(text).resource);
+    const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].valueCodeableConcept"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].valueCodeableConcept"],
     ]);
   });
 
   it("refuses a sub-extension whose url is repeated", () => {
     const text = `{"resourceType":"Patient","extension":[{"url":"${ANIMAL_URL}","extension":[{"url":"species","url":"breed","valueCodeableConcept":{"text":"syn-a"}}]}]}`;
-    const animal = readPatientAnimal(parseResource(text).resource);
+    const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.breed).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].url"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].extension[0].url"],
     ]);
   });
 
   it("says nothing of a repeated url on a sub-extension that names no part", () => {
     const text = `{"resourceType":"Patient","extension":[{"url":"${ANIMAL_URL}","extension":[{"url":"http://example.org/a","url":"http://example.org/b","valueString":"syn"},${JSON.stringify(sub("species", "syn-a"))}]}]}`;
-    const animal = readPatientAnimal(parseResource(text).resource);
+    const animal = readPatientAnimal(parseResource(text));
     expect(textOf(animal?.species)).toBe("text-syn-a");
     expect(animal?.issues).toEqual([]);
   });
 
   it("refuses an animal extension whose url is repeated", () => {
     const text = `{"resourceType":"Patient","extension":[{"url":"${ANIMAL_URL}","url":"http://example.org/fhir/synthetic","extension":[${JSON.stringify(sub("species", "syn-a"))}]}]}`;
-    const animal = readPatientAnimal(parseResource(text).resource);
+    const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].url"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].url"],
     ]);
   });
 
   it("refuses an animal extension whose extension property is repeated", () => {
     const text = `{"resourceType":"Patient","extension":[{"url":"${ANIMAL_URL}","extension":[${JSON.stringify(sub("species", "syn-a"))}],"extension":[${JSON.stringify(sub("species", "syn-b"))}]}]}`;
-    const animal = readPatientAnimal(parseResource(text).resource);
+    const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension[0].extension"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension[0].extension"],
     ]);
   });
 
   it("refuses when the Patient's extension property is repeated around an animal extension", () => {
     const text = `{"resourceType":"Patient","extension":[${JSON.stringify(FULL[1])}],"extension":[${JSON.stringify(FULL[0])}]}`;
-    const animal = readPatientAnimal(parseResource(text).resource);
+    const animal = readPatientAnimal(parseResource(text));
     expect(animal?.species).toBeUndefined();
     expect(animal?.issues.map((i) => [i.code, i.expression])).toEqual([
-      ["DUPLICATE_PROPERTY", "Patient.extension"],
+      ["FHIR_DUPLICATE_PROPERTY", "Patient.extension"],
     ]);
   });
 
@@ -366,7 +366,7 @@ describe("readPatientAnimal properties", () => {
   it("reads each part written, leaves each absent part undefined, and reports a missing species", () => {
     fc.assert(
       fc.property(arrangement, (a) => {
-        const animal = readPatientAnimal(parseResource(patientJson(a)).resource);
+        const animal = readPatientAnimal(parseResource(patientJson(a)));
         expect(animal).toBeDefined();
         expect(textOf(animal?.species)).toBe(
           a.species === undefined ? undefined : `text-${a.species}`,
@@ -379,7 +379,7 @@ describe("readPatientAnimal properties", () => {
           a.species === undefined
             ? [
                 {
-                  code: "CARDINALITY_MIN",
+                  code: "FHIR_CARDINALITY_MIN",
                   severity: "error",
                   type: "required",
                   expression: `Patient.extension[${String(a.before)}].extension:species`,
@@ -395,8 +395,8 @@ describe("readPatientAnimal properties", () => {
   it("reads the same parts from the XML form of the same Patient", () => {
     fc.assert(
       fc.property(arrangement, (a) => {
-        const json = parseResource(patientJson(a)).resource;
-        const xml = parseResourceXml(serializeResourceXml(json)).resource;
+        const json = parseResource(patientJson(a));
+        const xml = parseResourceXml(serializeResourceXml(json));
         // XML does not say whether a lone `coding` was an array, so the parts are compared by what
         // both forms carry: the concept's text, and the issues.
         const fromJson = readPatientAnimal(json);

@@ -137,7 +137,7 @@ const PROBES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
 
 /** The readout of a JSON document built from `members` on a bare resource of `type`. */
 function readoutOf(type: string, members: Readonly<Record<string, unknown>>): SafetyReadout {
-  return readSafety(parseResource(JSON.stringify({ resourceType: type, ...members })).resource);
+  return readSafety(parseResource(JSON.stringify({ resourceType: type, ...members })));
 }
 
 describe("AC-13: the projection is the R4 4.0.1 resource-level isModifier set, losslessly", () => {

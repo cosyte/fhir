@@ -18,13 +18,13 @@ const SYNTHETIC_MARKERS = ["Chalmers", "1974-12-25", "555-0100", "99999999"] as 
 
 describe("no PHI in diagnostics", () => {
   it("keeps decimal-precision issues value-free (location only, not the number)", () => {
-    const { issues } = parseResource(
+    const issues = parseResource(
       '{"resourceType":"Observation","valueQuantity":{"value":99999999.010}}',
-    );
+    ).warnings;
     const serialized = JSON.stringify(issues);
     expect(serialized).not.toContain("99999999");
     // It still points at where, via a FHIRPath expression.
-    expect(nth(issues, 0).expression).toBe("Observation.valueQuantity.value");
+    expect(nth(issues, 0).position.expression).toBe("Observation.valueQuantity.value");
   });
 
   it("keeps a misalignment error value-free", () => {
@@ -57,9 +57,9 @@ describe("no PHI in diagnostics", () => {
   });
 
   it("never leaks values through issue expressions on a well-formed but quirky resource", () => {
-    const { issues } = parseResource(
+    const issues = parseResource(
       '{"resourceType":"Patient","phone":"555-0100","_phone":{"unexpected":"555-0100"}}',
-    );
+    ).warnings;
     const serialized = JSON.stringify(issues);
     expect(serialized).not.toContain("555-0100");
   });
@@ -72,7 +72,7 @@ describe("no PHI in diagnostics", () => {
  */
 describe("no PHI in validation output (the redaction chokepoint)", () => {
   it("keeps a bad-code finding value-free (the offending code never reaches diagnostics)", () => {
-    const { resource } = parseResource('{"resourceType":"Patient","gender":"99999999"}');
+    const resource = parseResource('{"resourceType":"Patient","gender":"99999999"}');
     const result = validateResource(resource);
     const outcomeJson = serializeResource(result.toOperationOutcome());
     expect(JSON.stringify(result.issues)).not.toContain("99999999");
@@ -82,9 +82,7 @@ describe("no PHI in validation output (the redaction chokepoint)", () => {
   });
 
   it("keeps a malformed primitive finding to a location, not the value", () => {
-    const { resource } = parseResource(
-      '{"resourceType":"Patient","birthDate":"1974-12-25-BADXYZ"}',
-    );
+    const resource = parseResource('{"resourceType":"Patient","birthDate":"1974-12-25-BADXYZ"}');
     const result = validateResource(resource);
     const outcomeJson = serializeResource(result.toOperationOutcome());
     for (const marker of SYNTHETIC_MARKERS) {
@@ -97,7 +95,7 @@ describe("no PHI in validation output (the redaction chokepoint)", () => {
   it("keeps safety findings (modifier / invariant) value-free: only the constraint key surfaces", () => {
     // A retracted Observation with an unknown modifierExtension and a value: several safety findings,
     // all of which must carry only locations + coded reasons, never the synthetic marker values.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final",' +
         '"code":{"coding":[{"system":"http://loinc.org","code":"718-7"}]},' +
         '"dataAbsentReason":{"coding":[{"code":"unknown"}]},' +
@@ -118,9 +116,9 @@ describe("no PHI in validation output (the redaction chokepoint)", () => {
   it("keeps a terminology finding value-free: the offending code never reaches diagnostics", () => {
     // A bound medication coding a service reports is not a member; the code value is the marker.
     const service = {
-      validateCode: () => ({ membership: "not-in" as const }),
+      validateCodeInValueSet: () => ({ undetermined: false as const, result: false }),
     };
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","status":"active","intent":"order",' +
         '"medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"99999999"}]}}',
     );
@@ -128,7 +126,7 @@ describe("no PHI in validation output (the redaction chokepoint)", () => {
     const outcomeJson = serializeResource(result.toOperationOutcome());
     expect(JSON.stringify(result.issues)).not.toContain("99999999");
     expect(outcomeJson).not.toContain("99999999");
-    const finding = result.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET");
     expect(finding?.expression).toContain("MedicationRequest.medicationCodeableConcept.coding");
   });
 });

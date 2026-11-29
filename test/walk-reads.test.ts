@@ -13,7 +13,7 @@ import { safetyCodingsOf, typesOf } from "../src/safety/codes.js";
 
 describe("eachReference", () => {
   it("reports each reference at the location the string walk built, lists indexed", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Observation",
         subject: { reference: "Patient/1" },
@@ -112,13 +112,13 @@ describe("the use reads", () => {
   it("read a Practitioner identifier written as one object, and skip a list item that is not one", () => {
     const practitioner = parseResource(
       JSON.stringify({ resourceType: "Practitioner", identifier: { use: "official", value: "1" } }),
-    ).resource;
+    );
     expect(readSafety(practitioner).modifierElements).toEqual([
       { element: "use", location: "Practitioner.identifier.use" },
     ]);
     const scalarIdentifier = parseResource(
       JSON.stringify({ resourceType: "Practitioner", identifier: "x" }),
-    ).resource;
+    );
     expect(readSafety(scalarIdentifier).modifierElements).toEqual([]);
     const patient = complex([
       { name: "resourceType", value: primitive("Patient") },

@@ -7,7 +7,7 @@
  * differences". This engine answers only patterns written in a small portable subset whose meaning
  * does not depend on that choice, compiled as a JavaScript `RegExp` with the `s` (single line) and
  * `u` (Unicode) flags and no others. Any pattern outside the subset, or one that does not compile,
- * raises {@link ./errors.js UnsupportedFhirPathError}, which the validator reports as unchecked.
+ * raises {@link ./errors.js FhirPathError}, which the validator reports as unchecked.
  *
  * The subset: literal characters; `.`; the anchors `^` and `$` (start and end of the input, the
  * input being one line in single line mode); a character class of literal characters and ranges,
@@ -30,7 +30,7 @@
  * @packageDocumentation
  */
 
-import { UnsupportedFhirPathError } from "./errors.js";
+import { FhirPathError } from "./errors.js";
 
 /** Characters with a meaning of their own outside a character class. */
 const META: ReadonlySet<string> = new Set([
@@ -57,7 +57,7 @@ const CLASS_ESCAPABLE: ReadonlySet<string> = new Set(["\\", "]", "[", "-", "^"])
 const MAX_REPEAT = 1000;
 
 function refuse(): never {
-  throw new UnsupportedFhirPathError("matches() pattern outside the portable subset");
+  throw new FhirPathError("matches() pattern outside the portable subset");
 }
 
 /** What a parsed term contains, for the nested-quantifier rule. */
@@ -214,7 +214,7 @@ class PatternCheck {
  *
  * @param pattern - The regular expression text, as the expression's argument evaluated to it.
  * @returns A `RegExp` that tests the pattern anywhere in the input (FHIRPath does not anchor it).
- * @throws {UnsupportedFhirPathError} when the pattern is outside the portable subset or does not
+ * @throws {FhirPathError} when the pattern is outside the portable subset or does not
  *   compile. The message never carries the pattern, which can come from instance data.
  * @example
  * ```ts

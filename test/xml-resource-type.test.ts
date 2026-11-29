@@ -8,7 +8,7 @@ import {
   parseResourceXml,
   primitive,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   validateResource,
@@ -25,7 +25,7 @@ import {
  * value carried, left the document with no diagnostic at either end.
  *
  * Measured at `63b05fc`: `{"resourceType":{"modifierExtension":[{"url":"http://example.org/x"}]},
- * "status":"final"}` reads `RESOURCE_TYPE_UNKNOWN` at error severity with `valid: false`, and
+ * "status":"final"}` reads `FHIR_RESOURCE_TYPE_UNKNOWN` at error severity with `valid: false`, and
  * `safeToSummarize: false` for the unhandled modifier extension the type gate carries. It emitted
  * `<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>`, which re-reads with an
  * empty issue list, `valid: true` and `safeToSummarize: true`.
@@ -41,12 +41,12 @@ import {
  * point.
  *
  * A control red in both states clears nothing, and so does one green in both. Against a base source
- * tree `SERIALIZE_ERROR_CODES.UNSERIALIZABLE_RESOURCE_TYPE` is `undefined` and so is
+ * tree `FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_RESOURCE_TYPE` is `undefined` and so is
  * `viaXml?.code`, so `expect(undefined).toBe(undefined)` passes vacuously and those cases
  * discriminate nothing in the polarity that matters. The enum member itself is pinned once, in
  * "is a FhirSerializeError with the new code on the public surface".
  */
-const UNSERIALIZABLE_RESOURCE_TYPE = "UNSERIALIZABLE_RESOURCE_TYPE";
+const FHIR_UNSERIALIZABLE_RESOURCE_TYPE = "FHIR_UNSERIALIZABLE_RESOURCE_TYPE";
 
 /** Serialize, returning the refusal rather than throwing. */
 function refusal(
@@ -68,7 +68,7 @@ function fromJson(json: string): {
   viaXml: FhirSerializeError | undefined;
   viaJson: FhirSerializeError | undefined;
 } {
-  const { resource } = parseResource(json);
+  const resource = parseResource(json);
   return {
     resource,
     viaXml: refusal(serializeResourceXml, resource),
@@ -86,10 +86,10 @@ describe("a resourceType XML has no tag to name", () => {
       // The input, as this library reports it.
       const before = validateResource(resource);
       expect(before.valid).toBe(false);
-      expect(before.issues.map((issue) => issue.code)).toContain("RESOURCE_TYPE_UNKNOWN");
+      expect(before.issues.map((issue) => issue.code)).toContain("FHIR_RESOURCE_TYPE_UNKNOWN");
       expect(readSafety(resource).safeToSummarize).toBe(false);
 
-      expect(viaXml?.code).toBe(UNSERIALIZABLE_RESOURCE_TYPE);
+      expect(viaXml?.code).toBe(FHIR_UNSERIALIZABLE_RESOURCE_TYPE);
       expect(viaXml?.locations).toEqual(["Resource.resourceType"]);
       // The JSON route is the one that stays open, and it is byte-identical here.
       expect(viaJson).toBeUndefined();
@@ -102,13 +102,13 @@ describe("a resourceType XML has no tag to name", () => {
       const laundered = parseResourceXml(
         '<Resource xmlns="http://hl7.org/fhir"><status value="final"/></Resource>',
       );
-      expect(laundered.issues).toEqual([]);
-      expect(validateResource(laundered.resource).valid).toBe(true);
+      expect(laundered.warnings).toEqual([]);
+      expect(validateResource(laundered).valid).toBe(true);
       // The readout no longer affirms it: `Resource` is not a type the safety layer models, so the
       // root is not assessed. Validation still affirms the laundered document.
-      expect(readSafety(laundered.resource).notAssessed).toEqual(["Resource"]);
-      expect(readSafety(laundered.resource).safeToSummarize).toBe(false);
-      expect(readSafety(laundered.resource).unhandledModifierExtensions).toEqual([]);
+      expect(readSafety(laundered).notAssessed).toEqual(["Resource"]);
+      expect(readSafety(laundered).safeToSummarize).toBe(false);
+      expect(readSafety(laundered).unhandledModifierExtensions).toEqual([]);
     });
 
     it.each([
@@ -119,7 +119,7 @@ describe("a resourceType XML has no tag to name", () => {
     ])("refuses %s type gate and serializeResource writes it back", (_label, value) => {
       const doc = `{"resourceType":${value},"status":"entered-in-error"}`;
       const { resource, viaXml, viaJson } = fromJson(doc);
-      expect(viaXml?.code).toBe(UNSERIALIZABLE_RESOURCE_TYPE);
+      expect(viaXml?.code).toBe(FHIR_UNSERIALIZABLE_RESOURCE_TYPE);
       expect(viaJson).toBeUndefined();
       expect(serializeResource(resource)).toBe(doc);
     });
@@ -129,7 +129,7 @@ describe("a resourceType XML has no tag to name", () => {
       // no value at all. The writer deleted it and the `id` went with it.
       const doc = '{"_resourceType":{"id":"q"},"status":"final"}';
       const { resource, viaXml } = fromJson(doc);
-      expect(viaXml?.code).toBe(UNSERIALIZABLE_RESOURCE_TYPE);
+      expect(viaXml?.code).toBe(FHIR_UNSERIALIZABLE_RESOURCE_TYPE);
       expect(validateResource(resource).valid).toBe(false);
       expect(serializeResource(resource)).toBe(doc);
     });
@@ -159,7 +159,7 @@ describe("a resourceType XML has no tag to name", () => {
 
       expect(validateResource(node).valid).toBe(false);
       expect(readSafety(node).safeToSummarize).toBe(false);
-      expect(refusal(serializeResourceXml, node)?.code).toBe(UNSERIALIZABLE_RESOURCE_TYPE);
+      expect(refusal(serializeResourceXml, node)?.code).toBe(FHIR_UNSERIALIZABLE_RESOURCE_TYPE);
     });
 
     it("leaves one whose first IS a string, which keeps its tag and its type gate", () => {
@@ -198,7 +198,7 @@ describe("a resourceType XML has no tag to name", () => {
       ],
     ])("refuses one at %s", (_label, doc, location) => {
       const { resource, viaXml, viaJson } = fromJson(doc);
-      expect(viaXml?.code).toBe(UNSERIALIZABLE_RESOURCE_TYPE);
+      expect(viaXml?.code).toBe(FHIR_UNSERIALIZABLE_RESOURCE_TYPE);
       expect(viaXml?.locations).toEqual([location]);
       expect(viaJson).toBeUndefined();
       expect(serializeResource(resource)).toBe(doc);
@@ -250,9 +250,10 @@ describe("a resourceType XML has no tag to name", () => {
         // one both writers make on a repeated name, declared separately. That document reads clean,
         // and refusing it would withdraw serialization from a model this library reports as clean --
         // a cost `breaksTag` already pays elsewhere, so it is the cost that decides here, not rarity.
-        const { resource, issues } = parseResourceXml(
+        const resource = parseResourceXml(
           `<Patient xmlns="http://hl7.org/fhir">${child}</Patient>`,
         );
+        const issues = resource.warnings;
         expect(issues).toEqual([]);
         expect(validateResource(resource).valid).toBe(true);
         expect(readSafety(resource).safeToSummarize).toBe(true);
@@ -267,33 +268,33 @@ describe("a resourceType XML has no tag to name", () => {
       [
         "a null type gate",
         '{"resourceType":null,"status":"final"}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_JSON_ONLY_SHAPE,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE,
       ],
       [
         "an array-wrapped type gate",
         '{"resourceType":["Observation"],"status":"final"}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       ],
       [
         "an empty wrapper on it",
         '{"resourceType":[],"status":"final"}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_ARRAY_WRAPPER,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_ARRAY_WRAPPER,
       ],
       [
         "a shadowed type gate",
         '{"resourceType":42,"resourceType":"Observation","status":"final"}',
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
       ],
     ])("%s keeps the code base already reported", (_label, doc, code) => {
       expect(fromJson(doc).viaXml?.code).toBe(code);
     });
 
     it("a dropped-element-text marker beside one keeps its own code", () => {
-      const { resource } = parseResourceXml(
+      const resource = parseResourceXml(
         '<Observation xmlns="http://hl7.org/fhir"><status>final</status></Observation>',
       );
       expect(refusal(serializeResourceXml, resource)?.code).toBe(
-        SERIALIZE_ERROR_CODES.DROPPED_ELEMENT_TEXT,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_DROPPED_ELEMENT_TEXT,
       );
     });
   });
@@ -308,8 +309,8 @@ describe("a resourceType XML has no tag to name", () => {
     });
 
     it("is a FhirSerializeError with the new code on the public surface", () => {
-      expect(SERIALIZE_ERROR_CODES.UNSERIALIZABLE_RESOURCE_TYPE).toBe(
-        "UNSERIALIZABLE_RESOURCE_TYPE",
+      expect(FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_RESOURCE_TYPE).toBe(
+        "FHIR_UNSERIALIZABLE_RESOURCE_TYPE",
       );
       const { viaXml } = fromJson('{"resourceType":42}');
       expect(viaXml).toBeInstanceOf(FhirSerializeError);

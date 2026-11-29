@@ -19,7 +19,7 @@ import {
   loadStructureDefinition,
   parseFhirPath,
   parseResource,
-  UnsupportedFhirPathError,
+  FhirPathError,
   validateResource,
   type FhirComplex,
   type FhirNode,
@@ -29,7 +29,7 @@ import { evaluate } from "../src/fhirpath/evaluate.js";
 import { req } from "./_util.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** Evaluate `expression` with `focus` as `$this` inside `resource`. */
@@ -48,7 +48,7 @@ function answer(expression: string, resource: FhirComplex, focus: FhirNode = res
 
 /** Whether the engine refuses `expression`, reported unchecked and never satisfied. */
 function refused(expression: string, resource: FhirComplex, focus: FhirNode = resource): boolean {
-  expect(() => run(expression, focus, resource)).toThrow(UnsupportedFhirPathError);
+  expect(() => run(expression, focus, resource)).toThrow(FhirPathError);
   const complexFocus = isComplex(focus) ? focus : resource;
   return (
     JSON.stringify(evaluateInvariant(expression, complexFocus, resource)) ===
@@ -255,7 +255,7 @@ describe("AC-11: a FHIR-type test the instance does not establish is refused, ne
     expect(refused("'x'.is(String)", quantityObs)).toBe(true);
   });
 
-  it("reports the refusal as INVARIANT_UNCHECKED at the profile layer", () => {
+  it("reports the refusal as FHIR_INVARIANT_UNCHECKED at the profile layer", () => {
     const profile = req(
       loadStructureDefinition(
         parse({
@@ -285,7 +285,7 @@ describe("AC-11: a FHIR-type test the instance does not establish is refused, ne
       (i) => i.constraint === "tt-1",
     );
     expect(found.map((i) => [i.code, i.severity])).toEqual([
-      ["INVARIANT_UNCHECKED", "information"],
+      ["FHIR_INVARIANT_UNCHECKED", "information"],
     ]);
   });
 });
@@ -320,7 +320,7 @@ describe("AC-17: a refused type test or matches(), and the US Core report, carry
       try {
         run(expression, carrier, carrier);
       } catch (error) {
-        expect(error).toBeInstanceOf(UnsupportedFhirPathError);
+        expect(error).toBeInstanceOf(FhirPathError);
         message = (error as Error).message;
       }
       expect(message, expression).not.toBe("");
@@ -356,7 +356,7 @@ describe("AC-17: a refused type test or matches(), and the US Core report, carry
     const invariant = validateResource(carrier, { profiles: [profile] }).issues.filter(
       (i) => i.constraint?.startsWith("sn-") === true,
     );
-    expect(invariant.map((i) => i.code)).toEqual(declining.map(() => "INVARIANT_UNCHECKED"));
+    expect(invariant.map((i) => i.code)).toEqual(declining.map(() => "FHIR_INVARIANT_UNCHECKED"));
     expect(JSON.stringify(invariant)).not.toContain("8d41c");
   });
 

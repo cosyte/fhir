@@ -203,9 +203,9 @@ describe("readRawJsonLazily", () => {
     const names = ["é", "éd", "ũse", "", "i", "idx", "Id", "codes", "cod"];
     const members = names.map((name) => `${JSON.stringify(name)}:"v"`).join(",");
     const text = `{"resourceType":"Patient",${members}}`;
-    const read = parseResource(text).resource.properties.map((p) => p.name);
+    const read = parseResource(text).properties.map((p) => p.name);
     expect(read).toEqual(["resourceType", ...names]);
-    expect(parseResource(readRawJson(text)).resource.properties.map((p) => p.name)).toEqual(read);
+    expect(parseResource(readRawJson(text)).properties.map((p) => p.name)).toEqual(read);
   });
 
   it("is what parseResource reads text through: the same model and issues as from readRawJson", () => {

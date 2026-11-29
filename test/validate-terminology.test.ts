@@ -19,27 +19,30 @@ import {
   parseResource,
   serializeResource,
   validateResource,
-  ICD10CM_SYSTEM,
+  ICD10CM_URI,
   MEDICATION_VALUESET,
-  RXNORM_SYSTEM,
-  SNOMED_SCT,
+  RXNORM_URI,
+  SNOMED_CT_URI,
   type TerminologyBinding,
-  type TerminologyService,
-  type ValidationCode,
+  type FhirTerminologyService,
+  type FhirValidationCode,
 } from "../src/index.js";
 
 function check(json: string, options?: Parameters<typeof validateResource>[1]) {
-  return validateResource(parseResource(json).resource, options);
+  return validateResource(parseResource(json), options);
 }
-function codes(result: ReturnType<typeof validateResource>): ValidationCode[] {
+function codes(result: ReturnType<typeof validateResource>): FhirValidationCode[] {
   return result.issues.map((i) => i.code);
 }
 
 /** A stub terminology service that answers only for the value sets it is told about. */
-function stubService(map: Record<string, "in" | "not-in" | "unknown">): TerminologyService {
+function stubService(map: Record<string, "in" | "not-in" | "unknown">): FhirTerminologyService {
   return {
-    validateCode({ code }) {
-      return { membership: map[code ?? ""] ?? "unknown" };
+    validateCodeInValueSet({ code }) {
+      const answer = map[code] ?? "unknown";
+      return answer === "unknown"
+        ? { undetermined: true }
+        : { undetermined: false, result: answer === "in" };
     },
   };
 }
@@ -50,8 +53,8 @@ describe("content-free system checks (no terminology service needed)", () => {
       '{"resourceType":"AllergyIntolerance","patient":{"reference":"Patient/synthetic-1"},"clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical","code":"active"}]},' +
         '"code":{"coding":[{"system":"http://snomed.info/sct","code":"227493005"}]}}',
     );
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNEXPECTED");
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNKNOWN");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNEXPECTED");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNKNOWN");
     expect(result.valid).toBe(true);
   });
 
@@ -60,7 +63,7 @@ describe("content-free system checks (no terminology service needed)", () => {
       '{"resourceType":"AllergyIntolerance","patient":{"reference":"Patient/synthetic-1"},"clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical","code":"active"}]},' +
         '"code":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"7980"}]}}',
     );
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNEXPECTED");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNEXPECTED");
     expect(result.valid).toBe(true);
   });
 
@@ -70,16 +73,16 @@ describe("content-free system checks (no terminology service needed)", () => {
         '"code":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"7980"},' +
         '{"system":"http://snomed.info/sct","code":"7336002"}]}}',
     );
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNEXPECTED");
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNKNOWN");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNEXPECTED");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNKNOWN");
   });
 
   it("warns (not errors) on a KNOWN but unexpected system for an extensible binding", () => {
     const result = check(
       '{"resourceType":"AllergyIntolerance","patient":{"reference":"Patient/synthetic-1"},"clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical","code":"active"}]},' +
-        `"code":{"coding":[{"system":"${ICD10CM_SYSTEM}","code":"T78.40XA"}]}}`,
+        `"code":{"coding":[{"system":"${ICD10CM_URI}","code":"T78.40XA"}]}}`,
     );
-    const finding = result.issues.find((i) => i.code === "CODE_SYSTEM_UNEXPECTED");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNEXPECTED");
     expect(finding?.severity).toBe("warning");
     expect(finding?.type).toBe("code-invalid");
     expect(finding?.expression).toBe("AllergyIntolerance.code.coding[0].system");
@@ -92,7 +95,7 @@ describe("content-free system checks (no terminology service needed)", () => {
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/synthetic-1"},' +
         '"medicationCodeableConcept":{"coding":[{"system":"http://example.org/local-drugs","code":"XYZ"}]}}',
     );
-    const finding = result.issues.find((i) => i.code === "CODE_SYSTEM_UNKNOWN");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNKNOWN");
     expect(finding?.severity).toBe("information");
     expect(finding?.expression).toBe(
       "MedicationRequest.medicationCodeableConcept.coding[0].system",
@@ -105,9 +108,9 @@ describe("content-free system checks (no terminology service needed)", () => {
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/synthetic-1"},' +
         '"medicationCodeableConcept":{"coding":[{"code":"7980"}]}}',
     );
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNKNOWN");
-    expect(codes(result)).not.toContain("CODE_SYSTEM_UNEXPECTED");
-    expect(codes(result)).not.toContain("CODE_NOT_IN_VALUESET");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNKNOWN");
+    expect(codes(result)).not.toContain("FHIR_CODE_SYSTEM_UNEXPECTED");
+    expect(codes(result)).not.toContain("FHIR_CODE_NOT_IN_VALUESET");
   });
 
   it("walks a list-valued bound element (a repeating CodeableConcept), locating each coding", () => {
@@ -116,15 +119,15 @@ describe("content-free system checks (no terminology service needed)", () => {
         path: "Observation.category",
         valueSet: "http://x/vs",
         strength: "extensible",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ];
     const result = check(
       '{"resourceType":"Observation","status":"final",' +
-        `"category":[{"coding":[{"system":"${ICD10CM_SYSTEM}","code":"Z00"}]}]}`,
+        `"category":[{"coding":[{"system":"${ICD10CM_URI}","code":"Z00"}]}]}`,
       { bindings },
     );
-    const finding = result.issues.find((i) => i.code === "CODE_SYSTEM_UNEXPECTED");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNEXPECTED");
     expect(finding?.expression).toBe("Observation.category[0].coding[0].system");
     expect(finding?.severity).toBe("warning");
   });
@@ -138,7 +141,7 @@ describe("content-free system checks (no terminology service needed)", () => {
         '"method":{"coding":[{"system":"http://example.org/local","code":"m1"}]}}',
       { bindings },
     );
-    expect(codes(result)).toContain("CODE_SYSTEM_UNKNOWN");
+    expect(codes(result)).toContain("FHIR_CODE_SYSTEM_UNKNOWN");
     // `code` is carried so the document is conformant against the built-in Observation element
     // table; `valid` here is asserting that a preferred-strength note does not fail a document.
     expect(result.valid).toBe(true);
@@ -151,28 +154,28 @@ describe("content-free system checks (no terminology service needed)", () => {
         path: "Condition.code",
         valueSet: "http://example.org/vs/snomed-problems",
         strength: "required",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ];
     const result = check(
       '{"resourceType":"Condition","subject":{"reference":"Patient/synthetic-1"},"clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active"}]},' +
-        `"code":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"7980"}]}}`,
+        `"code":{"coding":[{"system":"${RXNORM_URI}","code":"7980"}]}}`,
       { bindings },
     );
-    const finding = result.issues.find((i) => i.code === "CODE_SYSTEM_UNEXPECTED");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_SYSTEM_UNEXPECTED");
     expect(finding?.severity).toBe("error");
     expect(result.valid).toBe(false);
   });
 });
 
 describe("fail-safe: no terminology service → never a false membership error", () => {
-  it("does NOT emit CODE_NOT_IN_VALUESET for an expected-system code with no service", () => {
+  it("does NOT emit FHIR_CODE_NOT_IN_VALUESET for an expected-system code with no service", () => {
     // RxNorm system is expected; without a service we cannot (and must not) judge membership.
     const result = check(
       '{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/synthetic-1"},' +
         '"medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"not-a-real-code"}]}}',
     );
-    expect(codes(result)).not.toContain("CODE_NOT_IN_VALUESET");
+    expect(codes(result)).not.toContain("FHIR_CODE_NOT_IN_VALUESET");
     expect(result.valid).toBe(true);
   });
 });
@@ -186,7 +189,7 @@ describe("membership checks (terminology service supplied)", () => {
         '"medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"0000000"}]}}',
       { terminology: service },
     );
-    const finding = result.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET");
+    const finding = result.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET");
     expect(finding?.severity).toBe("error");
     expect(finding?.expression).toBe("MedicationRequest.medicationCodeableConcept.coding[0]");
     expect(result.valid).toBe(false);
@@ -198,7 +201,7 @@ describe("membership checks (terminology service supplied)", () => {
         '"medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"1049502"}]}}',
       { terminology: service },
     );
-    expect(codes(result)).not.toContain("CODE_NOT_IN_VALUESET");
+    expect(codes(result)).not.toContain("FHIR_CODE_NOT_IN_VALUESET");
     expect(result.valid).toBe(true);
   });
 
@@ -208,16 +211,16 @@ describe("membership checks (terminology service supplied)", () => {
         '"medicationCodeableConcept":{"coding":[{"system":"http://www.nlm.nih.gov/research/umls/rxnorm","code":"9999999"}]}}',
       { terminology: service },
     );
-    expect(codes(result)).not.toContain("CODE_NOT_IN_VALUESET");
+    expect(codes(result)).not.toContain("FHIR_CODE_NOT_IN_VALUESET");
     expect(result.valid).toBe(true);
   });
 
   it("passes the value-set identity to the service, never a resource value", () => {
     const seen: string[] = [];
-    const spy: TerminologyService = {
-      validateCode(req) {
-        seen.push(req.valueSet);
-        return { membership: "unknown" };
+    const spy: FhirTerminologyService = {
+      validateCodeInValueSet(_coding, valueSet) {
+        seen.push(valueSet);
+        return { undetermined: true };
       },
     };
     check(
@@ -234,7 +237,7 @@ describe("binding-strength severity ladder (required→error, extensible→error
 
   function ladder(strength: TerminologyBinding["strength"]) {
     const bindings: TerminologyBinding[] = [
-      { path: "Observation.method", valueSet: "http://x/vs", strength, systems: [SNOMED_SCT] },
+      { path: "Observation.method", valueSet: "http://x/vs", strength, systems: [SNOMED_CT_URI] },
     ];
     return check(
       '{"resourceType":"Observation","status":"final",' +
@@ -246,25 +249,27 @@ describe("binding-strength severity ladder (required→error, extensible→error
 
   it("required not-in → error", () => {
     const r = ladder("required");
-    expect(r.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET")?.severity).toBe("error");
+    expect(r.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET")?.severity).toBe("error");
     expect(r.valid).toBe(false);
   });
 
   it("extensible not-in → error (error-unless-justified)", () => {
     const r = ladder("extensible");
-    expect(r.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET")?.severity).toBe("error");
+    expect(r.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET")?.severity).toBe("error");
     expect(r.valid).toBe(false);
   });
 
   it("preferred not-in → warning (never flips validity)", () => {
     const r = ladder("preferred");
-    expect(r.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET")?.severity).toBe("warning");
+    expect(r.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET")?.severity).toBe("warning");
     expect(r.valid).toBe(true);
   });
 
   it("example not-in → information, NEVER an error (rebinding an example code cannot fail)", () => {
     const r = ladder("example");
-    expect(r.issues.find((i) => i.code === "CODE_NOT_IN_VALUESET")?.severity).toBe("information");
+    expect(r.issues.find((i) => i.code === "FHIR_CODE_NOT_IN_VALUESET")?.severity).toBe(
+      "information",
+    );
     expect(r.valid).toBe(true);
   });
 
@@ -274,15 +279,15 @@ describe("binding-strength severity ladder (required→error, extensible→error
         path: "Observation.method",
         valueSet: "http://x/vs",
         strength: "example",
-        systems: [SNOMED_SCT],
+        systems: [SNOMED_CT_URI],
       },
     ];
     const r = check(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
-        `"method":{"coding":[{"system":"${ICD10CM_SYSTEM}","code":"Z00"}]}}`,
+        `"method":{"coding":[{"system":"${ICD10CM_URI}","code":"Z00"}]}}`,
       { bindings },
     );
-    expect(codes(r)).not.toContain("CODE_SYSTEM_UNEXPECTED");
+    expect(codes(r)).not.toContain("FHIR_CODE_SYSTEM_UNEXPECTED");
     // `code` is carried so the document is conformant against the built-in Observation element
     // table; `valid` here is asserting that an example-strength binding never fails a document.
     expect(r.valid).toBe(true);

@@ -6,18 +6,17 @@ import {
   FhirSafetyError,
   getAllProperties,
   getProperty,
-  ISSUE_CODES,
+  FHIR_WARNING_CODES,
   isRetracted,
   nodesEquivalent,
   parseResource,
   parseResourceXml,
   primitive,
   readSafety,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   shadowedProperties,
   validateResource,
-  type FhirIssue,
 } from "../src/index.js";
 
 /**
@@ -44,32 +43,33 @@ const RETRACTION_FIRST =
   '{"resourceType":"Observation","status":"entered-in-error","code":{"text":"synthetic panel"},' +
   '"status":"final"}';
 
-function codes(issues: readonly FhirIssue[]): string[] {
+function codes(issues: readonly { readonly code: string }[]): string[] {
   return issues.map((issue) => issue.code);
 }
 
 describe("a repeated property name is read, flagged, and never silently resolved", () => {
   it("keeps the shadowed member instead of discarding it", () => {
-    const { resource } = parseResource(RETRACTION_LAST);
+    const resource = parseResource(RETRACTION_LAST);
     expect(
       getAllProperties(resource, "status").map((n) => (n.kind === "primitive" ? n.value : n)),
     ).toEqual(["final", "entered-in-error"]);
   });
 
-  it("raises DUPLICATE_PROPERTY at the element's location", () => {
-    const { issues } = parseResource(RETRACTION_LAST);
+  it("raises FHIR_DUPLICATE_PROPERTY at the element's location", () => {
+    const issues = parseResource(RETRACTION_LAST).warnings;
     expect(issues).toContainEqual({
-      code: ISSUE_CODES.DUPLICATE_PROPERTY,
-      severity: "warning",
-      expression: "Observation.status",
+      code: FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
+      message: expect.any(String) as string,
+      position: { expression: "Observation.status" },
     });
   });
 
   it("leaves a conformant document untouched: no issue, no duplicates key", () => {
-    const { resource, issues } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic panel"}}',
     );
-    expect(codes(issues)).not.toContain(ISSUE_CODES.DUPLICATE_PROPERTY);
+    const issues = resource.warnings;
+    expect(codes(issues)).not.toContain(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
     expect(resource.duplicates).toBeUndefined();
     expect(shadowedProperties(resource, "Observation")).toEqual([]);
     // A node built without duplicates is structurally identical to one built with an empty list, so
@@ -80,7 +80,7 @@ describe("a repeated property name is read, flagged, and never silently resolved
   });
 
   it("still returns the first member from the single-value lookup (the wins rule is unchanged)", () => {
-    const { resource } = parseResource(RETRACTION_LAST);
+    const resource = parseResource(RETRACTION_LAST);
     const status = getProperty(resource, "status");
     expect(status?.kind === "primitive" ? status.value : undefined).toBe("final");
   });
@@ -88,7 +88,7 @@ describe("a repeated property name is read, flagged, and never silently resolved
 
 describe("the safety readout no longer affirms over a value it did not rank", () => {
   it("reports the retraction when it is in the shadowed member (the reported defect)", () => {
-    const { resource } = parseResource(RETRACTION_LAST);
+    const resource = parseResource(RETRACTION_LAST);
     const safety = readSafety(resource);
     expect(safety.retracted).toBe(true);
     expect(safety.negations).toContain("entered-in-error");
@@ -97,7 +97,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   });
 
   it("reports it the same way when the retraction is in the surviving member", () => {
-    const { resource } = parseResource(RETRACTION_FIRST);
+    const resource = parseResource(RETRACTION_FIRST);
     const safety = readSafety(resource);
     // Symmetry is the point: the fix is not a flip to last-wins, which would only move the blind spot.
     expect(safety.retracted).toBe(true);
@@ -105,9 +105,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   });
 
   it("refuses to summarize a duplicate on any element, not only a safety-bearing one", () => {
-    const { resource } = parseResource(
-      '{"resourceType":"Patient","gender":"male","gender":"female"}',
-    );
+    const resource = parseResource('{"resourceType":"Patient","gender":"male","gender":"female"}');
     const safety = readSafety(resource);
     expect(safety.safeToSummarize).toBe(false);
     expect(safety.shadowedProperties).toEqual(["Patient.gender"]);
@@ -115,7 +113,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   });
 
   it("assertSafeToSummarize throws, carrying the location and no value", () => {
-    const { resource } = parseResource(RETRACTION_LAST);
+    const resource = parseResource(RETRACTION_LAST);
     expect(() => {
       assertSafeToSummarize(resource);
     }).toThrow(FhirSafetyError);
@@ -132,7 +130,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   });
 
   it("finds a duplicate nested inside a CodeableConcept, at its nested location", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Condition","clinicalStatus":{"coding":[{"code":"active","code":"resolved"}]}}',
     );
     expect(shadowedProperties(resource, "Condition")).toEqual([
@@ -142,7 +140,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   });
 
   it("finds a duplicate `_`-sibling too", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","_status":{"id":"a"},"_status":{"id":"b"}}',
     );
     expect(shadowedProperties(resource, "Observation")).toEqual(["Observation.status"]);
@@ -152,7 +150,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   it("does not let a duplicate hide an unhandled modifierExtension", () => {
     // The second `extension` member carries the modifier; a reader that dropped it would report the
     // resource as safe to flatten.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","extension":[],' +
         '"extension":[{"modifierExtension":[{"url":"http://example.org/synthetic"}]}]}',
     );
@@ -162,7 +160,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
   });
 
   it("keeps the retraction read fail-safe on verificationStatus as well", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":"confirmed"}]},' +
         '"verificationStatus":{"coding":[{"code":"entered-in-error"}]}}',
     );
@@ -179,7 +177,7 @@ describe("the safety readout no longer affirms over a value it did not rank", ()
  */
 describe("every negation kind is read across all the values written for its element", () => {
   it("finds `refuted` in a shadowed verificationStatus", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":"confirmed"}]},' +
         '"verificationStatus":{"coding":[{"code":"refuted"}]}}',
     );
@@ -187,32 +185,34 @@ describe("every negation kind is read across all the values written for its elem
   });
 
   it("finds a retraction in a duplicate `code` inside one Coding", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Condition",' +
         '"verificationStatus":{"coding":[{"code":"confirmed","code":"entered-in-error"}]}}',
     );
     const safety = readSafety(resource);
     expect(safety.retracted).toBe(true);
     expect(safety.negations).toContain("entered-in-error");
-    expect(validateResource(resource).issues.map((i) => i.code)).toContain("RETRACTED_RESOURCE");
+    expect(validateResource(resource).issues.map((i) => i.code)).toContain(
+      "FHIR_RETRACTED_RESOURCE",
+    );
   });
 
   it("finds `not-taken` in a shadowed MedicationStatement status", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationStatement","status":"completed","status":"not-taken"}',
     );
     expect(readSafety(resource).negations).toContain("not-taken");
   });
 
   it("finds `not-done` in a shadowed Immunization status", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Immunization","status":"completed","status":"not-done"}',
     );
     expect(readSafety(resource).negations).toContain("not-done");
   });
 
   it("finds `do-not-perform` in a shadowed doNotPerform, and surfaces it as true", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"MedicationRequest","status":"active","doNotPerform":false,' +
         '"doNotPerform":true}',
     );
@@ -223,7 +223,7 @@ describe("every negation kind is read across all the values written for its elem
 
   it("finds a recorded no-known-allergy in a shadowed AllergyIntolerance code", () => {
     // SNOMED CT 716186003 "No known allergy", the one concept this library encodes by identity.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"AllergyIntolerance","code":{"text":"synthetic"},' +
         '"code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}}',
     );
@@ -233,7 +233,7 @@ describe("every negation kind is read across all the values written for its elem
   });
 
   it("leaves a conformant multi-coding CodeableConcept reading exactly as before", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Condition","clinicalStatus":{"coding":[' +
         '{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active"},' +
         '{"system":"http://example.org/local","code":"A"}]}}',
@@ -250,17 +250,17 @@ describe("the `_`-sibling resolves a repeated name the same way the rest of the 
     '{"resourceType":"Patient","birthDate":"1970-01-01","_birthDate":{"id":"a","id":"b"}}';
 
   it("is first-wins, not last-wins (one rule across the whole codec)", () => {
-    const { resource } = parseResource(META_DUP);
+    const resource = parseResource(META_DUP);
     const birthDate = getProperty(resource, "birthDate");
     expect(birthDate?.kind === "primitive" ? birthDate.id : undefined).toBe("a");
   });
 
   it("reports it rather than dropping it in silence", () => {
-    const { issues } = parseResource(META_DUP);
+    const issues = parseResource(META_DUP).warnings;
     expect(issues).toContainEqual({
-      code: ISSUE_CODES.DUPLICATE_PROPERTY,
-      severity: "warning",
-      expression: "Patient.birthDate.id",
+      code: FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY,
+      message: expect.any(String) as string,
+      position: { expression: "Patient.birthDate.id" },
     });
   });
 
@@ -268,27 +268,30 @@ describe("the `_`-sibling resolves a repeated name the same way the rest of the 
     // A primitive's `_`-sibling is an R4 Element (`id` and `extension`, never `modifierExtension`),
     // so nothing in it can make a safety verdict wrong. The read issue is the whole of the report:
     // no model slot, no validation error, no refusal. Pinned so the doc claim stays executable.
-    const { resource } = parseResource(META_DUP);
+    const resource = parseResource(META_DUP);
     expect(readSafety(resource).shadowedProperties).toEqual([]);
     expect(readSafety(resource).safeToSummarize).toBe(true);
     expect(validateResource(resource).issues.map((i) => i.code)).not.toContain(
-      "DUPLICATE_PROPERTY",
+      "FHIR_DUPLICATE_PROPERTY",
     );
   });
 });
 
 describe("a location is reported once per element, however many members shadowed it", () => {
   it("collapses a repeated name and a repeated `_`-sibling onto one location", () => {
-    const { resource, issues } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","status":"amended",' +
         '"_status":{"id":"a"},"_status":{"id":"b"}}',
     );
+    const issues = resource.warnings;
     expect(
-      issues.filter((i) => i.code === ISSUE_CODES.DUPLICATE_PROPERTY).map((i) => i.expression),
+      issues
+        .filter((i) => i.code === FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY)
+        .map((i) => i.position.expression),
     ).toEqual(["Observation.status"]);
     expect(readSafety(resource).shadowedProperties).toEqual(["Observation.status"]);
     expect(
-      validateResource(resource).issues.filter((i) => i.code === "DUPLICATE_PROPERTY"),
+      validateResource(resource).issues.filter((i) => i.code === "FHIR_DUPLICATE_PROPERTY"),
     ).toHaveLength(1);
   });
 
@@ -296,7 +299,7 @@ describe("a location is reported once per element, however many members shadowed
     // `code` is repeated, and each of the two `code` objects repeats `text`. That is two distinct
     // defects on two distinct objects; FHIRPath cannot tell the objects apart, so the two locations
     // read identically. Collapsing them would claim one defect where the document has two.
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","code":{"text":"a","text":"b"},"code":{"text":"c","text":"d"}}',
     );
     // Walk order: the surviving `code` object's own duplicate, then the repeated `code` itself,
@@ -310,13 +313,13 @@ describe("a location is reported once per element, however many members shadowed
 });
 
 describe("the validator rejects a document that broke the unique-name rule", () => {
-  it("emits DUPLICATE_PROPERTY as an error and reports the resource invalid", () => {
-    const { resource } = parseResource(RETRACTION_LAST);
+  it("emits FHIR_DUPLICATE_PROPERTY as an error and reports the resource invalid", () => {
+    const resource = parseResource(RETRACTION_LAST);
     const { issues, valid } = validateResource(resource);
     expect(valid).toBe(false);
     expect(issues).toContainEqual(
       expect.objectContaining({
-        code: "DUPLICATE_PROPERTY",
+        code: "FHIR_DUPLICATE_PROPERTY",
         severity: "error",
         type: "structure",
         expression: "Observation.status",
@@ -325,11 +328,11 @@ describe("the validator rejects a document that broke the unique-name rule", () 
   });
 
   it("still surfaces the retraction, located at status, from the shadowed member", () => {
-    const { resource } = parseResource(RETRACTION_LAST);
+    const resource = parseResource(RETRACTION_LAST);
     const { issues } = validateResource(resource);
     expect(issues).toContainEqual(
       expect.objectContaining({
-        code: "RETRACTED_RESOURCE",
+        code: "FHIR_RETRACTED_RESOURCE",
         severity: "information",
         expression: "Observation.status",
       }),
@@ -340,12 +343,12 @@ describe("the validator rejects a document that broke the unique-name rule", () 
 describe("the write path refuses rather than narrows, and equivalence stays honest", () => {
   it("refuses rather than emitting one member per name", () => {
     // Emitting the survivor alone was the silence this whole file exists about, arriving one layer
-    // later: `DUPLICATE_PROPERTY`, the validation error and the safety refusal are all findings
+    // later: `FHIR_DUPLICATE_PROPERTY`, the validation error and the safety refusal are all findings
     // about the INPUT, and the output was a different document carrying none of them.
-    const { resource } = parseResource(RETRACTION_LAST);
+    const resource = parseResource(RETRACTION_LAST);
     expect(() => serializeResource(resource)).toThrow(
       expect.objectContaining({
-        code: SERIALIZE_ERROR_CODES.UNSERIALIZABLE_SHADOWED_PROPERTY,
+        code: FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY,
         locations: ["Observation.status"],
       }),
     );
@@ -357,14 +360,14 @@ describe("the write path refuses rather than narrows, and equivalence stays hone
       '<Observation xmlns="http://hl7.org/fhir"><status value="final"/>' +
         '<code><text value="synthetic panel"/></code></Observation>',
     );
-    expect(nodesEquivalent(json.resource, xml.resource)).toBe(false);
+    expect(nodesEquivalent(json, xml)).toBe(false);
     // Without the duplicate the two wire formats agree, so the `false` above is the duplicate, not a
     // mapping difference. The same document with the repeated name written once, rather than the
     // writer's output, since the writer no longer emits one.
     const clean = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic panel"}}',
     );
-    expect(codes(clean.issues)).not.toContain(ISSUE_CODES.DUPLICATE_PROPERTY);
-    expect(nodesEquivalent(clean.resource, xml.resource)).toBe(true);
+    expect(codes(clean.warnings)).not.toContain(FHIR_WARNING_CODES.FHIR_DUPLICATE_PROPERTY);
+    expect(nodesEquivalent(clean, xml)).toBe(true);
   });
 });

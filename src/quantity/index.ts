@@ -14,15 +14,15 @@
  *   for `MedicationRequest`/`MedicationStatement` ({@link ./dose.js}).
  *
  * The matching *validation* side ({@link ../validate/quantity.js}, reached through `validateResource`)
- * emits `UCUM_UNIT_UNRECOGNIZED`, `VITAL_SIGN_UNIT_NONCONFORMANT`, and `VALUE_TYPE_UNEXPECTED`.
+ * emits `FHIR_UCUM_UNIT_UNRECOGNIZED`, `FHIR_VITAL_SIGN_UNIT_NONCONFORMANT`, and `FHIR_VALUE_TYPE_UNEXPECTED`.
  */
 
 export {
-  LOINC_SYSTEM,
-  OBSERVATION_CATEGORY_SYSTEM,
+  LOINC_URI,
+  OBSERVATION_CATEGORY_URI,
   readQuantity,
   requiredVitalSignUnits,
-  UCUM_SYSTEM,
+  UCUM_URI,
   validateUcumShape,
   VITAL_SIGN_UNITS,
   VITAL_SIGNS_CATEGORY,

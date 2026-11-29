@@ -70,7 +70,7 @@ describe("the peak memory of a read of a small resource", () => {
     const bytes = Buffer.byteLength(texts[0] as string);
     let sink = 0;
     const read = (i: number): void => {
-      sink += parseResource(texts[i % texts.length] as string).issues.length + 1;
+      sink += parseResource(texts[i % texts.length] as string).warnings.length + 1;
     };
     for (let i = 0; i < WARMUP; i++) read(i);
     const floor = medianGrowth(gc, () => {

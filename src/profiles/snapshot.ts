@@ -20,11 +20,12 @@
  * are not modeled, slice *membership* is resolved from the slice element and any descendant
  * `fixed`/`pattern` constraints, a re-slice's included (see {@link ./slicing.js}), which covers the
  * US Core slice shapes, but a profile that re-slices an inherited slice is out of scope here, and
- * it is not reported `PROFILE_SLICE_UNCHECKED`.
+ * it is not reported `FHIR_PROFILE_SLICE_UNCHECKED`.
  *
  * @packageDocumentation
  */
 
+import { FHIR_PROFILE_ERROR_CODES, type FhirProfileErrorCode } from "./errors.js";
 import type {
   ElementConstraint,
   ElementDefinition,
@@ -49,12 +50,17 @@ export type BaseResolver = (canonicalUrl: string) => StructureDefinition | undef
  * ```
  */
 export class FhirProfileError extends Error {
+  /** Why snapshot generation failed. */
+  public readonly code: FhirProfileErrorCode;
+
   /**
-   * @param message - A value-free description of why snapshot generation failed.
+   * @param code - Why snapshot generation failed.
+   * @param message - A value-free description of it.
    */
-  public constructor(message: string) {
+  public constructor(code: FhirProfileErrorCode, message: string) {
     super(message);
     this.name = "FhirProfileError";
+    this.code = code;
   }
 }
 
@@ -65,7 +71,7 @@ function mergeElement(base: ElementDefinition, diff: ElementDefinition): Element
   // above the element's own upper bound. A profile derives by *constraining* (profiling.html): its
   // `min` may raise the inherited one and may not lower it, so a differential stating a smaller
   // bound is an invalid profile rather than a relaxation to honor. Overlaying it verbatim retires a
-  // `CARDINALITY_MIN` the base element earned, silently and with `valid` moving `false` to `true`,
+  // `FHIR_CARDINALITY_MIN` the base element earned, silently and with `valid` moving `false` to `true`,
   // which is the one direction this library refuses to move in. Taking the maximum is lenient on the
   // malformed profile (it is not refused, there being no channel here to report it on) and fail-safe
   // on the instance. It is also what keeps every widening of the `min` READ additive: a newly-read
@@ -150,11 +156,15 @@ function baseSnapshot(
   const base = resolve(profile.baseDefinition);
   if (base === undefined) {
     throw new FhirProfileError(
+      FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_BASE_UNRESOLVED,
       `cannot generate snapshot for ${profile.url}: base definition is not resolvable`,
     );
   }
   if (seen.has(base.url)) {
-    throw new FhirProfileError(`baseDefinition cycle detected at ${base.url}`);
+    throw new FhirProfileError(
+      FHIR_PROFILE_ERROR_CODES.FHIR_PROFILE_BASE_CYCLE,
+      `baseDefinition cycle detected at ${base.url}`,
+    );
   }
   return generateSnapshot(base, resolve, new Set([...seen, profile.url]));
 }

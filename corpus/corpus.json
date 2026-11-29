@@ -255,7 +255,7 @@
       "path": "r4/examples/basic-example.json",
       "bytes": 2175,
       "sha256": "c896f26ecb818918b26b85f93e5f260181a3ce72f0db7d0e97ac12e040dfa2b3",
-      "exclude": "real disagreement this library cannot currently resolve: it carries a modifierExtension this library does not understand, so validateResource emits UNHANDLED_MODIFIER_EXTENSION (error) where the oracle resolves the definition and is clean. Refusing to affirm is the conservative direction and is deliberately NOT relaxed to make the corpus agree."
+      "exclude": "real disagreement this library cannot currently resolve: it carries a modifierExtension this library does not understand, so validateResource emits FHIR_UNHANDLED_MODIFIER_EXTENSION (error) where the oracle resolves the definition and is clean. Refusing to affirm is the conservative direction and is deliberately NOT relaxed to make the corpus agree."
     },
     {
       "id": "fhir-test-cases/r4/examples/binary-example.json",

@@ -17,11 +17,11 @@ import {
   modifierElements,
   parseResource,
   primitive,
-  RXNORM_SYSTEM,
+  RXNORM_URI,
   shadowedProperties,
   unhandledModifierExtensions,
   validateResource,
-  type TerminologyService,
+  type FhirTerminologyService,
   type ValidationResult,
 } from "../src/index.js";
 import { writesProperty } from "../src/model/node.js";
@@ -31,7 +31,7 @@ import { shareSafetyWalks } from "../src/safety/status.js";
 const ORDER =
   '{"resourceType":"MedicationRequest","status":"active","intent":"order",' +
   '"subject":{"reference":"Patient/synthetic-1"},' +
-  `"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_SYSTEM}","code":"7980"}]},` +
+  `"medicationCodeableConcept":{"coding":[{"system":"${RXNORM_URI}","code":"7980"}]},` +
   '"modifierExtension":[{"url":"http://example.org/m","valueBoolean":true}]}';
 
 /** A retracted Observation, written with a repeated name and an array wrapper. */
@@ -41,16 +41,16 @@ const RETRACTED =
 
 describe("validateResource shares the safety walks within one call", () => {
   it("answers a call made inside a call exactly as the same call made on its own", () => {
-    const inner = parseResource(RETRACTED).resource;
+    const inner = parseResource(RETRACTED);
     const alone = validateResource(inner);
     let nested: ValidationResult | undefined;
-    const service: TerminologyService = {
-      validateCode() {
+    const service: FhirTerminologyService = {
+      validateCodeInValueSet() {
         nested = validateResource(inner);
-        return { membership: "unknown" };
+        return { undetermined: true };
       },
     };
-    const outer = parseResource(ORDER).resource;
+    const outer = parseResource(ORDER);
     const withService = validateResource(outer, { terminology: service });
 
     expect(nested?.issues).toEqual(alone.issues);
@@ -59,7 +59,7 @@ describe("validateResource shares the safety walks within one call", () => {
   });
 
   it("hands every accessor's caller a list of its own while a walk is shared", () => {
-    const resource = parseResource(RETRACTED).resource;
+    const resource = parseResource(RETRACTED);
     shareSafetyWalks(() => {
       const first = arrayWrappedScalars(resource, "Observation");
       first.push("written by the caller");
@@ -73,7 +73,7 @@ describe("validateResource shares the safety walks within one call", () => {
   });
 
   it("returns what the run returns, and keeps nothing once it has", () => {
-    const resource = parseResource(ORDER).resource;
+    const resource = parseResource(ORDER);
     const inside = shareSafetyWalks(() => unhandledModifierExtensions(resource, "X"));
     expect(inside).toEqual(["X.modifierExtension[0]"]);
     expect(unhandledModifierExtensions(resource, "X")).toEqual(inside);

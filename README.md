@@ -41,7 +41,7 @@ valid can read invalid. The changelog sets out each change.
 What it covers, against FHIR R4 (`4.0.1`): reading and writing JSON and XML into one immutable
 model; validation in layers (structure, cardinality, value domains, R4's own constraints on the
 eleven modeled resource types, Quantity and UCUM, binding strength, and profiles you supply or author
-with `defineProfile`, including their FHIRPath invariants); the `readSafety` and
+with `defineFhirProfile`, including their FHIRPath invariants); the `readSafety` and
 `assertSafeToSummarize` safety readout; and Bundles, references and streaming Bulk Data NDJSON.
 
 Not covered yet: typed per-resource models (the built-in structural schemas cover the base elements
@@ -50,11 +50,11 @@ plus the eleven modeled resource types: `Patient`, `Observation`, `DiagnosticRep
 `Procedure` and `DocumentReference`), `profile` slicing discriminators, a `type` discriminator whose
 answer the document does not hold (a reference that leaves the resource and its Bundle, a target
 profile you did not supply), and the R5 `position` discriminator (each reported
-`PROFILE_SLICE_UNCHECKED` with its reason, and the slices' own constraints are then not checked),
+`FHIR_PROFILE_SLICE_UNCHECKED` with its reason, and the slices' own constraints are then not checked),
 FHIRPath outside the supported subset (reported
-`INVARIANT_UNCHECKED`, never passed), a profile's type profiles, constraining target profiles,
+`FHIR_INVARIANT_UNCHECKED`, never passed), a profile's type profiles, constraining target profiles,
 non-numeric value ranges, bindings beyond the structural schema's and what the profile model does
-not read (each reported `PROFILE_CONSTRAINT_UNCHECKED` with its kind, never passed), bundled terminology or US Core content, validation of R4B
+not read (each reported `FHIR_PROFILE_CONSTRAINT_UNCHECKED` with its kind, never passed), bundled terminology or US Core content, validation of R4B
 (`4.3.0`), R5 and DSTU2 content against its own version's definitions (such a document is read, since
 the model is schema-free, and validated as R4), spec-clean JSON written from a model read out of XML,
 unit conversion, and executing a transaction Bundle. The current limits page on
@@ -97,10 +97,11 @@ const document = `{
   }
 }`;
 
-const { resource, issues } = parseResource(document);
+const resource = parseResource(document);
+const warnings = resource.warnings;
 
 // The magnitude was written 120.0: the read keeps that exact form and says the protection mattered.
-issues.map((issue) => issue.code); // => ["DECIMAL_PRECISION_AT_RISK"]
+warnings.map((warning) => warning.code); // => ["FHIR_DECIMAL_PRECISION_AT_RISK"]
 
 // Branch on the value[x] type before touching a magnitude, and compare on the UCUM code.
 const reading = readObservationValue(resource);
@@ -127,7 +128,7 @@ fast-check generators of synthetic resources for property-testing your own code;
   its exact text (`FhirDecimal`, `FhirInteger64`) and never passes through a JavaScript number.
 - **Validate.** `validateResource` returns `valid`, the issues, and `toOperationOutcome()` to render
   them as an `OperationOutcome`. Pass the `profiles` you load with `loadStructureDefinition` or
-  author with `defineProfile`, and a `terminology` service of your own for code validity.
+  author with `defineFhirProfile`, and a `terminology` service of your own for code validity.
 - **Read status and negation.** `readSafety` surfaces status, modifiers, and negations.
   `assertSafeToSummarize` throws `FhirSafetyError`, carrying locations only, when a resource holds
   something it cannot summarize honestly, such as a `modifierExtension` it does not understand.
@@ -146,8 +147,8 @@ as PHI.
 - **It works in memory.** It reads, validates, and writes in memory and nothing else. It opens no
   socket, writes nothing to disk, and fetches nothing at run time; it has zero runtime dependencies,
   imports no Node built-in, and calls no terminology service unless you pass one in.
-- **Diagnostics carry no values.** An issue is a code and a FHIRPath location, never the value it
-  was raised over. A location can repeat an element name the document supplied when that name has
+- **Diagnostics carry no values.** A warning on a parsed resource, and a validation issue, is a
+  code, a fixed message, and a FHIRPath location, never the value it was raised over. A location can repeat an element name the document supplied when that name has
   the published form of a FHIR name, so treat a location as derived from the document.
 - **The XML reader accepts plain XML only.** Anything else is refused with a typed `FhirXmlError`
   that carries a code and an offset into the input string (in UTF-16 code units, not bytes), never a

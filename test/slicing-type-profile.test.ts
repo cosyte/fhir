@@ -26,11 +26,11 @@ import { req } from "./_util.js";
  */
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** Each finding as `[code, location]`, information findings included. */
@@ -38,10 +38,10 @@ function findings(issues: readonly ValidationIssue[]): [string, string][] {
   return issues.map((i) => [i.code, i.expression]);
 }
 
-/** The `PROFILE_SLICE_UNCHECKED` findings, each with its reason. */
+/** The `FHIR_PROFILE_SLICE_UNCHECKED` findings, each with its reason. */
 function unchecked(issues: readonly ValidationIssue[]): [string, string | undefined][] {
   return issues
-    .filter((i) => i.code === "PROFILE_SLICE_UNCHECKED")
+    .filter((i) => i.code === "FHIR_PROFILE_SLICE_UNCHECKED")
     .map((i) => [i.expression, i.sliceReason]);
 }
 
@@ -134,14 +134,14 @@ describe("a type discriminator on a choice element is decided from the choice su
       valueQuantity: { value: 1, unit: "fake-unit", system: "http://example.org/not-ucum" },
     });
     expect(findings(collectProfileIssues(obs, valueByType))).toEqual([
-      ["PROFILE_FIXED_MISMATCH", "Observation.value[x].system"],
+      ["FHIR_PROFILE_FIXED_MISMATCH", "Observation.value[x].system"],
     ]);
   });
 
   it("applies a slice's constraints to its members alone", () => {
     const obs = parse({ resourceType: "Observation", valueCodeableConcept: { text: "fake" } });
     expect(findings(collectProfileIssues(obs, valueByType))).toEqual([
-      ["CARDINALITY_MIN", "Observation.value[x].coding"],
+      ["FHIR_CARDINALITY_MIN", "Observation.value[x].coding"],
     ]);
   });
 
@@ -170,9 +170,9 @@ describe("a type discriminator on a choice element is decided from the choice su
     });
     // The sliced element itself narrows `effective[x]` to dateTime, so a Period breaks it too.
     expect(findings(collectProfileIssues(obs, effectiveByType))).toEqual([
-      ["PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],
-      ["PROFILE_SLICE_UNMATCHED", "Observation.effective[x][0]"],
-      ["CARDINALITY_MIN", "Observation.effective[x]:effectiveDateTime"],
+      ["FHIR_PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.effective[x][0]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.effective[x]:effectiveDateTime"],
     ]);
   });
 
@@ -184,8 +184,8 @@ describe("a type discriminator on a choice element is decided from the choice su
       effectivePeriod: { start: "2020-01-01" },
     });
     const codes = validateResource(obs, { profiles: [effectiveByType] }).issues.map((i) => i.code);
-    expect(codes).toContain("PROFILE_SLICE_UNMATCHED");
-    expect(codes).not.toContain("PROFILE_SLICE_UNCHECKED");
+    expect(codes).toContain("FHIR_PROFILE_SLICE_UNMATCHED");
+    expect(codes).not.toContain("FHIR_PROFILE_SLICE_UNCHECKED");
   });
 
   it("reads the choice suffix from an XML document too", () => {
@@ -193,12 +193,12 @@ describe("a type discriminator on a choice element is decided from the choice su
       '<Observation xmlns="http://hl7.org/fhir"><status value="final"/>' +
       '<code><text value="fake"/></code><effectivePeriod><start value="2020-01-01"/>' +
       "</effectivePeriod></Observation>";
-    const obs = parseResourceXml(xml).resource;
+    const obs = parseResourceXml(xml);
     // The sliced element itself narrows `effective[x]` to dateTime, so a Period breaks it too.
     expect(findings(collectProfileIssues(obs, effectiveByType))).toEqual([
-      ["PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],
-      ["PROFILE_SLICE_UNMATCHED", "Observation.effective[x][0]"],
-      ["CARDINALITY_MIN", "Observation.effective[x]:effectiveDateTime"],
+      ["FHIR_PROFILE_TYPE_MISMATCH", "Observation.effective[x]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.effective[x][0]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.effective[x]:effectiveDateTime"],
     ]);
   });
 });
@@ -237,7 +237,7 @@ describe("a type discriminator on a resource is decided from its resourceType", 
       entry: [{ resource: { resourceType: "Patient", id: "fake-1" } }],
     });
     expect(findings(collectProfileIssues(bundle, entryByType))).toEqual([
-      ["CARDINALITY_MIN", "Bundle.entry.fullUrl"],
+      ["FHIR_CARDINALITY_MIN", "Bundle.entry.fullUrl"],
     ]);
   });
 
@@ -253,11 +253,11 @@ describe("a type discriminator on a resource is decided from its resourceType", 
     });
     expect(
       findings(collectProfileIssues(bundle, entryByType)).filter(
-        ([code]) => code !== "CARDINALITY_MIN",
+        ([code]) => code !== "FHIR_CARDINALITY_MIN",
       ),
     ).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Bundle.entry[1]"],
-      ["PROFILE_SLICE_UNMATCHED", "Bundle.entry[2]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Bundle.entry[1]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Bundle.entry[2]"],
     ]);
   });
 
@@ -268,8 +268,8 @@ describe("a type discriminator on a resource is decided from its resourceType", 
       entry: [{ fullUrl: "urn:uuid:fake-1" }],
     });
     expect(findings(collectProfileIssues(bundle, entryByType))).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Bundle.entry[0]"],
-      ["CARDINALITY_MIN", "Bundle.entry:patient"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Bundle.entry[0]"],
+      ["FHIR_CARDINALITY_MIN", "Bundle.entry:patient"],
     ]);
   });
 
@@ -305,7 +305,7 @@ describe("a type discriminator on a resource is decided from its resourceType", 
       ],
     });
     expect(findings(collectInvariantIssues(bundle, withInvariant))).toEqual([
-      ["INVARIANT_VIOLATED", "Bundle.entry[0].resource"],
+      ["FHIR_INVARIANT_VIOLATED", "Bundle.entry[0].resource"],
     ]);
   });
 });
@@ -350,8 +350,8 @@ describe("a type discriminator through resolve()", () => {
       hasMember: [{ reference: "#o1" }, { reference: "#q1" }],
     });
     expect(findings(collectProfileIssues(obs, memberByType))).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Observation.hasMember[1]"],
-      ["CARDINALITY_MIN", "Observation.hasMember[0].display"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.hasMember[1]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.hasMember[0].display"],
     ]);
   });
 
@@ -640,8 +640,8 @@ describe("type and profile discriminators: the edges", () => {
       ],
     });
     expect(findings(collectProfileIssues(obs, componentByType))).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Observation.component[1]"],
-      ["CARDINALITY_MIN", "Observation.component[0].interpretation"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.component[1]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].interpretation"],
     ]);
   });
 
@@ -691,7 +691,7 @@ describe("type and profile discriminators: the edges", () => {
       ],
     });
     expect(findings(collectProfileIssues(bundle, grouped))).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Bundle.entry[1]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Bundle.entry[1]"],
     ]);
   });
 
@@ -735,7 +735,7 @@ describe("type and profile discriminators: the edges", () => {
     });
     expect(
       findings(collectProfileIssues(obs, vitals(coreVitals), { profiles: [supplied] })),
-    ).toEqual([["PROFILE_SLICE_UNMATCHED", "Observation.hasMember[0]"]]);
+    ).toEqual([["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.hasMember[0]"]]);
   });
 
   it("leaves a slice that names no target unconstrained, and any profile slicing unchecked", () => {
@@ -919,7 +919,7 @@ describe("type and profile discriminators: the bounds of what is decided", () =>
     // Decided: the member is an Observation. Its conformance to the profile is not checked.
     expect(
       findings(collectProfileIssues(member, sd, { profiles: [of("1", "Observation")] })),
-    ).toEqual([["PROFILE_CONSTRAINT_UNCHECKED", "Observation.hasMember"]]);
+    ).toEqual([["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.hasMember"]]);
     expect(
       unchecked(
         collectProfileIssues(member, sd, {
@@ -959,7 +959,7 @@ describe("type and profile discriminators: the bounds of what is decided", () =>
       ],
     });
     expect(findings(collectProfileIssues(obs, containedByType))).toEqual([
-      ["PROFILE_SLICE_UNMATCHED", "Observation.contained[1]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.contained[1]"],
     ]);
   });
 
@@ -1044,8 +1044,8 @@ describe("type and profile discriminators: the bounds of what is decided", () =>
     });
     // The Patient is assigned to the slice; its conformance to the slice's profile is not checked.
     const decided = [
-      ["PROFILE_SLICE_UNMATCHED", "Observation.performer[1]"],
-      ["PROFILE_CONSTRAINT_UNCHECKED", "Observation.performer[0]"],
+      ["FHIR_PROFILE_SLICE_UNMATCHED", "Observation.performer[1]"],
+      ["FHIR_PROFILE_CONSTRAINT_UNCHECKED", "Observation.performer[0]"],
     ];
     const unavailable = [["Observation.performer", SLICE_UNCHECKED_REASONS.PROFILE_UNAVAILABLE]];
     const resolve = (url: string) => (url === genderedPatient.url ? genderedPatient : undefined);
@@ -1156,7 +1156,7 @@ describe("type and profile discriminators: each of several", () => {
     });
     // A member, so not unmatched; and as a member, its other coding breaks the slice's fixed code.
     expect(findings(collectProfileIssues(obs, byCode))).toEqual([
-      ["PROFILE_FIXED_MISMATCH", "Observation.category.coding[0].code"],
+      ["FHIR_PROFILE_FIXED_MISMATCH", "Observation.category.coding[0].code"],
     ]);
   });
 });
@@ -1266,7 +1266,7 @@ describe("a type or profile discriminator path that selects more than one node",
     expect(unchecked(result.issues)).toEqual([]);
     expect(
       result.issues.filter((i) => i.severity === "error").map((i) => [i.code, i.expression]),
-    ).toEqual([["PROFILE_SLICE_UNMATCHED", "Bundle.entry[0]"]]);
+    ).toEqual([["FHIR_PROFILE_SLICE_UNMATCHED", "Bundle.entry[0]"]]);
   });
 
   it("assigns nothing by profile, so an entry with nothing at the path draws no finding", () => {

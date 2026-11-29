@@ -2,7 +2,7 @@ import { expect } from "vitest";
 
 import {
   FhirSerializeError,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   type FhirComplex,
   type FhirNode,
@@ -71,8 +71,8 @@ export function jsonOfModel(node: FhirComplex): string {
   }
   expect(refused).toBeInstanceOf(FhirSerializeError);
   expect([
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_ROOT,
-    SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_NAMESPACE,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_ROOT,
+    FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE,
   ]).toContain((refused as FhirSerializeError).code);
   return json;
 }

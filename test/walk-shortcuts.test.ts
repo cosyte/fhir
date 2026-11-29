@@ -69,7 +69,7 @@ describe("a Coding that repeats a member", () => {
     `"subject":{"reference":"Patient/example-1"}}`;
 
   it("reports an array in a repeated `code` at the Coding", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       condition('{"system":"http://example.org/synth","code":"confirmed","code":["refuted"]}'),
     );
     expect(arrayWrappedScalars(resource, "Condition")).toContain(
@@ -78,7 +78,7 @@ describe("a Coding that repeats a member", () => {
   });
 
   it("reports nothing for a repeated `code` with no array", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       condition('{"system":"http://example.org/synth","code":"confirmed","code":"refuted"}'),
     );
     expect(arrayWrappedScalars(resource, "Condition")).toEqual([]);
@@ -87,7 +87,7 @@ describe("a Coding that repeats a member", () => {
 
 describe("a status read at a resource root", () => {
   it("finds a retraction in a repeated or wrapped `status`, and none elsewhere", () => {
-    const read = (text: string): boolean => isRetracted(parseResource(text).resource);
+    const read = (text: string): boolean => isRetracted(parseResource(text));
     expect(read('{"resourceType":"Observation","status":"final"}')).toBe(false);
     expect(
       read('{"resourceType":"Observation","status":"final","status":"entered-in-error"}'),
@@ -107,18 +107,18 @@ describe("the lists a safety walk collapses", () => {
     const bundle = (intent: string): string =>
       `{"resourceType":"Bundle","type":"collection","entry":[{"resource":${entry(intent)},` +
       `"resource":${entry(intent)}}]}`;
-    expect(readSafety(parseResource(bundle("order")).resource).intents).toEqual([
+    expect(readSafety(parseResource(bundle("order"))).intents).toEqual([
       { code: "order", location: "Bundle.entry[0].resource.intent" },
     ]);
-    expect(readSafety(parseResource(bundle("synth")).resource).unreadableIntents).toEqual([
+    expect(readSafety(parseResource(bundle("synth"))).unreadableIntents).toEqual([
       "Bundle.entry[0].resource.intent",
     ]);
     const unknown = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"x"},' +
         '"synthMember":1,"synthMember":2,"synthOther":3}',
-    ).resource;
+    );
     const elements = validateResource(unknown)
-      .issues.filter((issue) => issue.code === "UNKNOWN_ELEMENT")
+      .issues.filter((issue) => issue.code === "FHIR_UNKNOWN_ELEMENT")
       .map((issue) => issue.expression);
     expect(elements).toEqual(["Observation.synthMember", "Observation.synthOther"]);
   });

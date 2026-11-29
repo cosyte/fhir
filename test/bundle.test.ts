@@ -31,7 +31,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   });
 
   it("classifies transaction as all-or-nothing (atomic)", () => {
-    const { resource } = parseResource(fixture("bundle-transaction.json"));
+    const resource = parseResource(fixture("bundle-transaction.json"));
     const bundle = readBundle(resource);
     expect(bundle.type).toBe("transaction");
     expect(bundle.processing).toBe("atomic");
@@ -47,7 +47,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   });
 
   it("classifies batch as independent: the semantics are genuinely distinct from transaction", () => {
-    const { resource } = parseResource(fixture("bundle-batch.json"));
+    const resource = parseResource(fixture("bundle-batch.json"));
     const bundle = readBundle(resource);
     expect(bundle.type).toBe("batch");
     expect(bundle.processing).toBe("independent");
@@ -72,7 +72,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   });
 
   it("surfaces searchset total as a lexical string, never a JS number", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Bundle","type":"searchset","total":42,"entry":[]}',
     );
     const bundle = readBundle(resource);
@@ -84,7 +84,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   });
 
   it("reads a response entry's status and a document type with no entries", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Bundle","type":"transaction-response","entry":[' +
         '{"response":{"status":"201 Created"}}]}',
     );
@@ -95,7 +95,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   });
 
   it("is lenient: a Bundle with no type / an empty entry reads without throwing", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Bundle","entry":[{},{"fullUrl":"urn:uuid:x"}]}',
     );
     const bundle = readBundle(resource);
@@ -111,9 +111,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   it("tolerates a non-complex entry item (an entry that is not an object)", () => {
     // A fully-scalar entry array is read as a primitive list by the codec; each entry degrades to
     // empty fields rather than throwing.
-    const { resource } = parseResource(
-      '{"resourceType":"Bundle","type":"collection","entry":["x"]}',
-    );
+    const resource = parseResource('{"resourceType":"Bundle","type":"collection","entry":["x"]}');
     const bundle = readBundle(resource);
     expect(bundle.entries).toHaveLength(1);
     expect(nth(bundle.entries, 0).hasResource).toBe(false);
@@ -121,7 +119,7 @@ describe("readBundle: the Bundle model + entry-processing semantics", () => {
   });
 
   it("reads a Bundle with no entry element at all", () => {
-    const { resource } = parseResource('{"resourceType":"Bundle","type":"collection"}');
+    const resource = parseResource('{"resourceType":"Bundle","type":"collection"}');
     const bundle = readBundle(resource);
     expect(bundle.entries).toHaveLength(0);
     expect(bundle.total).toBeUndefined();

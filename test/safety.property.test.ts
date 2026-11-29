@@ -81,12 +81,10 @@ describe("property: a negation survives a round-trip and never collapses to posi
     fc.assert(
       fc.property(fc.constantFrom(...NEGATIONS), (negation) => {
         const json = resourceFor(negation);
-        const before = readSafety(parseResource(json).resource);
+        const before = readSafety(parseResource(json));
         expect(before.negations).toContain(negation);
 
-        const after = readSafety(
-          parseResource(serializeResource(parseResource(json).resource)).resource,
-        );
+        const after = readSafety(parseResource(serializeResource(parseResource(json))));
         // The negation is still there, and the negation set never shrinks to empty (a positive read).
         expect(after.negations).toContain(negation);
         expect(after.negations.length).toBeGreaterThan(0);

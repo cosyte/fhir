@@ -182,12 +182,14 @@ describe("resourceType and resource", () => {
     const [model] = draw(resource(), 1);
     const printed = fc.stringify(model);
     expect(printed.startsWith('parseResource("{\\"resourceType\\":')).toBe(true);
-    expect(printed.endsWith('").resource')).toBe(true);
+    expect(printed.endsWith('")')).toBe(true);
   });
 
-  it("clones by parsing again, so code that changes a resource cannot change the case fast-check replays", () => {
+  it("clones by parsing again, and hands out a frozen model as a parse does", () => {
     const [model] = draw(resource(), 1);
     if (model === undefined) throw new Error("no model");
+    expect(Object.isFrozen(model)).toBe(true);
+    expect(Object.isFrozen(model.properties)).toBe(true);
     const clone = (model as unknown as Record<symbol, () => FhirComplex>)[fc.cloneMethod]?.();
     expect(clone).not.toBe(model);
     expect(clone).toEqual(model);
@@ -326,7 +328,7 @@ describe("resourceJson", () => {
 describe("resourceXml", () => {
   it("always reads with no issue, and carries every spelling", () => {
     const texts = draw(resourceXml(), 300);
-    for (const text of texts) expect(parseResourceXml(text).issues).toEqual([]);
+    for (const text of texts) expect(parseResourceXml(text).warnings).toEqual([]);
     const some = (test: (t: string) => boolean): boolean => texts.some(test);
     expect(some((t) => t.startsWith("<?xml"))).toBe(true);
     expect(some((t) => /^(<\?xml[^>]*>\r?\n)?<(f|fhir|h7):/u.test(t))).toBe(true);
@@ -344,7 +346,7 @@ describe("resourceXml", () => {
     expect(out).toContain(div);
     expect(out).toContain("<f:active value='true'/>");
     expect(out).toContain("<!-- active -->");
-    expect(parseResourceXml(out).issues).toEqual([]);
+    expect(parseResourceXml(out).warnings).toEqual([]);
     expect(styleXml(xml, PLAIN_XML)).toBe(xml);
     const plain =
       '<Patient xmlns="http://hl7.org/fhir"><name><given value="é&quot;\'"/></name></Patient>';

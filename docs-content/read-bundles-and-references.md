@@ -23,14 +23,14 @@ import { parseResource, readBundle } from "@cosyte/fhir";
 const transaction = readBundle(
   parseResource(
     '{"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"urn:uuid:a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5","resource":{"resourceType":"Patient","id":"syn-0001"},"request":{"method":"POST","url":"Patient"}}]}',
-  ).resource,
+  ),
 );
 
 transaction.atomic; // => true
 transaction.processing; // => "atomic"
 transaction.entries.map((entry) => [entry.resourceType, entry.requestMethod, entry.requestUrl]); // => [["Patient", "POST", "Patient"]]
 
-const batch = readBundle(parseResource('{"resourceType":"Bundle","type":"batch"}').resource);
+const batch = readBundle(parseResource('{"resourceType":"Bundle","type":"batch"}'));
 
 batch.atomic; // => false
 batch.processing; // => "independent"
@@ -52,7 +52,7 @@ ways:
 ```ts runnable
 import { buildBundleIndex, parseResource, resolveReference } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"collection","entry":[{"fullUrl":"https://fhir.example.org/Patient/syn-0001","resource":{"resourceType":"Patient","id":"syn-0001","managingOrganization":{"reference":"Organization/syn-org-1"}}}]}',
 );
 
@@ -70,12 +70,12 @@ value, at warning severity:
 ```ts runnable
 import { parseResource, validateResource } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Bundle","type":"collection","entry":[{"fullUrl":"https://fhir.example.org/Patient/syn-0001","resource":{"resourceType":"Patient","id":"syn-0001","managingOrganization":{"reference":"Organization/syn-org-1"}}}]}',
 );
 
 const unresolved = validateResource(resource).issues.filter(
-  (issue) => issue.code === "REFERENCE_UNRESOLVED",
+  (issue) => issue.code === "FHIR_REFERENCE_UNRESOLVED",
 );
 
 unresolved.map((issue) => [issue.severity, issue.expression]); // => [["warning", "Bundle.entry[0].resource.managingOrganization.reference"]]
@@ -89,7 +89,7 @@ A `#fragment` reference resolves only among the resource's own `contained` resou
 ```ts runnable
 import { containedIndex, parseResource, resolveReference } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"contained":[{"resourceType":"Patient","id":"p1"}],"subject":{"reference":"#p1"}}',
 );
 
@@ -108,7 +108,7 @@ reaching whichever came first, and the index lists the repeat:
 ```ts runnable
 import { containedIndex, parseResource, resolveReference } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"contained":[{"resourceType":"Practitioner","id":"syn-pr"},{"resourceType":"Organization","id":"syn-pr"}],"performer":[{"reference":"#syn-pr"}]}',
 );
 
@@ -118,8 +118,8 @@ resolveReference("#syn-pr", { contained }).status; // => "unresolved"
 [...(contained.repeatedIds ?? [])]; // => ["syn-pr"]
 ```
 
-`validateResource` reports the repeat as an error, `CONTAINED_ID_DUPLICATE` at each contained
-resource after the first, and a Bundle's repeated `fullUrl` as `FULLURL_DUPLICATE` where R4's
+`validateResource` reports the repeat as an error, `FHIR_CONTAINED_ID_DUPLICATE` at each contained
+resource after the first, and a Bundle's repeated `fullUrl` as `FHIR_FULLURL_DUPLICATE` where R4's
 `bdl-7` forbids it: at the same `meta.versionId`, outside a `history` Bundle. A slicing that reads the
 type of what the reference names reports itself unchecked, never matched.
 

@@ -4,8 +4,8 @@
  *
  * Why this file exists rather than another `describe` in `fhirpath.test.ts`: the evaluator's own
  * tests grade a collection, and a collection is not a finding. Between them sits
- * `src/profiles/invariants.ts`, which turns "the engine refused" into `INVARIANT_UNCHECKED` at
- * *information* and "the engine answered false" into `INVARIANT_VIOLATED` at *error*, and only the
+ * `src/profiles/invariants.ts`, which turns "the engine refused" into `FHIR_INVARIANT_UNCHECKED` at
+ * *information* and "the engine answered false" into `FHIR_INVARIANT_VIOLATED` at *error*, and only the
  * second makes `validateResource(...).valid` false. A change to how the engine treats the head of a
  * path moves a document between those two outcomes, and nothing under `test/fhirpath*.test.ts` can
  * see it happen.
@@ -20,8 +20,8 @@
  *
  * **The third block pins a cost, not a guarantee.** Where the qualifier does NOT match the focus the
  * engine refuses, and that refusal withdraws a finding this package used to report: `valid` goes
- * `false` to `true` and the constraint is reported at `INVARIANT_UNCHECKED` / information instead of
- * `INVARIANT_VIOLATED` / error. It ships because a generic model that has not established the type
+ * `false` to `true` and the constraint is reported at `FHIR_INVARIANT_UNCHECKED` / information instead of
+ * `FHIR_INVARIANT_VIOLATED` / error. It ships because a generic model that has not established the type
  * has not decided the constraint either, and an unchecked constraint is visible in the
  * `OperationOutcome` where a silent `false` is not. Do not cite this file as evidence that nothing
  * moved: it is the file that pins what moved. The movement is enumerated in
@@ -39,7 +39,7 @@ import {
 import { req } from "./_util.js";
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 /** A caller-supplied profile carrying one root constraint, which is the only way a profile arrives. */
@@ -78,10 +78,10 @@ describe("a type-qualified invariant on a resource of that type is evaluated, no
   const profile = profileWith("Patient", "Patient.name.exists()");
 
   it("reports a violated type-qualified invariant as an error, and the resource as invalid", () => {
-    // THE REGRESSION GUARD. Refusing the qualifier turns this into INVARIANT_UNCHECKED at
+    // THE REGRESSION GUARD. Refusing the qualifier turns this into FHIR_INVARIANT_UNCHECKED at
     // information and flips valid to true on a resource that genuinely violates the constraint.
     const issues = collectInvariantIssues(parse(namelessPatient), profile);
-    expect(issues.map((i) => [i.code, i.severity])).toEqual([["INVARIANT_VIOLATED", "error"]]);
+    expect(issues.map((i) => [i.code, i.severity])).toEqual([["FHIR_INVARIANT_VIOLATED", "error"]]);
     expect(validateResource(parse(namelessPatient), { profiles: [profile] }).valid).toBe(false);
   });
 
@@ -95,19 +95,19 @@ describe("a type-qualified invariant on a resource of that type is evaluated, no
 });
 
 describe("a qualifier the resource does not match stays unchecked, never guessed", () => {
-  it("reports INVARIANT_UNCHECKED at information rather than deciding", () => {
+  it("reports FHIR_INVARIANT_UNCHECKED at information rather than deciding", () => {
     // `Encounter.name.exists()` against a Patient: the engine cannot say whether the qualifier
     // holds, so it refuses and the fail-safe surfaces it. Unchecked is never an error, and never a
     // silent pass either.
     //
     // THIS IS A COST, AND IT IS ROW 1 OF THE RECORD'S WITHDRAWAL TABLE. Pre-change the head was
     // navigated as an ordinary member, selected nothing, `exists()` answered `false`, and this layer
-    // reported INVARIANT_VIOLATED at error with valid=false. The full set of four, each with its
+    // reported FHIR_INVARIANT_VIOLATED at error with valid=false. The full set of four, each with its
     // pre-change control, is `test/profile-invariant-withdrawn-findings.test.ts`.
     const profile = profileWith("Patient", "Encounter.name.exists()");
     const issues = collectInvariantIssues(parse(namelessPatient), profile);
     expect(issues.map((i) => [i.code, i.severity])).toEqual([
-      ["INVARIANT_UNCHECKED", "information"],
+      ["FHIR_INVARIANT_UNCHECKED", "information"],
     ]);
     expect(validateResource(parse(namelessPatient), { profiles: [profile] }).valid).toBe(true);
   });
@@ -117,7 +117,7 @@ describe("an unqualified invariant is unaffected by any of it", () => {
   it("keeps reporting a violation, at error, on the resource that violates it", () => {
     const profile = profileWith("Patient", "name.exists()");
     expect(collectInvariantIssues(parse(namelessPatient), profile).map((i) => i.code)).toEqual([
-      "INVARIANT_VIOLATED",
+      "FHIR_INVARIANT_VIOLATED",
     ]);
     expect(collectInvariantIssues(parse(namedPatient), profile)).toEqual([]);
   });

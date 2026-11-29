@@ -28,7 +28,7 @@ import {
 } from "../src/index.js";
 
 function parse(obj: unknown): FhirComplex {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 function coding(system: string | undefined, code: string): FhirComplex {
@@ -105,7 +105,7 @@ describe("one report per thing said at one location", () => {
     const bundle = (a: string, b: string) =>
       parseResource(
         `{"resourceType":"Bundle","type":"collection","entry":[{"resource":${request(a)},"resource":${request(b)}}]}`,
-      ).resource;
+      );
 
     expect(readSafety(bundle("order", "order")).intents).toEqual([
       { code: "order", location: "Bundle.entry[0].resource.intent" },
@@ -173,12 +173,12 @@ describe("dose and value reads over entries that are not objects", () => {
   });
 
   it("reports an array-wrapped value choice once, however many repeated members carry a wrapper", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},' +
         '"valueQuantity":[{"value":1}],"valueQuantity":[{"value":2}]}',
     );
     const wrapped = validateResource(resource).issues.filter(
-      (i) => i.code === "ARRAY_WRAPPED_CHOICE",
+      (i) => i.code === "FHIR_ARRAY_WRAPPED_CHOICE",
     );
     expect(wrapped.map((i) => i.expression)).toEqual(["Observation.valueQuantity"]);
   });
@@ -198,7 +198,7 @@ describe("dose and value reads over entries that are not objects", () => {
     });
     expect(
       validateResource(observation)
-        .issues.filter((i) => i.code === "VITAL_SIGN_UNIT_NONCONFORMANT")
+        .issues.filter((i) => i.code === "FHIR_VITAL_SIGN_UNIT_NONCONFORMANT")
         .map((i) => i.expression),
     ).toEqual(["Observation.valueQuantity"]);
     expect(getProperty(observation, "category")).toBeUndefined();

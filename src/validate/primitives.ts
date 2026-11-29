@@ -139,8 +139,8 @@ function lexicalForm(value: PrimitiveValue): string {
  * Returns `"ok"` when the value matches the datatype's value-domain, `"type-mismatch"` when the
  * value's *shape* is wrong for the datatype (e.g. a JS string where a `boolean` is required, or a
  * `boolean` where a numeric type is required), and `"invalid"` when the shape is right but the
- * lexical form fails the datatype's pattern. The caller maps these to `TYPE_MISMATCH` /
- * `PRIMITIVE_INVALID` issues.
+ * lexical form fails the datatype's pattern. The caller maps these to `FHIR_TYPE_MISMATCH` /
+ * `FHIR_PRIMITIVE_INVALID` issues.
  *
  * An unknown (non-primitive) datatype name yields `"ok"`, a complex datatype is validated
  * structurally elsewhere, not here; this function speaks only for the primitives it knows.

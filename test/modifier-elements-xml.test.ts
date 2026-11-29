@@ -23,17 +23,17 @@ const NS = 'xmlns="http://hl7.org/fhir"';
 
 /** The readout for an XML document. */
 function safetyOfXml(xml: string): ReturnType<typeof readSafety> {
-  return readSafety(parseResourceXml(xml).resource);
+  return readSafety(parseResourceXml(xml));
 }
 
 /**
  * The `code/severity at location` triples the validator emits for an XML document. Joined with
- * ` at ` for the reason the JSON suite next door records: an `IssueCode@FHIRPath` literal is
+ * ` at ` for the reason the JSON suite next door records: an `FhirWarningCode@FHIRPath` literal is
  * indistinguishable from an email address by shape, and the PHI gate answers that collision with a
  * declared domain per FHIRPath root.
  */
 function findingsOfXml(xml: string): string[] {
-  const result = validateResource(parseResourceXml(xml).resource);
+  const result = validateResource(parseResourceXml(xml));
   return result.issues.map((issue) => `${issue.code}/${issue.severity} at ${issue.expression}`);
 }
 
@@ -101,9 +101,9 @@ describe("XML read path: Quantity.comparator", () => {
     // at the same code, severity and location, and the informational "not modeled" note it used to
     // sit beside is gone because the type now IS modeled.
     expect(findingsOfXml(xml)).toEqual([
-      "CARDINALITY_MIN/error at Observation.status",
-      "CARDINALITY_MIN/error at Observation.code",
-      "DROPPED_ELEMENT_TEXT/error at Observation.valueQuantity.comparator",
+      "FHIR_CARDINALITY_MIN/error at Observation.status",
+      "FHIR_CARDINALITY_MIN/error at Observation.code",
+      "FHIR_DROPPED_ELEMENT_TEXT/error at Observation.valueQuantity.comparator",
     ]);
   });
 });
@@ -124,7 +124,7 @@ describe("XML read path: Patient.active", () => {
     // This reader is schema-free and keeps the lexical text, so the validator's datatype check on
     // the one type it models is what it always was. This channel adds a report; it moves no finding.
     expect(findingsOfXml(`<Patient ${NS}><active value="true"/></Patient>`)).toEqual([
-      "TYPE_MISMATCH/error at Patient.active",
+      "FHIR_TYPE_MISMATCH/error at Patient.active",
     ]);
   });
 });
@@ -178,7 +178,7 @@ interface Spelled {
 
 /** The JSON and XML readouts of one document, and the fields AC-12 holds equal. */
 function expectSameReading({ json, xml }: Spelled): ReturnType<typeof readSafety> {
-  const fromJson = readSafety(parseResource(json).resource);
+  const fromJson = readSafety(parseResource(json));
   const fromXml = safetyOfXml(xml);
   expect(fromXml.modifierElements, "modifierElements").toEqual(fromJson.modifierElements);
   expect(fromXml.intents, "intents").toEqual(fromJson.intents);

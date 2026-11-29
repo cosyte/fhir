@@ -4,7 +4,7 @@ import {
   FhirSerializeError,
   parseResource,
   parseResourceXml,
-  SERIALIZE_ERROR_CODES,
+  FHIR_SERIALIZE_ERROR_CODES,
   serializeResource,
   serializeResourceXml,
   validateResource,
@@ -20,7 +20,7 @@ import {
  * namespace where it is written:
  *
  * - From XML, under a FHIR parent: a document that binds FHIR's namespace to a prefix and writes
- *   `<div>` with no namespace reads with `UNEXPECTED_XML_CONTENT` at the narrative. The `div` used
+ *   `<div>` with no namespace reads with `FHIR_UNEXPECTED_XML_CONTENT` at the narrative. The `div` used
  *   to be written into the FHIR default namespace with the finding gone; it is now marked as read
  *   from another namespace, and both writers refuse it. That half is closed.
  * - From XML, under a root in no namespace: the `div` shares its parent's namespace and is not
@@ -29,7 +29,7 @@ import {
  *   normalizer.
  * - From JSON: `"div":"<div><p>...</p></div>"` reads with no finding and is written to XML in the
  *   FHIR namespace. Validation does report it: the narrative layer finds the root outside the XHTML
- *   namespace (`NARRATIVE_ROOT_INVALID`), so the document is not `valid`, but the writer still moves
+ *   namespace (`FHIR_NARRATIVE_ROOT_INVALID`), so the document is not `valid`, but the writer still moves
  *   it into the FHIR namespace.
  *
  * Found by the idempotent-normalize property on `hostileInput({ format: "xml" })`, which skips this
@@ -50,19 +50,19 @@ describe("pinned gap: a narrative div with no namespace, written as XML", () => 
     // re-read raised nothing. The reader marks a `div` in a namespace other than its parent's, and
     // both writers now refuse a model carrying that mark, so there is no output to re-read.
     const first = parseResourceXml(PREFIXED);
-    expect(first.issues.map((i) => `${i.code} ${i.expression}`)).toEqual([
-      "UNEXPECTED_XML_CONTENT Patient.text.div",
+    expect(first.warnings.map((i) => `${i.code} ${i.position.expression}`)).toEqual([
+      "FHIR_UNEXPECTED_XML_CONTENT Patient.text.div",
     ]);
     for (const write of [serializeResourceXml, serializeResource]) {
       let refused: unknown;
       try {
-        write(first.resource);
+        write(first);
       } catch (err) {
         refused = err;
       }
       expect(refused).toBeInstanceOf(FhirSerializeError);
       expect((refused as FhirSerializeError).code).toBe(
-        SERIALIZE_ERROR_CODES.UNSERIALIZABLE_FOREIGN_NAMESPACE,
+        FHIR_SERIALIZE_ERROR_CODES.FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE,
       );
       expect((refused as FhirSerializeError).locations).toEqual(["Patient.text.div"]);
     }
@@ -73,27 +73,27 @@ describe("pinned gap: a narrative div with no namespace, written as XML", () => 
     // (empty) namespace, so nothing marks it. The writer puts it in the FHIR default namespace, and
     // the next read records that declaration in the `div` string. Still open.
     const first = parseResourceXml(UNSCOPED_ROOT);
-    const once = serializeResourceXml(first.resource);
+    const once = serializeResourceXml(first);
     expect(once).toBe(
       '<Patient xmlns="http://hl7.org/fhir"><text><status value="generated"/><div><p>synthetic</p></div></text></Patient>',
     );
-    const twice = serializeResourceXml(parseResourceXml(once).resource);
+    const twice = serializeResourceXml(parseResourceXml(once));
     expect(twice).not.toBe(once);
     expect(twice).toContain('<div xmlns="http://hl7.org/fhir"><p>synthetic</p></div>');
-    expect(serializeResourceXml(parseResourceXml(twice).resource)).toBe(twice);
+    expect(serializeResourceXml(parseResourceXml(twice))).toBe(twice);
   });
 
   it("from JSON: a div with no namespace reads with no finding and is written in the FHIR namespace", () => {
     const read = parseResource(
       '{"resourceType":"Patient","text":{"status":"generated","div":"<div><p>synthetic</p></div>"}}',
     );
-    expect(read.issues).toEqual([]);
-    const validation = validateResource(read.resource);
+    expect(read.warnings).toEqual([]);
+    const validation = validateResource(read);
     expect(validation.valid).toBe(false);
     expect(validation.issues.map((i) => `${i.code} ${i.expression}`)).toContain(
-      "NARRATIVE_ROOT_INVALID Patient.text.div",
+      "FHIR_NARRATIVE_ROOT_INVALID Patient.text.div",
     );
-    expect(serializeResourceXml(read.resource)).toBe(
+    expect(serializeResourceXml(read)).toBe(
       '<Patient xmlns="http://hl7.org/fhir"><text><status value="generated"/><div><p>synthetic</p></div></text></Patient>',
     );
   });

@@ -144,10 +144,10 @@ above.
   the inverse of the fixed 4 KB window it replaced. Measured on a 390 KB file
   with a 30,000-member array: 15,385 values returned including the planted name,
   where the window returned none. The largest scanned source file here is 75 KB.
-- **The `IssueCode@FHIRPath` false positive is handled by a DECLARED DOMAIN, not
+- **The `FhirWarningCode@FHIRPath` false positive is handled by a DECLARED DOMAIN, not
   by a shape rule, and the shape rule that was tried is why.** This package's
   diagnostics are an issue code joined to a FHIRPath expression by `@`, and the
-  email recogniser cannot tell `UNKNOWN_PROPERTY@Patient.name` from an address by
+  email recogniser cannot tell `FHIR_UNKNOWN_PROPERTY@Patient.name` from an address by
   shape: both are one `@` between two dotted tokens, and `.name` is a real
   top-level domain, so no TLD test separates them. A shape exclusion keyed on an
   all-caps local part plus a capitalised first domain label was written, measured

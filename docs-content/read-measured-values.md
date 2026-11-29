@@ -22,7 +22,7 @@ import { parseResource, readObservationValue } from "@cosyte/fhir";
 
 const numeric = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"valueQuantity":{"value":120.0,"unit":"mmHg","system":"http://unitsofmeasure.org","code":"mm[Hg]"}}',
-).resource;
+);
 
 const reading = readObservationValue(numeric);
 
@@ -33,7 +33,7 @@ reading?.quantity?.unit; // => "mmHg"
 
 const text = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"valueString":"POSITIVE"}',
-).resource;
+);
 
 readObservationValue(text)?.type; // => "String"
 readObservationValue(text)?.quantity; // => undefined
@@ -51,7 +51,7 @@ the quantity alone:
 ```ts runnable
 import { decimal, parseResource, readObservationValue } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"valueQuantity":{"value":0.010,"system":"http://unitsofmeasure.org","code":"mg"}}',
 );
 
@@ -74,7 +74,7 @@ acceptable; nothing in the package calls it for you.
 ```ts runnable
 import { parseResource, readMedicationDoses, resourceType } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"MedicationRequest","status":"active","intent":"order","subject":{"reference":"Patient/syn-0001"},"dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"unit":"mg","system":"http://unitsofmeasure.org","code":"mg"}}]}]}',
 );
 
@@ -91,7 +91,7 @@ flag from a value and a range: an abnormal flag is the sender's statement, read 
 ```ts runnable
 import { parseResource, readInterpretations, readReferenceRanges } from "@cosyte/fhir";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"text":"synthetic"},"valueQuantity":{"value":100,"system":"http://unitsofmeasure.org","code":"mg/dL"},"referenceRange":[{"low":{"value":70,"system":"http://unitsofmeasure.org","code":"mg/dL"},"high":{"value":99,"system":"http://unitsofmeasure.org","code":"mg/dL"}}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N"}]}]}',
 );
 
@@ -115,14 +115,14 @@ import { parseResource, requiredVitalSignUnits, validateResource } from "@cosyte
 
 requiredVitalSignUnits("8480-6"); // => ["mm[Hg]"]
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"vital-signs"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8480-6"}]},"valueQuantity":{"value":120,"unit":"mmHg","system":"http://unitsofmeasure.org","code":"mmHg"}}',
 );
 
 const outcome = validateResource(resource);
 
 outcome.valid; // => false
-outcome.issues.map((issue) => [issue.code, issue.expression]); // => [["VITAL_SIGN_UNIT_NONCONFORMANT", "Observation.valueQuantity"]]
+outcome.issues.map((issue) => [issue.code, issue.expression]); // => [["FHIR_VITAL_SIGN_UNIT_NONCONFORMANT", "Observation.valueQuantity"]]
 ```
 
 ## Reference

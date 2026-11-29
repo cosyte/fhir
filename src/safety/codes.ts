@@ -94,7 +94,14 @@ export const SAFETY_CODEABLE_ELEMENTS: ReadonlySet<string> = new Set([
 ]);
 
 /** The SNOMED CT `system` URI (`terminologies-systems.html`). */
-export const SNOMED_SCT = "http://snomed.info/sct";
+export const SNOMED_CT_URI = "http://snomed.info/sct";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link SNOMED_CT_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const SNOMED_SCT = SNOMED_CT_URI;
 
 /**
  * SNOMED CT `716186003` "No known allergy", a **positive** record that the patient has no known
@@ -127,18 +134,53 @@ export const NOT_TAKEN = "not-taken";
 export const NOT_DONE = "not-done";
 
 /** AllergyIntolerance `clinicalStatus` code system (`allergyintolerance.html`). */
-export const ALLERGY_CLINICAL_SYSTEM =
+export const ALLERGY_CLINICAL_URI =
   "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link ALLERGY_CLINICAL_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const ALLERGY_CLINICAL_SYSTEM = ALLERGY_CLINICAL_URI;
 /** AllergyIntolerance `verificationStatus` code system, the system ait-1/ait-2 pin. */
-export const ALLERGY_VERIFICATION_SYSTEM =
+export const ALLERGY_VERIFICATION_URI =
   "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link ALLERGY_VERIFICATION_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const ALLERGY_VERIFICATION_SYSTEM = ALLERGY_VERIFICATION_URI;
 /** Condition `clinicalStatus` code system (`condition.html`), the system con-4 pins. */
-export const CONDITION_CLINICAL_SYSTEM = "http://terminology.hl7.org/CodeSystem/condition-clinical";
+export const CONDITION_CLINICAL_URI = "http://terminology.hl7.org/CodeSystem/condition-clinical";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CONDITION_CLINICAL_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CONDITION_CLINICAL_SYSTEM = CONDITION_CLINICAL_URI;
 /** Condition `verificationStatus` code system, the system con-3/con-5 pin. */
-export const CONDITION_VERIFICATION_SYSTEM =
+export const CONDITION_VERIFICATION_URI =
   "http://terminology.hl7.org/CodeSystem/condition-ver-status";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CONDITION_VERIFICATION_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CONDITION_VERIFICATION_SYSTEM = CONDITION_VERIFICATION_URI;
 /** Condition `category` code system carrying `problem-list-item` (the con-3 trigger). */
-export const CONDITION_CATEGORY_SYSTEM = "http://terminology.hl7.org/CodeSystem/condition-category";
+export const CONDITION_CATEGORY_URI = "http://terminology.hl7.org/CodeSystem/condition-category";
+
+/**
+ * The same constant under its old name.
+ *
+ * @deprecated Use {@link CONDITION_CATEGORY_URI}, named for what it holds. Removed in the next minor release.
+ */
+export const CONDITION_CATEGORY_SYSTEM = CONDITION_CATEGORY_URI;
 
 /** `refuted`, an AllergyIntolerance/Condition asserted to be *not* present after investigation. */
 export const REFUTED = "refuted";
@@ -228,7 +270,7 @@ export function primitiveString(node: FhirNode | undefined): string | undefined 
  * point: a safety read can only *add* a negation with a value it did not have before, while the
  * convenience read reaches `ElementDefinition.mustSupport`, whose snapshot merge treats `undefined`
  * as *inherit from the base element*, so reading a value that was previously absent lets a
- * differential's `false` **remove** a `MUST_SUPPORT_ABSENT` the base raised. That was measured, not
+ * differential's `false` **remove** a `FHIR_MUST_SUPPORT_ABSENT` the base raised. That was measured, not
  * feared. It is the same safety-versus-convenience split that already separates
  * {@link primitiveStrings} from {@link primitiveString}.
  */
@@ -494,7 +536,7 @@ export function hasUnreadableCode(node: FhirNode | undefined): boolean {
  * a system written in a different position, which is exactly the invented pair.
  *
  * A wrapper this refuses is not silently dropped: the element is reported to the caller at
- * `SafetyReadout.arrayWrappedScalars` and as an `ARRAY_WRAPPED_SCALAR` error, so the resource is
+ * `SafetyReadout.arrayWrappedScalars` and as an `FHIR_ARRAY_WRAPPED_SCALAR` error, so the resource is
  * never affirmed as summarizable over a value this could not read.
  */
 function codingScalar(node: FhirNode | undefined): string | undefined {
@@ -530,14 +572,14 @@ function codingScalar(node: FhirNode | undefined): string | undefined {
  * therefore be *suppressed* by an added pair. **(b)** When a `Coding` repeated **both** names the
  * pairing is genuinely unrecoverable, so a combination the sender never wrote can appear, and
  * {@link codeOf} with a preferred system may select it. Neither is a silent read: the caller already
- * has the `DUPLICATE_PROPERTY` location. Transparency means a wrapper adds no *new* case here: a
+ * has the `FHIR_DUPLICATE_PROPERTY` location. Transparency means a wrapper adds no *new* case here: a
  * wrapped repeated name reads as the unwrapped repeated name already did, and the invention is the
  * repetition's, not the wrapper's.
  *
  * Reading a wrapper can also *remove* a finding, and that is the same effect from the other side: a
  * `verificationStatus` of `entered-in-error` written inside a wrapper satisfies `ait-1` and it is the
  * unread version that emitted the false error. It cannot turn a document valid, because the wrapper
- * that made the value readable here is itself an `ARRAY_WRAPPED_SCALAR` error on the very same
+ * that made the value readable here is itself an `FHIR_ARRAY_WRAPPED_SCALAR` error on the very same
  * `Coding` ({@link ./status.js} `arrayWrappedScalars`).
  *
  * @param node - A `CodeableConcept` node, a list of them, or `undefined`.
@@ -545,7 +587,7 @@ function codingScalar(node: FhirNode | undefined): string | undefined {
  * @example
  * ```ts
  * import { codingsOf, getProperty, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Condition","clinicalStatus":{"coding":[{"system":"s","code":"active"}]}}',
  * );
  * codingsOf(getProperty(resource, "clinicalStatus")); // [{ system: "s", code: "active" }]
@@ -563,7 +605,7 @@ export function codingsOf(node: FhirNode | undefined): Coded[] {
  * where the wrapper is also *reported*. **Read scope must equal report scope.** A read that unwrapped
  * where nothing reports would resolve a clinical code out of an encoding FHIR JSON does not define
  * and hand it to a caller with no diagnostic anywhere, which is how an earlier revision of this
- * change **retired a true `VITAL_SIGN_UNIT_NONCONFORMANT` error and flipped a document from
+ * change **retired a true `FHIR_VITAL_SIGN_UNIT_NONCONFORMANT` error and flipped a document from
  * `valid: false` to `valid: true`**: `requiredUnitsFor` reads `Observation.component[i].code`, which
  * is a backbone element that nothing reports, and the newly-readable first `Coding` won the "first
  * LOINC coding with a units entry" race.
@@ -725,11 +767,11 @@ function onlyMember(node: FhirComplex, name: string): FhirNode | undefined | typ
  * @returns `true` when a coding with that exact system and code is present.
  * @example
  * ```ts
- * import { getProperty, hasCoding, parseResource, SNOMED_SCT } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * import { getProperty, hasCoding, parseResource, SNOMED_CT_URI } from "@cosyte/fhir";
+ * const resource = parseResource(
  *   '{"resourceType":"AllergyIntolerance","code":{"coding":[{"system":"http://snomed.info/sct","code":"716186003"}]}}',
  * );
- * hasCoding(getProperty(resource, "code"), SNOMED_SCT, "716186003"); // true
+ * hasCoding(getProperty(resource, "code"), SNOMED_CT_URI, "716186003"); // true
  * ```
  */
 export function hasCoding(node: FhirNode | undefined, system: string, code: string): boolean {
@@ -745,7 +787,7 @@ export function hasCoding(node: FhirNode | undefined, system: string, code: stri
  * @example
  * ```ts
  * import { ENTERED_IN_ERROR, getProperty, hasCodeAnySystem, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Condition","verificationStatus":{"coding":[{"code":"entered-in-error"}]}}',
  * );
  * hasCodeAnySystem(getProperty(resource, "verificationStatus"), ENTERED_IN_ERROR); // true
@@ -765,7 +807,7 @@ export function hasCodeAnySystem(node: FhirNode | undefined, code: string): bool
  * @example
  * ```ts
  * import { codeOf, getProperty, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Condition","clinicalStatus":{"coding":[{"code":"active"}]}}',
  * );
  * codeOf(getProperty(resource, "clinicalStatus")); // "active"
@@ -794,7 +836,7 @@ function pickCode(codings: readonly Coded[], preferredSystem?: string): string |
  * @returns `true` when a coding with that exact system and code is present.
  * @example
  * ```ts
- * safetyHasCoding(getProperty(allergy, "code"), SNOMED_SCT, NO_KNOWN_ALLERGY);
+ * safetyHasCoding(getProperty(allergy, "code"), SNOMED_CT_URI, NO_KNOWN_ALLERGY);
  * ```
  */
 export function safetyHasCoding(node: FhirNode | undefined, system: string, code: string): boolean {
@@ -824,7 +866,7 @@ export function safetyHasCodeAnySystem(node: FhirNode | undefined, code: string)
  * @returns The chosen code, or `undefined` when there is none.
  * @example
  * ```ts
- * safetyCodeOf(getProperty(condition, "clinicalStatus"), CONDITION_CLINICAL_SYSTEM);
+ * safetyCodeOf(getProperty(condition, "clinicalStatus"), CONDITION_CLINICAL_URI);
  * ```
  */
 export function safetyCodeOf(
@@ -1079,7 +1121,7 @@ export const NEGATION_CODE_READS: readonly NegationCodeRead[] = [
  * @example
  * ```ts
  * import { isRetracted, parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
+ * const resource = parseResource('{"resourceType":"Observation","status":"entered-in-error"}');
  * isRetracted(resource); // true
  * ```
  */
@@ -1122,7 +1164,7 @@ export function typeOf(resource: FhirComplex): string | undefined {
  * @example
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
- * const { resource } = parseResource('{"resourceType":["MedicationStatement"],"status":"not-taken"}');
+ * const resource = parseResource('{"resourceType":["MedicationStatement"],"status":"not-taken"}');
  * typesOf(resource); // ["MedicationStatement"], where `typeOf` reads `undefined`
  * ```
  */

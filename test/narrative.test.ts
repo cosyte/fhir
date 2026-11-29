@@ -17,7 +17,7 @@ import {
   serializeResource,
   serializeResourceXml,
   validateResource,
-  VALIDATION_CODES,
+  FHIR_VALIDATION_CODES,
   type FhirComplex,
   type ValidationIssue,
 } from "../src/index.js";
@@ -36,14 +36,14 @@ function xhtml(inner: string): string {
 
 /** The narrative findings for a Patient whose narrative `div` is `div`, as `code expression`. */
 function narrativeFindings(div: unknown, mode: "lenient" | "strict" = "lenient"): string[] {
-  const { resource } = parseResource(patientWith(div));
+  const resource = parseResource(patientWith(div));
   return narrativeOf(validateResource(resource, { mode }).issues);
 }
 
 /** The narrative findings among `issues`, as `code expression`. */
 function narrativeOf(issues: readonly ValidationIssue[]): string[] {
   return issues
-    .filter((i) => i.code.startsWith("NARRATIVE_"))
+    .filter((i) => i.code.startsWith("FHIR_NARRATIVE_"))
     .map((i) => `${i.code} ${i.expression}`);
 }
 
@@ -86,7 +86,7 @@ describe("a conformant narrative draws no narrative finding", () => {
 
   it("leaves a resource with no narrative, or a div with no value, alone", () => {
     expect(narrativeFindings(undefined)).toEqual([]);
-    const { resource } = parseResource(
+    const resource = parseResource(
       '{"resourceType":"Patient","text":{"status":"generated","_div":{"id":"d1"}}}',
     );
     expect(narrativeOf(validateResource(resource).issues)).toEqual([]);
@@ -98,12 +98,12 @@ describe("a conformant narrative draws no narrative finding", () => {
       '{"resourceType":"Patient","text":"not a narrative"}',
       '{"resourceType":"Patient","contained":["not a resource"]}',
     ]) {
-      expect(narrativeOf(validateResource(parseResource(text).resource).issues)).toEqual([]);
+      expect(narrativeOf(validateResource(parseResource(text)).issues)).toEqual([]);
     }
   });
 });
 
-describe("active content is reported as NARRATIVE_ACTIVE_CONTENT and fails validation", () => {
+describe("active content is reported as FHIR_NARRATIVE_ACTIVE_CONTENT and fails validation", () => {
   it.each([
     ["a script element", xhtml("<p>x</p><script>alert(1)</script>")],
     ["an upper-case script element", xhtml("<p>x</p><SCRIPT>alert(1)</SCRIPT>")],
@@ -150,24 +150,24 @@ describe("active content is reported as NARRATIVE_ACTIVE_CONTENT and fails valid
     ["a vbscript image", xhtml('<img src="vbscript:msgbox(1)"/>')],
     ["a javascript citation", xhtml('<q cite="javascript:1">x</q>')],
   ])("%s", (_name, div) => {
-    const { resource } = parseResource(patientWith(div));
+    const resource = parseResource(patientWith(div));
     const result = validateResource(resource);
-    expect(codes(div)).toContain("NARRATIVE_ACTIVE_CONTENT");
+    expect(codes(div)).toContain("FHIR_NARRATIVE_ACTIVE_CONTENT");
     expect(result.valid).toBe(false);
   });
 
   it("reports a script as active content, not also as an illegal element", () => {
-    expect(codes(xhtml("<p>x</p><script>1</script>"))).toEqual(["NARRATIVE_ACTIVE_CONTENT"]);
+    expect(codes(xhtml("<p>x</p><script>1</script>"))).toEqual(["FHIR_NARRATIVE_ACTIVE_CONTENT"]);
   });
 
   it("reports a handler as active content, not also as an illegal attribute", () => {
-    expect(codes(xhtml('<p onclick="1">x</p>'))).toEqual(["NARRATIVE_ACTIVE_CONTENT"]);
+    expect(codes(xhtml('<p onclick="1">x</p>'))).toEqual(["FHIR_NARRATIVE_ACTIVE_CONTENT"]);
   });
 
   it("carries the R4 security issue type", () => {
-    const { resource } = parseResource(patientWith(xhtml("<p>x</p><script>1</script>")));
+    const resource = parseResource(patientWith(xhtml("<p>x</p><script>1</script>")));
     const issue = validateResource(resource).issues.find(
-      (i) => i.code === "NARRATIVE_ACTIVE_CONTENT",
+      (i) => i.code === "FHIR_NARRATIVE_ACTIVE_CONTENT",
     );
     expect(issue).toMatchObject({ severity: "error", type: "security" });
   });
@@ -183,8 +183,8 @@ describe("elements and attributes outside the R4 set", () => {
     ["an element taken out of the XHTML namespace", xhtml('<p xmlns="">x</p>')],
     ["an element in another namespace", xhtml('<v:p xmlns:v="urn:x">x</v:p>')],
     ["an element whose prefix nothing binds", xhtml("<v:p>x</v:p>")],
-  ])("%s is NARRATIVE_ELEMENT_ILLEGAL", (_name, div) => {
-    expect(codes(div)).toContain("NARRATIVE_ELEMENT_ILLEGAL");
+  ])("%s is FHIR_NARRATIVE_ELEMENT_ILLEGAL", (_name, div) => {
+    expect(codes(div)).toContain("FHIR_NARRATIVE_ELEMENT_ILLEGAL");
   });
 
   it.each([
@@ -193,8 +193,8 @@ describe("elements and attributes outside the R4 set", () => {
     ["a src on a link", xhtml('<a src="https://example.org">x</a>')],
     ["a prefixed attribute", xhtml('<a xmlns:xl="urn:x" xl:href="#a">x</a>')],
     ["an upper-case attribute", xhtml('<p CLASS="c">x</p>')],
-  ])("%s is NARRATIVE_ATTRIBUTE_ILLEGAL", (_name, div) => {
-    expect(codes(div)).toEqual(["NARRATIVE_ATTRIBUTE_ILLEGAL"]);
+  ])("%s is FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL", (_name, div) => {
+    expect(codes(div)).toEqual(["FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL"]);
   });
 });
 
@@ -205,14 +205,14 @@ describe("the root must be a div in the XHTML namespace", () => {
     ["the FHIR namespace", '<div xmlns="http://hl7.org/fhir"><p>x</p></div>'],
     ["a paragraph root", `<p xmlns="${XHTML}">x</p>`],
     ["an upper-case DIV", `<DIV xmlns="${XHTML}">x</DIV>`],
-  ])("%s is NARRATIVE_ROOT_INVALID", (_name, div) => {
-    expect(codes(div)).toContain("NARRATIVE_ROOT_INVALID");
+  ])("%s is FHIR_NARRATIVE_ROOT_INVALID", (_name, div) => {
+    expect(codes(div)).toContain("FHIR_NARRATIVE_ROOT_INVALID");
   });
 
   it("checks the elements under a root with no namespace as outside XHTML too", () => {
     expect(codes("<div><p>x</p></div>")).toEqual([
-      "NARRATIVE_ROOT_INVALID",
-      "NARRATIVE_ELEMENT_ILLEGAL",
+      "FHIR_NARRATIVE_ROOT_INVALID",
+      "FHIR_NARRATIVE_ELEMENT_ILLEGAL",
     ]);
   });
 });
@@ -224,8 +224,8 @@ describe("a block element inside a paragraph", () => {
     ["a table", xhtml("<p>x<table><tr><td>y</td></tr></table></p>")],
     ["a list under an inline element", xhtml("<p>x<span><ul><li>y</li></ul></span></p>")],
     ["a blockquote", xhtml("<p>x<blockquote>y</blockquote></p>")],
-  ])("%s is NARRATIVE_BLOCK_IN_PARAGRAPH", (_name, div) => {
-    expect(codes(div)).toEqual(["NARRATIVE_BLOCK_IN_PARAGRAPH"]);
+  ])("%s is FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH", (_name, div) => {
+    expect(codes(div)).toEqual(["FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH"]);
   });
 });
 
@@ -236,8 +236,8 @@ describe("a narrative with no content", () => {
     ["whitespace only", xhtml(" \n\t\r ")],
     ["empty elements only", xhtml("<p> </p><span/><br/>")],
     ["a comment only", xhtml("<!-- note -->")],
-  ])("%s is NARRATIVE_EMPTY", (_name, div) => {
-    expect(codes(div)).toEqual(["NARRATIVE_EMPTY"]);
+  ])("%s is FHIR_NARRATIVE_EMPTY", (_name, div) => {
+    expect(codes(div)).toEqual(["FHIR_NARRATIVE_EMPTY"]);
   });
 
   it.each([
@@ -249,7 +249,7 @@ describe("a narrative with no content", () => {
   });
 });
 
-describe("a narrative that cannot be read is NARRATIVE_UNREADABLE and nothing more", () => {
+describe("a narrative that cannot be read is FHIR_NARRATIVE_UNREADABLE and nothing more", () => {
   it.each([
     ["not XML", "plain text, no markup"],
     ["an unclosed element", `<div xmlns="${XHTML}"><p>x</div>`],
@@ -262,12 +262,12 @@ describe("a narrative that cannot be read is NARRATIVE_UNREADABLE and nothing mo
     ["the empty string", ""],
     ["nesting past the reader's bound", xhtml(`${"<span>".repeat(400)}x${"</span>".repeat(400)}`)],
   ])("%s", (_name, div) => {
-    expect(codes(div)).toEqual(["NARRATIVE_UNREADABLE"]);
+    expect(codes(div)).toEqual(["FHIR_NARRATIVE_UNREADABLE"]);
   });
 
   it("a div that is not a string", () => {
-    expect(codes(42)).toEqual(["NARRATIVE_UNREADABLE"]);
-    expect(codes({ p: "x" })).toEqual(["NARRATIVE_UNREADABLE"]);
+    expect(codes(42)).toEqual(["FHIR_NARRATIVE_UNREADABLE"]);
+    expect(codes({ p: "x" })).toEqual(["FHIR_NARRATIVE_UNREADABLE"]);
   });
 });
 
@@ -275,13 +275,13 @@ describe("where the narrative layer looks", () => {
   it("reports at the location of the div, and each code once per narrative", () => {
     const div = xhtml('<p onclick="1">x</p><script>1</script><font>a</font><font>b</font>');
     expect(narrativeFindings(div)).toEqual([
-      "NARRATIVE_ACTIVE_CONTENT Patient.text.div",
-      "NARRATIVE_ELEMENT_ILLEGAL Patient.text.div",
+      "FHIR_NARRATIVE_ACTIVE_CONTENT Patient.text.div",
+      "FHIR_NARRATIVE_ELEMENT_ILLEGAL Patient.text.div",
     ]);
   });
 
   it("reads the narrative of a contained resource", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Patient",
         text: { status: "generated", div: xhtml("x") },
@@ -291,12 +291,12 @@ describe("where the narrative layer looks", () => {
       }),
     );
     expect(narrativeOf(validateResource(resource).issues)).toEqual([
-      "NARRATIVE_EMPTY Patient.contained[0].text.div",
+      "FHIR_NARRATIVE_EMPTY Patient.contained[0].text.div",
     ]);
   });
 
   it("reads the narrative of every Bundle entry, and of a response outcome", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Bundle",
         type: "collection",
@@ -321,13 +321,13 @@ describe("where the narrative layer looks", () => {
       }),
     );
     expect(narrativeOf(validateResource(resource).issues)).toEqual([
-      "NARRATIVE_ACTIVE_CONTENT Bundle.entry[1].resource.text.div",
-      "NARRATIVE_ROOT_INVALID Bundle.entry[1].response.outcome.text.div",
+      "FHIR_NARRATIVE_ACTIVE_CONTENT Bundle.entry[1].resource.text.div",
+      "FHIR_NARRATIVE_ROOT_INVALID Bundle.entry[1].response.outcome.text.div",
     ]);
   });
 
   it("reads a resource in a Parameters parameter and in a nested part", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "Parameters",
         parameter: [
@@ -351,20 +351,20 @@ describe("where the narrative layer looks", () => {
       }),
     );
     expect(narrativeOf(validateResource(resource).issues)).toEqual([
-      "NARRATIVE_EMPTY Parameters.parameter[0].resource.text.div",
-      "NARRATIVE_ELEMENT_ILLEGAL Parameters.parameter[1].part[0].resource.text.div",
+      "FHIR_NARRATIVE_EMPTY Parameters.parameter[0].resource.text.div",
+      "FHIR_NARRATIVE_ELEMENT_ILLEGAL Parameters.parameter[1].part[0].resource.text.div",
     ]);
   });
 
   it("reads the narrative of a resource type with no built-in schema", () => {
-    const { resource } = parseResource(
+    const resource = parseResource(
       JSON.stringify({
         resourceType: "EventDefinition",
         text: { status: "generated", div: xhtml("\n    ") },
       }),
     );
     expect(narrativeOf(validateResource(resource).issues)).toEqual([
-      "NARRATIVE_EMPTY EventDefinition.text.div",
+      "FHIR_NARRATIVE_EMPTY EventDefinition.text.div",
     ]);
   });
 
@@ -372,13 +372,13 @@ describe("where the narrative layer looks", () => {
     const fhir = 'xmlns="http://hl7.org/fhir"';
     const clean = parseResourceXml(
       `<Patient ${fhir} xmlns:h="${XHTML}"><text><status value="generated"/><h:div><h:p>x</h:p></h:div></text></Patient>`,
-    ).resource;
+    );
     expect(narrativeOf(validateResource(clean).issues)).toEqual([]);
     const hostile = parseResourceXml(
       `<Patient ${fhir}><text><status value="generated"/><div xmlns="${XHTML}"><p onclick="1">x</p></div></text></Patient>`,
-    ).resource;
+    );
     expect(narrativeOf(validateResource(hostile).issues)).toEqual([
-      "NARRATIVE_ACTIVE_CONTENT Patient.text.div",
+      "FHIR_NARRATIVE_ACTIVE_CONTENT Patient.text.div",
     ]);
   });
 });
@@ -396,7 +396,7 @@ describe("the check never throws, never echoes content, and never changes the na
 
   it.each(hostile.map((div, i) => [i, div]))("hostile narrative #%s", (_i, div) => {
     const text = patientWith(div);
-    const { resource } = parseResource(text);
+    const resource = parseResource(text);
     for (const mode of ["lenient", "strict"] as const) {
       const result = validateResource(resource, { mode });
       expect(narrativeOf(result.issues).length).toBeGreaterThan(0);
@@ -414,7 +414,7 @@ describe("the check never throws, never echoes content, and never changes the na
   it("keeps an XML-read narrative byte for byte through validation and the XML writer", () => {
     const div = `<div xmlns="${XHTML}"><p onclick="x">a<script>b</script></p></div>`;
     const xml = `<Patient xmlns="http://hl7.org/fhir"><text><status value="generated"/>${div}</text></Patient>`;
-    const { resource } = parseResourceXml(xml);
+    const resource = parseResourceXml(xml);
     const before = serializeResourceXml(resource);
     validateResource(resource);
     expect(serializeResourceXml(resource)).toBe(before);
@@ -422,15 +422,17 @@ describe("the check never throws, never echoes content, and never changes the na
   });
 
   it("registers every narrative code", () => {
-    const narrative = Object.keys(VALIDATION_CODES).filter((c) => c.startsWith("NARRATIVE_"));
+    const narrative = Object.keys(FHIR_VALIDATION_CODES).filter((c) =>
+      c.startsWith("FHIR_NARRATIVE_"),
+    );
     expect(narrative.sort()).toEqual([
-      "NARRATIVE_ACTIVE_CONTENT",
-      "NARRATIVE_ATTRIBUTE_ILLEGAL",
-      "NARRATIVE_BLOCK_IN_PARAGRAPH",
-      "NARRATIVE_ELEMENT_ILLEGAL",
-      "NARRATIVE_EMPTY",
-      "NARRATIVE_ROOT_INVALID",
-      "NARRATIVE_UNREADABLE",
+      "FHIR_NARRATIVE_ACTIVE_CONTENT",
+      "FHIR_NARRATIVE_ATTRIBUTE_ILLEGAL",
+      "FHIR_NARRATIVE_BLOCK_IN_PARAGRAPH",
+      "FHIR_NARRATIVE_ELEMENT_ILLEGAL",
+      "FHIR_NARRATIVE_EMPTY",
+      "FHIR_NARRATIVE_ROOT_INVALID",
+      "FHIR_NARRATIVE_UNREADABLE",
     ]);
   });
 });

@@ -544,7 +544,7 @@ function readElementList(node: FhirNode | undefined): readonly ElementDefinition
  * ```ts
  * import { parseResource } from "@cosyte/fhir";
  * import { loadStructureDefinition } from "@cosyte/fhir";
- * const { resource } = parseResource(usCoreAllergyProfileJson);
+ * const resource = parseResource(usCoreAllergyProfileJson);
  * const sd = loadStructureDefinition(resource); // → { url, type: "AllergyIntolerance", differential, … }
  * ```
  */

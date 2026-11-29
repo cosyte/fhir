@@ -18,14 +18,14 @@ const FHIR_NS = 'xmlns="http://hl7.org/fhir"';
 
 /** Parse a JSON document into the resource model, failing loudly rather than returning `undefined`. */
 function json(document: unknown): FhirComplex {
-  const { resource } = parseResource(JSON.stringify(document));
+  const resource = parseResource(JSON.stringify(document));
   if (resource === undefined) throw new Error("fixture did not parse");
   return resource;
 }
 
 /** Parse an XML document into the resource model, failing loudly rather than returning `undefined`. */
 function xml(document: string): FhirComplex {
-  const { resource } = parseResourceXml(document);
+  const resource = parseResourceXml(document);
   if (resource === undefined) throw new Error("fixture did not parse");
   return resource;
 }
@@ -110,7 +110,7 @@ describe("a min stated in XML is a lower bound this library enforces", () => {
     expect(fromXml.snapshot?.[2]?.min).toBe(2);
   });
 
-  it("raises the CARDINALITY_MIN the JSON spelling raises, on the same instance", () => {
+  it("raises the FHIR_CARDINALITY_MIN the JSON spelling raises, on the same instance", () => {
     const { fromJson, fromXml } = bothSpellings(
       snapshotProfile([
         { id: "Observation.subject", path: "Observation.subject", min: 1, max: "1" },
@@ -123,8 +123,8 @@ describe("a min stated in XML is a lower bound this library enforces", () => {
     // The instance is conformant against the built-in Observation element table (it carries both
     // mandatory elements), so the profile's own two minima are the whole list.
     expect(codes(observation, fromXml)).toEqual([
-      "error:CARDINALITY_MIN at Observation.subject",
-      "error:CARDINALITY_MIN at Observation.performer",
+      "error:FHIR_CARDINALITY_MIN at Observation.subject",
+      "error:FHIR_CARDINALITY_MIN at Observation.performer",
     ]);
   });
 
@@ -155,7 +155,7 @@ describe("a min stated in XML is a lower bound this library enforces", () => {
 
     expect(
       collectProfileIssues(bareObservation(), definition).map((issue) => issue.code),
-    ).toContain("CARDINALITY_MIN");
+    ).toContain("FHIR_CARDINALITY_MIN");
   });
 
   it("enforces a min stated on a slice, not only on a plain element", () => {
@@ -201,7 +201,7 @@ describe("a min stated in XML is a lower bound this library enforces", () => {
 
     expect(codes(observation, fromXml)).toEqual(codes(observation, fromJson));
     expect(codes(observation, fromXml)).toContain(
-      "error:CARDINALITY_MIN at Observation.category:VSCat",
+      "error:FHIR_CARDINALITY_MIN at Observation.category:VSCat",
     );
   });
 
@@ -317,7 +317,7 @@ describe("the lexical space read is R4's, and nothing beside it", () => {
  *
  * A profile derives by *constraining* (profiling.html): its `min` may raise the inherited one and
  * may not lower it. `mergeElement` overlaid the differential's `min` verbatim, so a newly-read bound
- * BELOW the inherited one silently retired a `CARDINALITY_MIN` the base element had earned and moved
+ * BELOW the inherited one silently retired a `FHIR_CARDINALITY_MIN` the base element had earned and moved
  * `valid` from `false` to `true`. That was reachable for **any** stated bound under the inherited
  * one, not only for `0`, and it was reachable through JSON as well as XML. The merge now takes the
  * tighter of the two, so a newly-read `min` can only raise the snapshot's bound or leave it alone.
@@ -372,7 +372,7 @@ describe("a differential min can raise the inherited bound and can never lower i
     });
   const cardinalityMin = (definition: StructureDefinition): string[] =>
     collectProfileIssues(onePerformer(), definition, { resolve: resolveBase })
-      .filter((issue) => issue.code === "CARDINALITY_MIN")
+      .filter((issue) => issue.code === "FHIR_CARDINALITY_MIN")
       .map((issue) => `${issue.severity}:${issue.code} at ${issue.expression}`);
 
   it("keeps the inherited bound when an XML differential states a smaller one", () => {
@@ -380,7 +380,9 @@ describe("a differential min can raise the inherited bound and can never lower i
 
     expect(fromXml.differential?.[1]?.min).toBe(1);
     expect(mergedMin(fromXml)).toBe(2);
-    expect(cardinalityMin(fromXml)).toEqual(["error:CARDINALITY_MIN at Observation.performer"]);
+    expect(cardinalityMin(fromXml)).toEqual([
+      "error:FHIR_CARDINALITY_MIN at Observation.performer",
+    ]);
   });
 
   it("keeps the inherited bound when a JSON differential states a smaller one", () => {
@@ -389,7 +391,7 @@ describe("a differential min can raise the inherited bound and can never lower i
     // Named rather than buried, because it is a `valid: true -> false` move on JSON input.
     expect(mergedMin(load(json(derived(1))))).toBe(2);
     expect(cardinalityMin(load(json(derived(1))))).toEqual([
-      "error:CARDINALITY_MIN at Observation.performer",
+      "error:FHIR_CARDINALITY_MIN at Observation.performer",
     ]);
   });
 
@@ -413,15 +415,19 @@ describe("a differential min can raise the inherited bound and can never lower i
   it("never lowers the enforced bound, even when the differential's own max sits under it", () => {
     // The polarity a reverted clamp got wrong. A differential whose `max` is below the inherited
     // `min` is an invalid profile either way, and the answer must stay the LOUDER of the readings:
-    // the inherited bound is kept and the `CARDINALITY_MIN` still fires. A clamp of the tightened
+    // the inherited bound is kept and the `FHIR_CARDINALITY_MIN` still fires. A clamp of the tightened
     // bound against `max` produced `1..1` here and validated a document both the base tree and the
     // first remedy rejected, which is why it was reverted rather than tuned.
     const { fromJson, fromXml } = bothSpellings(derived(3, "1"));
 
     expect(mergedMin(fromXml)).toBe(3);
     expect(mergedMin(fromJson)).toBe(3);
-    expect(cardinalityMin(fromXml)).toEqual(["error:CARDINALITY_MIN at Observation.performer"]);
-    expect(cardinalityMin(fromJson)).toEqual(["error:CARDINALITY_MIN at Observation.performer"]);
+    expect(cardinalityMin(fromXml)).toEqual([
+      "error:FHIR_CARDINALITY_MIN at Observation.performer",
+    ]);
+    expect(cardinalityMin(fromJson)).toEqual([
+      "error:FHIR_CARDINALITY_MIN at Observation.performer",
+    ]);
   });
 
   it("leaves an element the differential states no min for exactly as the base had it", () => {
@@ -430,7 +436,9 @@ describe("a differential min can raise the inherited bound and can never lower i
     const { fromXml } = bothSpellings(derived());
 
     expect(mergedMin(fromXml)).toBe(2);
-    expect(cardinalityMin(fromXml)).toEqual(["error:CARDINALITY_MIN at Observation.performer"]);
+    expect(cardinalityMin(fromXml)).toEqual([
+      "error:FHIR_CARDINALITY_MIN at Observation.performer",
+    ]);
   });
 });
 
@@ -452,7 +460,7 @@ describe("declared residuals of the lexical min read, pinned", () => {
   it("still reads no mustSupport and no slicing.ordered off an XML definition", () => {
     // RED at base, but only through the co-located `min` assertion at the end: the two residual
     // assertions above it are green in both states. Deliberately unchanged: they were measured into
-    // a retirement of a `MUST_SUPPORT_ABSENT`, and the `min` remedy does not license them. What makes a widened `min`
+    // a retirement of a `FHIR_MUST_SUPPORT_ABSENT`, and the `min` remedy does not license them. What makes a widened `min`
     // safe is that its only consumer that can retire a finding now takes the tighter bound, and a
     // boolean flag has no tighter-of-the-two: `false` is not "no flag stated".
     const definition = load(
@@ -475,7 +483,7 @@ describe("declared residuals of the lexical min read, pinned", () => {
   it("still overlays a differential max verbatim, so an upper bound CAN be relaxed", () => {
     // Both-states pin over the mirror of the defect this change fixed, deliberately NOT taken here.
     // `mergeElement` gives `max` no tighter-of-the-two treatment, so a differential stating a larger
-    // `max` than it inherits widens the bound and retires a `CARDINALITY_MAX`. It is left standing
+    // `max` than it inherits widens the bound and retires a `FHIR_CARDINALITY_MAX`. It is left standing
     // because no read feeding `max` moved in this change: FHIR spells `max` as a string in both
     // formats, so `parseMax` read it from XML at the base commit too. Tightening it is a change to
     // the JSON path with no defect in this change forcing it, which makes it its own decision.

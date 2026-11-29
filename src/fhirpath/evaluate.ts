@@ -21,7 +21,7 @@
  * whose `resourceType` the qualifier names, which is the one place a generic model can check it; see
  * {@link resolveTypeQualifier}. Everything else, arithmetic, other string functions,
  * `descendants()`, `resolve()`, a FHIR-type test the instance does not establish the answer to, and
- * a type qualifier that cannot be checked, raises {@link ./errors.js UnsupportedFhirPathError}.
+ * a type qualifier that cannot be checked, raises {@link ./errors.js FhirPathError}.
  * That is the whole safety contract: the engine **never guesses**. Refusing is not the only way not
  * to guess, and it is the expensive one, because a refusal makes a constraint *unchecked* and takes
  * a diagnostic away: an ordering comparison the generic model cannot decide (see {@link compare})
@@ -54,7 +54,7 @@ import {
   type FhirProperty,
   type PrimitiveValue,
 } from "../model/node.js";
-import { UnsupportedFhirPathError } from "./errors.js";
+import { FhirPathError } from "./errors.js";
 import { compileMatchesPattern } from "./matches.js";
 import type { Expr } from "./parser.js";
 import { nodeIsOfType, resolveTypeSpecifier, typeSpecifierOf } from "./types.js";
@@ -265,7 +265,7 @@ function isTypeQualifier(name: string): boolean {
  *
  * - **Navigating it as an ordinary member.** No resource has a property called `Patient`, so
  *   `Patient.name.exists()` answered `false` on a Patient that HAS a name: a wrong answer with no
- *   diagnostic, exactly what {@link ./errors.js UnsupportedFhirPathError} exists to prevent.
+ *   diagnostic, exactly what {@link ./errors.js FhirPathError} exists to prevent.
  * - **Refusing it unconditionally.** That is safe-looking and is not safe: an invariant written the
  *   type-qualified way (the spelling most published constraints use) becomes *unchecked*, so a
  *   resource that genuinely violates it stops being reported and `validateResource(...).valid`
@@ -276,7 +276,7 @@ function isTypeQualifier(name: string): boolean {
  * revision of this comment claimed the opposite.** Where the qualifier does NOT match the focus this
  * still withdraws a finding: pre-change the head was navigated as an ordinary member and selected
  * nothing, so `Encounter.name.exists()` over a Patient answered `false` and the profile layer
- * reported `INVARIANT_VIOLATED` at *error* with `valid: false`; it now reports `INVARIANT_UNCHECKED`
+ * reported `FHIR_INVARIANT_VIOLATED` at *error* with `valid: false`; it now reports `FHIR_INVARIANT_UNCHECKED`
  * at *information* with `valid: true`. That answer was correct, so this is a withdrawal and not a
  * correction. It ships because the previous engine reached it by accident rather than by deciding
  * it, and because a diagnostic a caller can see beats a silent `false`. The full set is tabled in
@@ -290,7 +290,7 @@ function resolveTypeQualifier(name: string, focus: FpColl): FpColl {
       (item) => item.t === "node" && isComplex(item.node) && resourceType(item.node) === name,
     );
   if (matchesFocus) return focus;
-  throw new UnsupportedFhirPathError(`type-qualified path head '${name}'`);
+  throw new FhirPathError(`type-qualified path head '${name}'`);
 }
 
 /**
@@ -360,7 +360,7 @@ function toTrit(coll: FpColl): Trit {
       return item.node.value;
     }
   }
-  throw new UnsupportedFhirPathError("a logical operator requires boolean operands");
+  throw new FhirPathError("a logical operator requires boolean operands");
 }
 
 /** Render a three-valued truth back into a collection (`null` → empty). */
@@ -528,9 +528,9 @@ function compareTemporal(a: TemporalValue, b: TemporalValue): -1 | 0 | 1 | "unde
  * other pair is **undetermined** and the expression's value is the empty collection.
  *
  * **`{}`, never a refusal, and that distinction is the whole point.** An
- * {@link ./errors.js UnsupportedFhirPathError} here reaches
+ * {@link ./errors.js FhirPathError} here reaches
  * {@link ../fhirpath/index.js evaluateInvariant} as `unchecked`, so the profile layer downgrades a
- * constraint it used to report to `INVARIANT_UNCHECKED` at *information* with
+ * constraint it used to report to `FHIR_INVARIANT_UNCHECKED` at *information* with
  * `validateResource(...).valid` flipping to `true`: a diagnostic withdrawn and re-severitied, which
  * is the one direction this package's fail-safe contract forbids. `{}` coerces through
  * {@link convertToBoolean} exactly as `false` did, so a constraint whose ordering the engine cannot
@@ -543,7 +543,7 @@ function compareTemporal(a: TemporalValue, b: TemporalValue): -1 | 0 | 1 | "unde
 function compare(op: string, left: FpColl, right: FpColl): FpColl {
   if (left.length === 0 || right.length === 0) return [];
   if (left.length !== 1 || right.length !== 1) {
-    throw new UnsupportedFhirPathError("comparison requires singleton operands");
+    throw new FhirPathError("comparison requires singleton operands");
   }
   const a = left[0] as FpItem;
   const b = right[0] as FpItem;
@@ -556,7 +556,7 @@ function compare(op: string, left: FpColl, right: FpColl): FpColl {
     const as = stringOf(a);
     const bs = stringOf(b);
     if (as === undefined || bs === undefined) {
-      throw new UnsupportedFhirPathError("comparison of non-orderable values");
+      throw new FhirPathError("comparison of non-orderable values");
     }
     if (a.t === "str" && b.t === "str") {
       cmp = as < bs ? -1 : as > bs ? 1 : 0;
@@ -631,7 +631,7 @@ function itemIsType(item: FpItem, typeName: string, ctx: EvalCtx): boolean {
   if (resolved?.model === "System" && SYSTEM_TYPE_NAMES.has(resolved.name) && !complexNode) {
     const actual = systemTypeOf(item);
     if (actual === undefined) {
-      throw new UnsupportedFhirPathError(`type test '${typeName}' on a non-System value`);
+      throw new FhirPathError(`type test '${typeName}' on a non-System value`);
     }
     // Integer is a sub-type of Decimal for the purpose of `is Decimal`.
     if (resolved.name === "Decimal" && actual === "Integer") return true;
@@ -648,10 +648,10 @@ function fhirTypeTest(
   ctx: EvalCtx,
 ): boolean {
   if (resolved === undefined) {
-    throw new UnsupportedFhirPathError(`type test '${typeName}' names no known type`);
+    throw new FhirPathError(`type test '${typeName}' names no known type`);
   }
   if (item.t !== "node") {
-    throw new UnsupportedFhirPathError(`type test '${typeName}' on a computed value`);
+    throw new FhirPathError(`type test '${typeName}' on a computed value`);
   }
   return nodeIsOfType(item.node, resolved, ctx.resource);
 }
@@ -681,12 +681,12 @@ function functionFormTypeTest(
   const typeName = typeNameOf(req(arg));
   const resolved = resolveTypeSpecifier(typeName);
   if (resolved === undefined) {
-    throw new UnsupportedFhirPathError(`type test '${typeName}' names no known type`);
+    throw new FhirPathError(`type test '${typeName}' names no known type`);
   }
   if (input.length === 0) return "empty";
   const item = singleItem(input, construct);
   if (resolved.model === "System" && !(item.t === "node" && isComplex(item.node))) {
-    throw new UnsupportedFhirPathError(`function-form type test '${typeName}' on a primitive`);
+    throw new FhirPathError(`function-form type test '${typeName}' on a primitive`);
   }
   return fhirTypeTest(item, typeName, resolved, ctx) ? item : undefined;
 }
@@ -713,7 +713,7 @@ function ofTypeKeeps(item: FpItem, arg: Expr, ctx: EvalCtx): boolean {
   const qualified = arg.kind === "member" && arg.target !== null;
   const complexNode = item.t === "node" && isComplex(item.node);
   if (qualified && resolveTypeSpecifier(typeName)?.model === "System" && !complexNode) {
-    throw new UnsupportedFhirPathError(`qualified type test '${typeName}' on a primitive`);
+    throw new FhirPathError(`qualified type test '${typeName}' on a primitive`);
   }
   return itemIsType(item, typeName, ctx);
 }
@@ -721,7 +721,7 @@ function ofTypeKeeps(item: FpItem, arg: Expr, ctx: EvalCtx): boolean {
 /** The single item a function-form type test or `matches()` accepts, or a refusal. */
 function singleItem(input: FpColl, construct: string): FpItem {
   if (input.length !== 1) {
-    throw new UnsupportedFhirPathError(`${construct} over more than one item`);
+    throw new FhirPathError(`${construct} over more than one item`);
   }
   return input[0] as FpItem;
 }
@@ -744,10 +744,9 @@ function applyMatches(
   const patternColl = evaluate(req(args[0]), callFocus, ctx);
   if (patternColl.length === 0) return [];
   const value = stringOf(singleItem(input, "matches()"));
-  if (value === undefined) throw new UnsupportedFhirPathError("matches() on a non-string value");
+  if (value === undefined) throw new FhirPathError("matches() on a non-string value");
   const pattern = patternColl.length === 1 ? stringOf(patternColl[0] as FpItem) : undefined;
-  if (pattern === undefined)
-    throw new UnsupportedFhirPathError("matches() needs one string pattern");
+  if (pattern === undefined) throw new FhirPathError("matches() needs one string pattern");
   return [{ t: "bool", value: compileMatchesPattern(pattern).test(value) }];
 }
 
@@ -757,7 +756,7 @@ function applyMatches(
  */
 function typeNameOf(arg: Expr): string {
   const specifier = typeSpecifierOf(arg);
-  if (specifier === undefined) throw new UnsupportedFhirPathError("expected a type name argument");
+  if (specifier === undefined) throw new FhirPathError("expected a type name argument");
   return specifier;
 }
 
@@ -842,7 +841,7 @@ function applyFunction(
   ctx: EvalCtx,
 ): FpColl {
   if (!SUBSET_FUNCTIONS.has(name)) {
-    throw new UnsupportedFhirPathError(`unsupported function '${name}()'`);
+    throw new FhirPathError(`unsupported function '${name}()'`);
   }
   switch (name) {
     case "exists":
@@ -901,7 +900,7 @@ function applyFunction(
       return applyMatches(input, args, callFocus, ctx);
     /* v8 ignore next -- unreachable: the SUBSET_FUNCTIONS check above refuses every other name */
     default:
-      throw new UnsupportedFhirPathError(`unsupported function '${name}()'`);
+      throw new FhirPathError(`unsupported function '${name}()'`);
   }
 }
 
@@ -913,9 +912,9 @@ function applyExtension(
   ctx: EvalCtx,
 ): FpColl {
   const urlColl = evaluate(req(args[0]), callFocus, ctx);
-  if (urlColl.length !== 1) throw new UnsupportedFhirPathError("extension(url) needs one url");
+  if (urlColl.length !== 1) throw new FhirPathError("extension(url) needs one url");
   const url = stringOf(urlColl[0] as FpItem);
-  if (url === undefined) throw new UnsupportedFhirPathError("extension(url) needs a string url");
+  if (url === undefined) throw new FhirPathError("extension(url) needs a string url");
   return navigate(input, "extension").filter((item) => {
     /* v8 ignore next -- unreachable: navigating `extension` yields only node items */
     const urlNodes = item.t === "node" ? navigateItem(item.node, "url") : [];
@@ -931,7 +930,7 @@ function negate(value: Trit): Trit {
 
 /** Require an optional argument expression to be present (a bounded-arity function was mis-called). */
 function req(arg: Expr | undefined): Expr {
-  if (arg === undefined) throw new UnsupportedFhirPathError("missing function argument");
+  if (arg === undefined) throw new FhirPathError("missing function argument");
   return arg;
 }
 
@@ -943,7 +942,7 @@ function evaluateBinary(
   ctx: EvalCtx,
 ): FpColl {
   // Logical operators need three-valued evaluation of each side.
-  if (!SUBSET_OPERATORS.has(op)) throw new UnsupportedFhirPathError(`unsupported operator '${op}'`);
+  if (!SUBSET_OPERATORS.has(op)) throw new FhirPathError(`unsupported operator '${op}'`);
   if (op === "and" || op === "or" || op === "xor" || op === "implies") {
     const a = toTrit(evaluate(node.left, focus, ctx));
     const b = toTrit(evaluate(node.right, focus, ctx));
@@ -974,15 +973,14 @@ function evaluateBinary(
       return membership(right, left);
     /* v8 ignore next -- unreachable: the SUBSET_OPERATORS check above refuses every other operator */
     default:
-      throw new UnsupportedFhirPathError(`unsupported operator '${op}'`);
+      throw new FhirPathError(`unsupported operator '${op}'`);
   }
 }
 
 /** `needle in haystack`: empty if the needle is empty, else whether the singleton needle is a member. */
 function membership(needle: FpColl, haystack: FpColl): FpColl {
   if (needle.length === 0) return [];
-  if (needle.length !== 1)
-    throw new UnsupportedFhirPathError("'in' requires a singleton left side");
+  if (needle.length !== 1) throw new FhirPathError("'in' requires a singleton left side");
   const item = needle[0] as FpItem;
   return [{ t: "bool", value: haystack.some((h) => itemsEqual(h, item)) }];
 }
@@ -1015,7 +1013,7 @@ function logic(op: string, a: Trit, b: Trit): Trit {
  * @param focus - The current focus collection the expression navigates from (and that `$this` names).
  * @param ctx - The ambient context (`%resource`, `%context`).
  * @returns The result collection.
- * @throws {UnsupportedFhirPathError} on any construct outside the bounded subset.
+ * @throws {FhirPathError} on any construct outside the bounded subset.
  * @internal
  */
 export function evaluate(expr: Expr, focus: FpColl, ctx: EvalCtx): FpColl {
@@ -1031,10 +1029,10 @@ export function evaluate(expr: Expr, focus: FpColl, ctx: EvalCtx): FpColl {
     case "envvar":
       if (expr.name === "resource" || expr.name === "rootResource") return wrap(ctx.resource);
       if (expr.name === "context") return ctx.context;
-      throw new UnsupportedFhirPathError(`unsupported environment variable %${expr.name}`);
+      throw new FhirPathError(`unsupported environment variable %${expr.name}`);
     case "variable":
       if (expr.name === "this") return focus;
-      throw new UnsupportedFhirPathError(`unsupported variable $${expr.name}`);
+      throw new FhirPathError(`unsupported variable $${expr.name}`);
     case "member":
       if (expr.target === null && isTypeQualifier(expr.name)) {
         return resolveTypeQualifier(expr.name, focus);
@@ -1049,16 +1047,15 @@ export function evaluate(expr: Expr, focus: FpColl, ctx: EvalCtx): FpColl {
       const indexColl = evaluate(expr.index, focus, ctx);
       const idx = indexColl.length === 1 ? numberOf(indexColl[0] as FpItem) : undefined;
       if (idx === undefined || !Number.isInteger(idx)) {
-        throw new UnsupportedFhirPathError("indexer requires an integer");
+        throw new FhirPathError("indexer requires an integer");
       }
       return idx >= 0 && idx < target.length ? [target[idx] as FpItem] : [];
     }
     case "unary": {
       const operand = evaluate(expr.operand, focus, ctx);
-      if (operand.length !== 1)
-        throw new UnsupportedFhirPathError("unary operator on non-singleton");
+      if (operand.length !== 1) throw new FhirPathError("unary operator on non-singleton");
       const n = numberOf(operand[0] as FpItem);
-      if (n === undefined) throw new UnsupportedFhirPathError("unary operator on non-number");
+      if (n === undefined) throw new FhirPathError("unary operator on non-number");
       return [{ t: "num", value: expr.op === "-" ? -n : n }];
     }
     case "binary":

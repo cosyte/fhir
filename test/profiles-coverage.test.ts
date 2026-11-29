@@ -5,7 +5,7 @@ import {
   collectProfileIssues,
   collectProfileVersionIssues,
   complex,
-  defineProfile,
+  defineFhirProfile,
   FhirProfileError,
   generateSnapshot,
   list,
@@ -21,11 +21,11 @@ import {
 import { req } from "./_util.js";
 
 function loadSd(obj: unknown): StructureDefinition {
-  return req(loadStructureDefinition(parseResource(JSON.stringify(obj)).resource));
+  return req(loadStructureDefinition(parseResource(JSON.stringify(obj))));
 }
 
 function parse(obj: unknown) {
-  return parseResource(JSON.stringify(obj)).resource;
+  return parseResource(JSON.stringify(obj));
 }
 
 describe("loadStructureDefinition: remaining branches", () => {
@@ -228,7 +228,7 @@ describe("generateSnapshot: mergeElement overrides every stated field", () => {
 
 describe("navigate + slicing: remaining branches", () => {
   it("resolvePath returns nothing when stepping into a non-complex leaf", () => {
-    const { resource } = parseResource('{"resourceType":"Patient","active":true}');
+    const resource = parseResource('{"resourceType":"Patient","active":true}');
     expect(resolvePath(resource, "active.value")).toEqual([]);
   });
 
@@ -346,7 +346,7 @@ describe("validate-profile: remaining branches", () => {
       category: [{ coding: [{ code: "vital-signs" }] }, { coding: [{ code: "laboratory" }] }],
     });
     const issues = collectProfileIssues(obs, profile).filter(
-      (i) => i.code === "PROFILE_PATTERN_MISMATCH",
+      (i) => i.code === "FHIR_PROFILE_PATTERN_MISMATCH",
     );
     expect(issues).toHaveLength(1);
     expect(req(issues[0]).expression).toBe("Observation.category[1]");
@@ -373,8 +373,8 @@ describe("validate-profile: remaining branches", () => {
     // Two occurrences (exceeds max 1); the second value is not the fixed one.
     const obs = parse({ resourceType: "Observation", category: ["vital-signs", "laboratory"] });
     const issues = collectProfileIssues(obs, profile);
-    expect(issues.map((i) => i.code)).toContain("CARDINALITY_MAX");
-    const fixed = issues.filter((i) => i.code === "PROFILE_FIXED_MISMATCH");
+    expect(issues.map((i) => i.code)).toContain("FHIR_CARDINALITY_MAX");
+    const fixed = issues.filter((i) => i.code === "FHIR_PROFILE_FIXED_MISMATCH");
     expect(fixed.map((i) => i.expression)).toEqual(["Observation.category[1]"]);
   });
 
@@ -415,10 +415,10 @@ describe("validate-profile: remaining branches", () => {
       ],
     });
     const issues = collectProfileIssues(obs, profile);
-    expect(issues.map((i) => i.code)).not.toContain("PROFILE_SLICE_UNMATCHED"); // open slicing
-    expect(issues.map((i) => i.code)).not.toContain("MUST_SUPPORT_ABSENT"); // VSCat present
+    expect(issues.map((i) => i.code)).not.toContain("FHIR_PROFILE_SLICE_UNMATCHED"); // open slicing
+    expect(issues.map((i) => i.code)).not.toContain("FHIR_MUST_SUPPORT_ABSENT"); // VSCat present
     const max = issues.find(
-      (i) => i.code === "CARDINALITY_MAX" && i.expression === "Observation.category:VSCat",
+      (i) => i.code === "FHIR_CARDINALITY_MAX" && i.expression === "Observation.category:VSCat",
     );
     expect(max).toBeDefined();
   });
@@ -436,7 +436,7 @@ describe("validate-profile: remaining branches", () => {
       type: "Observation",
     };
     const issues = collectProfileVersionIssues(obs, [supplied]);
-    expect(issues.map((i) => i.code)).toEqual(["PROFILE_VERSION_MISMATCH"]);
+    expect(issues.map((i) => i.code)).toEqual(["FHIR_PROFILE_VERSION_MISMATCH"]);
   });
 });
 
@@ -479,7 +479,7 @@ describe("profile validation without a resolver for a profile that needs its bas
   it("validates once the base resolves", () => {
     expect(collectProfileIssues(observation, profile, { resolve })).toEqual([]);
     expect(collectInvariantIssues(observation, profile, { resolve }).map((i) => i.code)).toEqual([
-      "INVARIANT_VIOLATED",
+      "FHIR_INVARIANT_VIOLATED",
     ]);
   });
 });
@@ -524,7 +524,7 @@ describe("collectProfileVersionIssues: declarations it skips", () => {
     });
     expect(
       collectProfileVersionIssues(patient, [pinned]).map((i) => [i.code, i.expression]),
-    ).toEqual([["PROFILE_VERSION_MISMATCH", "Patient.meta.profile[1]"]]);
+    ).toEqual([["FHIR_PROFILE_VERSION_MISMATCH", "Patient.meta.profile[1]"]]);
   });
 
   it("still reports a mismatch on a model built without a resourceType", () => {
@@ -540,7 +540,7 @@ describe("collectProfileVersionIssues: declarations it skips", () => {
       },
     ]);
     const found = collectProfileVersionIssues(untyped, [pinned]);
-    expect(found.map((i) => i.code)).toEqual(["PROFILE_VERSION_MISMATCH"]);
+    expect(found.map((i) => i.code)).toEqual(["FHIR_PROFILE_VERSION_MISMATCH"]);
   });
 });
 
@@ -590,7 +590,7 @@ describe("slice scope: element ids that do not line up with their paths", () => 
       }),
     );
     expect(issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[0].value[x]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].value[x]"],
     ]);
   });
 
@@ -600,7 +600,7 @@ describe("slice scope: element ids that do not line up with their paths", () => 
       profileWith({ id: "componentValue", path: "Observation.component.value[x]", min: 1 }),
     );
     expect(issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[0].value[x]"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].value[x]"],
     ]);
   });
 
@@ -614,8 +614,8 @@ describe("slice scope: element ids that do not line up with their paths", () => 
       }),
     );
     expect(issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[0].interpretation"],
-      ["CARDINALITY_MIN", "Observation.component[1].interpretation"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].interpretation"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[1].interpretation"],
     ]);
   });
 
@@ -652,14 +652,14 @@ describe("slice scope: element ids that do not line up with their paths", () => 
       }),
     );
     expect(issues.map((i) => [i.code, i.expression])).toEqual([
-      ["CARDINALITY_MIN", "Observation.component[0].interpretation"],
+      ["FHIR_CARDINALITY_MIN", "Observation.component[0].interpretation"],
     ]);
   });
 });
 
 describe("resolveSlices: slice elements written in other shapes", () => {
   it("takes a slice whose id is its bare path, and the slice's own fixed value", () => {
-    const sd = defineProfile({
+    const sd = defineFhirProfile({
       url: "http://example.org/StructureDefinition/fixed-slice",
       type: "Observation",
       snapshot: [
