@@ -402,6 +402,7 @@ version, and refuses every other:
 - The certified `0.1` line: `0.1.0`, read from `test/__data__/public-surface-0.1.0.json`, and any
   patch on it.
 - The approved `0.2` line: the `0.2.0` minor, approved on 2026-11-29 and named with that date in
-  `APPROVED_RELEASES` in the test. The approval names `0.2.0` exactly, so a patch after it (`0.2.1`)
-  and any other minor or major (`0.3.0`, `1.0.0`) are refused until they are approved there or the
-  surface is certified for them.
+  `APPROVED_RELEASES` in the test, and any patch on it (`0.2.1` and later), since a patch needs no
+  approval. Any other minor or major (`0.3.0`, `1.0.0`), a prerelease (`0.2.0-next.0`) and a
+  malformed version (`0.2`) are refused until they are approved there or the surface is certified
+  for them.
