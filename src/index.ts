@@ -262,6 +262,11 @@ export type {
   CodeMembership,
   CodeValidationRequest,
   CodeValidationResult,
+  FhirTerminologyCoding,
+  FhirTerminologyService,
+  FhirValueSetMemberDecided,
+  FhirValueSetMemberUndetermined,
+  FhirValueSetMembership,
   TerminologyService,
 } from "./terminology/service.js";
 export { collectTerminologyIssues } from "./validate/terminology.js";

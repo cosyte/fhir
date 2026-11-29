@@ -76,7 +76,7 @@ import { collectBaseInvariantFindings, type BaseInvariantFinding } from "./base-
 import type { BaseResolver } from "../profiles/snapshot.js";
 import type { StructureDefinition } from "../profiles/structure-definition.js";
 import type { TerminologyBinding } from "../terminology/bindings.js";
-import type { TerminologyService } from "../terminology/service.js";
+import type { FhirTerminologyService, TerminologyService } from "../terminology/service.js";
 import {
   baseSchema,
   buildRegistry,
@@ -117,7 +117,7 @@ export interface ValidateOptions {
    * A pluggable terminology service for value-set membership. **None is bundled**; without
    * one, terminology binding checks degrade to the content-free system checks and never false-error.
    */
-  readonly terminology?: TerminologyService;
+  readonly terminology?: FhirTerminologyService | TerminologyService;
   /** Extra terminology bindings, overriding the built-ins by element path. */
   readonly bindings?: readonly TerminologyBinding[];
   /**

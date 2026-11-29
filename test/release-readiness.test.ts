@@ -1571,7 +1571,10 @@ describe("the certified public surface matches the package entry point", () => {
     // FhirValidationCode and FhirNdjsonErrorCode.
     // Four with the coded errors: FhirValueErrorCode, FhirProfileErrorCode, FhirPathErrorCode and
     // FhirSafetyErrorCode.
-    expect(INVENTORY.types).toHaveLength(125);
+    // Five with the terminology contract of @cosyte/terminology: FhirTerminologyService,
+    // FhirTerminologyCoding, FhirValueSetMembership, FhirValueSetMemberDecided and
+    // FhirValueSetMemberUndetermined.
+    expect(INVENTORY.types).toHaveLength(130);
     expect(INVENTORY.exportSubpaths).toHaveLength(3);
   });
 

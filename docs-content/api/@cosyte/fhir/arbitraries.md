@@ -324,8 +324,7 @@ invariants (`con-3` to `con-5`, `ait-1` and `ait-2`, `obs-6` and `obs-7`, `pat-1
 it validates with no error, strict mode included. Values are biased toward what a codec gets
 wrong: decimals with trailing zeros, more digits than a double holds and exponents, strings with
 characters JSON and XML escape, extensions on primitives with `null`-aligned metadata arrays, and
-a narrative. Every value is random. Each case is a new model, so the code under test may change
-it.
+a narrative. Every value is random. Each case is a new, deep-frozen model, as a parse returns.
 
 #### Parameters
 

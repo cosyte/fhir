@@ -82,9 +82,9 @@ describe("terminology over every shape a coded element arrives in", () => {
       "AllergyIntolerance",
       {
         terminology: {
-          validateCode: ({ code }) => {
+          validateCodeInValueSet: ({ code }) => {
             asked.push(code);
-            return { membership: "not-in" };
+            return { undetermined: false, result: false };
           },
         },
       },

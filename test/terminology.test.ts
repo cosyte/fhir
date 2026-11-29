@@ -25,10 +25,11 @@ import {
   SNOMED_SCT,
   TERMINOLOGY_BINDINGS,
   UCUM_SYSTEM,
-  type CodeMembership,
   type CodeValidationRequest,
   type CodeValidationResult,
   type FhirComplex,
+  type FhirTerminologyService,
+  type FhirValueSetMembership,
   type TerminologyService,
   type ValidationIssue,
 } from "../src/index.js";
@@ -178,11 +179,19 @@ describe("declared code-system release (per answer, caller-asserted, never from 
   }
 
   /** A service that answers `not-in` for every question and declares no release. */
-  const silent: TerminologyService = { validateCode: () => ({ membership: "not-in" }) };
+  const silent: FhirTerminologyService = {
+    validateCodeInValueSet: () => ({ undetermined: false, result: false }),
+  };
 
   /** A service that answers `not-in` and declares `release`. */
-  function declaring(release: string): TerminologyService {
-    return { validateCode: () => ({ membership: "not-in", systemVersion: release }) };
+  function declaring(release: string): FhirTerminologyService {
+    return {
+      validateCodeInValueSet: () => ({
+        undetermined: false,
+        result: false,
+        systemVersion: release,
+      }),
+    };
   }
 
   /**
@@ -190,15 +199,22 @@ describe("declared code-system release (per answer, caller-asserted, never from 
    * JavaScript can produce this, and surviving it is the whole point of the degrade, so the cast is
    * the subject of the test rather than a convenience around one.
    */
-  function malformed(release: unknown): TerminologyService {
+  function malformed(release: unknown): FhirTerminologyService {
     return {
-      validateCode: () =>
-        ({ membership: "not-in", systemVersion: release }) as unknown as CodeValidationResult,
+      validateCodeInValueSet: () =>
+        ({
+          undetermined: false,
+          result: false,
+          systemVersion: release,
+        }) as unknown as FhirValueSetMembership,
     };
   }
 
   /** The single membership finding the terminology layer emits for the fixture. */
-  function membershipIssue(service: TerminologyService, codingExtras = ""): ValidationIssue {
+  function membershipIssue(
+    service: FhirTerminologyService | TerminologyService,
+    codingExtras = "",
+  ): ValidationIssue {
     const issues = collectTerminologyIssues(rxNormRequest(codingExtras), "MedicationRequest", {
       terminology: service,
     });
@@ -314,11 +330,11 @@ describe("declared code-system release (per answer, caller-asserted, never from 
 
   it("never reads the resource's own Coding.version", () => {
     const codingExtras = `,"version":"${INSTANCE_RELEASE}"`;
-    const seen: CodeValidationRequest[] = [];
-    const watcher: TerminologyService = {
-      validateCode(request) {
-        seen.push(request);
-        return { membership: "not-in" };
+    const seen: unknown[][] = [];
+    const watcher: FhirTerminologyService = {
+      validateCodeInValueSet(coding, valueSet) {
+        seen.push([coding, valueSet]);
+        return { undetermined: false, result: false };
       },
     };
 
@@ -329,7 +345,8 @@ describe("declared code-system release (per answer, caller-asserted, never from 
     expect(issues[0]?.codeSystemVersion).toEqual({ declared: false });
     expect(serializeResource(toOperationOutcome(issues))).not.toContain(INSTANCE_RELEASE);
     // The element does not reach the service either: it is asked about identities and nothing else.
-    expect(Object.keys(seen[0] ?? {}).sort()).toEqual(["code", "system", "valueSet"]);
+    expect(Object.keys(seen[0]?.[0] ?? {}).sort()).toEqual(["code", "system"]);
+    expect(seen[0]?.[1]).toBe(MEDICATION_VALUESET);
 
     // A declared release wins over the document's, and the document's still appears nowhere.
     const declared = membershipIssue(declaring("2.78"), codingExtras);
@@ -345,15 +362,21 @@ describe("declared code-system release (per answer, caller-asserted, never from 
   });
 
   it("records nothing for in, unknown, or no service at all, whatever was declared", () => {
-    const answering = (membership: CodeMembership): TerminologyService => ({
-      validateCode: () => ({ membership, systemVersion: "2.78" }),
-    });
-    for (const membership of ["in", "unknown"] as const) {
+    const answers: readonly FhirValueSetMembership[] = [
+      { undetermined: false, result: true, systemVersion: "2.78" },
+      { undetermined: true },
+    ];
+    for (const answer of answers) {
       const issues = collectTerminologyIssues(rxNormRequest(), "MedicationRequest", {
-        terminology: answering(membership),
+        terminology: { validateCodeInValueSet: () => answer },
       });
       expect(issues).toEqual([]);
     }
+    // An answer of no known shape, reachable only from untyped JavaScript, is not a finding.
+    const junk = { validateCodeInValueSet: () => ({}) as unknown as FhirValueSetMembership };
+    expect(
+      collectTerminologyIssues(rxNormRequest(), "MedicationRequest", { terminology: junk }),
+    ).toEqual([]);
     // No service at all: the fail-safe degrade is unchanged and records no release either.
     expect(collectTerminologyIssues(rxNormRequest(), "MedicationRequest")).toEqual([]);
   });
@@ -385,15 +408,62 @@ describe("declared code-system release (per answer, caller-asserted, never from 
     }
   });
 
-  it("type-checks an existing service that declares nothing, with no edit to it", () => {
-    // Exactly the shape the interface carried before a release could be declared: nothing added and
-    // nothing renamed. `pnpm typecheck` compiles this file, so its compiling IS the assertion.
-    const unchanged: TerminologyService = {
+  it("still takes a service of the old validateCode shape, for one minor release", () => {
+    const old: TerminologyService = {
       validateCode({ valueSet, code }) {
         if (valueSet !== MEDICATION_VALUESET) return { membership: "unknown" };
         return { membership: code === "1049502" ? "in" : "not-in" };
       },
     };
-    expect(membershipIssue(unchanged).codeSystemVersion).toEqual({ declared: false });
+    expect(membershipIssue(old).codeSystemVersion).toEqual({ declared: false });
+    const dated: TerminologyService = {
+      validateCode: () => ({ membership: "not-in", systemVersion: "2.78" }),
+    };
+    expect(membershipIssue(dated).codeSystemVersion).toEqual({ declared: true, version: "2.78" });
+    for (const membership of ["in", "unknown", "maybe"]) {
+      const answering = {
+        validateCode: () => ({ membership }) as unknown as CodeValidationResult,
+      };
+      expect(
+        collectTerminologyIssues(rxNormRequest(), "MedicationRequest", { terminology: answering }),
+      ).toEqual([]);
+    }
+  });
+
+  it("takes the answer of @cosyte/terminology's validateCodeInValueSet as it is", () => {
+    // The shapes of @cosyte/terminology's ValueSetMembership, copied here by shape: this package
+    // never imports it. `pnpm typecheck` compiles this file, so its compiling is the assertion.
+    interface Coding {
+      readonly system?: string;
+      readonly code: string;
+      readonly version?: string;
+      readonly display?: string;
+    }
+    type ValueSetMembership =
+      | { readonly undetermined: false; readonly result: boolean; readonly coding: Coding }
+      | {
+          readonly undetermined: true;
+          readonly code: "TERM_VALUESET_CANNOT_EXPAND";
+          readonly coding: Coding;
+          readonly diagnostics: readonly unknown[];
+        };
+    const engine = (coding: Coding): ValueSetMembership =>
+      coding.code === "1049502"
+        ? { undetermined: false, result: true, coding }
+        : { undetermined: false, result: false, coding };
+    const adapter: FhirTerminologyService = {
+      validateCodeInValueSet: (coding) => engine(coding),
+    };
+    const undetermined: ValueSetMembership = {
+      undetermined: true,
+      code: "TERM_VALUESET_CANNOT_EXPAND",
+      coding: { code: "x" },
+      diagnostics: [],
+    };
+    const unsure: FhirTerminologyService = { validateCodeInValueSet: () => undetermined };
+    expect(membershipIssue(adapter).codeSystemVersion).toEqual({ declared: false });
+    expect(
+      collectTerminologyIssues(rxNormRequest(), "MedicationRequest", { terminology: unsure }),
+    ).toEqual([]);
   });
 });

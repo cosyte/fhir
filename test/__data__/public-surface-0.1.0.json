@@ -8,7 +8,7 @@
   },
   "counts": {
     "values": 186,
-    "types": 125,
+    "types": 130,
     "exportSubpaths": 3
   },
   "values": [
@@ -244,8 +244,13 @@
     "FhirResource",
     "FhirSafetyErrorCode",
     "FhirSerializeErrorCode",
+    "FhirTerminologyCoding",
+    "FhirTerminologyService",
     "FhirValidationCode",
     "FhirValueErrorCode",
+    "FhirValueSetMemberDecided",
+    "FhirValueSetMemberUndetermined",
+    "FhirValueSetMembership",
     "FhirWarningCode",
     "FpColl",
     "FpItem",

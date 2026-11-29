@@ -964,26 +964,31 @@ A (system, code) pair read out of a `Coding`, either half may be absent on a qui
 
 ***
 
-### CodeValidationRequest
+### ~~CodeValidationRequest~~
 
 A value-set membership question: is `(system, code)` a member of the value set identified by
 `valueSet`? All three are plain identities, no PHI, no resource value.
 
+#### Deprecated
+
+Use [FhirTerminologyService](#fhirterminologyservice) and its shapes, those of `@cosyte/terminology`.
+  Removed in the next minor release.
+
 #### Properties
 
-##### code
+##### ~~code~~
 
 > `readonly` **code**: `string`
 
 The coding's `code`.
 
-##### system
+##### ~~system~~
 
 > `readonly` **system**: `string`
 
 The coding's `system` URI.
 
-##### valueSet
+##### ~~valueSet~~
 
 > `readonly` **valueSet**: `string`
 
@@ -991,19 +996,24 @@ The value set's canonical identity (URL / OID form), from the element's binding.
 
 ***
 
-### CodeValidationResult
+### ~~CodeValidationResult~~
 
 The result of a [CodeValidationRequest](#codevalidationrequest).
 
+#### Deprecated
+
+Use [FhirTerminologyService](#fhirterminologyservice) and its shapes, those of `@cosyte/terminology`.
+  Removed in the next minor release.
+
 #### Properties
 
-##### membership
+##### ~~membership~~
 
 > `readonly` **membership**: [`CodeMembership`](#codemembership)
 
 Whether the code is in the value set, not in it, or undecidable.
 
-##### systemVersion?
+##### ~~systemVersion?~~
 
 > `readonly` `optional` **systemVersion?**: `string`
 
@@ -1918,6 +1928,154 @@ The parse result is now the resource: use it directly. Removed in the next minor
 > `readonly` **warnings**: readonly [`FhirParseWarning`](#fhirparsewarning)[]
 
 What the lenient read tolerated, in the order it met them. Frozen, and empty when clean.
+
+***
+
+### FhirTerminologyCoding
+
+The coding a [FhirTerminologyService](#fhirterminologyservice) is asked about: the shape of `@cosyte/terminology`'s
+`Coding`, with the two fields this library reads. It is never read from anything but the coding's
+own `system` and `code`, so no other document value reaches a service.
+
+#### Example
+
+```ts
+import type { FhirTerminologyCoding } from "@cosyte/fhir";
+const coding: FhirTerminologyCoding = { system: "http://loinc.org", code: "8867-4" };
+```
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: `string`
+
+The coding's `code`.
+
+##### system
+
+> `readonly` **system**: `string`
+
+The coding's `system` URI.
+
+***
+
+### FhirTerminologyService
+
+The terminology service a caller supplies, the one seam through which value-set **content**
+enters the library. It takes the shapes of `@cosyte/terminology` without importing it: an
+adapter can hand the coding to that package's `validateCodeInValueSet` with the value set it
+holds for the URL, and return the answer as it is.
+
+An implementation MUST be **fail-safe**: when it cannot answer, it returns
+`{ undetermined: true }` rather than throwing or guessing. It receives only identities, never a
+resource or a patient value.
+
+#### Example
+
+```ts
+import type { FhirTerminologyService } from "@cosyte/fhir";
+
+// A trivial service that only knows one value set; everything else is undetermined.
+const svc: FhirTerminologyService = {
+  validateCodeInValueSet(coding, valueSet) {
+    if (valueSet !== "http://example.org/vs/colors") return { undetermined: true };
+    return {
+      undetermined: false,
+      result: ["red", "green", "blue"].includes(coding.code),
+      systemVersion: "2026-08-04",
+    };
+  },
+};
+```
+
+#### Methods
+
+##### validateCodeInValueSet()
+
+> **validateCodeInValueSet**(`coding`, `valueSet`): [`FhirValueSetMembership`](#fhirvaluesetmembership)
+
+Decide whether a coding is a member of a value set.
+
+###### Parameters
+
+###### coding
+
+[`FhirTerminologyCoding`](#fhirterminologycoding)
+
+The coding's `system` and `code`.
+
+###### valueSet
+
+`string`
+
+The value set's canonical URL, from the element's binding.
+
+###### Returns
+
+[`FhirValueSetMembership`](#fhirvaluesetmembership)
+
+The membership answer, `{ undetermined: true }` when it cannot decide.
+
+***
+
+### FhirValueSetMemberDecided
+
+A decided membership answer, in the shape of `@cosyte/terminology`'s `ValueSetMemberDecided`.
+
+#### Example
+
+```ts
+import type { FhirValueSetMemberDecided } from "@cosyte/fhir";
+const answer: FhirValueSetMemberDecided = { undetermined: false, result: false };
+```
+
+#### Properties
+
+##### result
+
+> `readonly` **result**: `boolean`
+
+Whether the coding is a member of the value set.
+
+##### systemVersion?
+
+> `readonly` `optional` **systemVersion?**: `string`
+
+**Optional.** The code-system release the answer was made against, exactly as the service
+names it (`"2026-08-04"`, `"2.78"`). It is carried onto the `FHIR_CODE_NOT_IN_VALUESET` finding
+verbatim, and the library verifies nothing about it. Omitting it is conformant and is recorded
+as an undeclared release; no default is ever substituted. It is a code-system release, never a
+value read from the instance.
+
+##### undetermined
+
+> `readonly` **undetermined**: `false`
+
+Membership was decided.
+
+***
+
+### FhirValueSetMemberUndetermined
+
+An undetermined membership answer, in the shape of `@cosyte/terminology`'s
+`ValueSetMemberUndetermined`: the service could not decide, and the validator emits nothing.
+Other fields the service sets (a code, the coding, its diagnostics) are not read.
+
+#### Example
+
+```ts
+import type { FhirValueSetMemberUndetermined } from "@cosyte/fhir";
+const answer: FhirValueSetMemberUndetermined = { undetermined: true };
+```
+
+#### Properties
+
+##### undetermined
+
+> `readonly` **undetermined**: `true`
+
+Membership could not be decided.
 
 ***
 
@@ -3776,14 +3934,16 @@ Extra element bindings, overriding the built-ins by path (profiles feed these).
 
 ##### terminology?
 
-> `readonly` `optional` **terminology?**: [`TerminologyService`](#terminologyservice)
+> `readonly` `optional` **terminology?**: [`FhirTerminologyService`](#fhirterminologyservice) \| [`TerminologyService`](#terminologyservice)
 
-A pluggable terminology service for value-set membership. **None is bundled**; with none
-supplied, membership checks are skipped and the layer degrades to the content-free system checks.
+A terminology service for value-set membership, in the shape of `@cosyte/terminology`. **None is
+bundled**; with none supplied, membership checks are skipped and the layer degrades to the
+content-free system checks. A service of the old `validateCode` shape is still taken for one
+minor release.
 
 ***
 
-### TerminologyService
+### ~~TerminologyService~~
 
 A pluggable terminology service, the one seam through which value-set **content** enters the
 library. A consumer implements this over a real terminology server; the library bundles none.
@@ -3818,9 +3978,14 @@ const dated: TerminologyService = {
 };
 ```
 
+#### Deprecated
+
+Use [FhirTerminologyService](#fhirterminologyservice) and its shapes, those of `@cosyte/terminology`.
+  Removed in the next minor release.
+
 #### Methods
 
-##### validateCode()
+##### ~~validateCode()~~
 
 > **validateCode**(`request`): [`CodeValidationResult`](#codevalidationresult)
 
@@ -3934,7 +4099,7 @@ build the registry once with [buildRegistry](#buildregistry) and pass it as `reg
 
 ##### terminology?
 
-> `readonly` `optional` **terminology?**: [`TerminologyService`](#terminologyservice)
+> `readonly` `optional` **terminology?**: [`FhirTerminologyService`](#fhirterminologyservice) \| [`TerminologyService`](#terminologyservice)
 
 A pluggable terminology service for value-set membership. **None is bundled**; without
 one, terminology binding checks degrade to the content-free system checks and never false-error.
@@ -4171,12 +4336,17 @@ One of the [BUNDLE\_TYPES](#bundle_types), the R4 `Bundle.type`.
 
 ***
 
-### CodeMembership
+### ~~CodeMembership~~
 
 > **CodeMembership** = `"in"` \| `"not-in"` \| `"unknown"`
 
 A membership verdict. `"unknown"` is a first-class answer, not a failure, a conformant service
 returns it whenever it cannot decide, and the validator degrades cleanly rather than guessing.
+
+#### Deprecated
+
+Use [FhirTerminologyService](#fhirterminologyservice) and its shapes, those of `@cosyte/terminology`.
+  Removed in the next minor release.
 
 ***
 
@@ -4430,6 +4600,22 @@ Discriminant union of every [FHIR\_VALIDATION\_CODES](#fhir_validation_codes) va
 > **FhirValueErrorCode** = *typeof* [`FHIR_VALUE_ERROR_CODES`](#fhir_value_error_codes)\[keyof *typeof* [`FHIR_VALUE_ERROR_CODES`](#fhir_value_error_codes)\]
 
 One of the [FHIR\_VALUE\_ERROR\_CODES](#fhir_value_error_codes).
+
+***
+
+### FhirValueSetMembership
+
+> **FhirValueSetMembership** = [`FhirValueSetMemberDecided`](#fhirvaluesetmemberdecided) \| [`FhirValueSetMemberUndetermined`](#fhirvaluesetmemberundetermined)
+
+A membership answer, in the shape of `@cosyte/terminology`'s `ValueSetMembership`, so the result
+of its `validateCodeInValueSet` can be returned as it is.
+
+#### Example
+
+```ts
+import type { FhirValueSetMembership } from "@cosyte/fhir";
+const unknown: FhirValueSetMembership = { undetermined: true };
+```
 
 ***
 
@@ -9919,7 +10105,8 @@ parseReference("urn:uuid:1-2-3"); // { kind: "logical", ... }
 > **parseResource**(`input`, `options?`): [`FhirResource`](#fhirresource)
 
 Read a FHIR resource from JSON text or an already-parsed [RawJson](#rawjson) tree into the immutable
-model, with the value-free warnings the read recorded on it as `warnings`. Throws [FhirCodecError](#fhircodecerror) on malformed JSON or broken
+model, with the value-free warnings the read recorded on it as `warnings`. The returned tree is
+deep-frozen: every node, property, list and value object in it. Throws [FhirCodecError](#fhircodecerror) on malformed JSON or broken
 `_`-sibling alignment.
 
 Strings of 13 or more characters are slices of the input text, so a parsed resource can keep the

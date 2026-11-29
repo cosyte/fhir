@@ -116,7 +116,7 @@ describe("no PHI in validation output (the redaction chokepoint)", () => {
   it("keeps a terminology finding value-free: the offending code never reaches diagnostics", () => {
     // A bound medication coding a service reports is not a member; the code value is the marker.
     const service = {
-      validateCode: () => ({ membership: "not-in" as const }),
+      validateCodeInValueSet: () => ({ undetermined: false as const, result: false }),
     };
     const resource = parseResource(
       '{"resourceType":"MedicationRequest","status":"active","intent":"order",' +

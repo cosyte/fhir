@@ -24,7 +24,7 @@ import {
   RXNORM_SYSTEM,
   SNOMED_SCT,
   type TerminologyBinding,
-  type TerminologyService,
+  type FhirTerminologyService,
   type FhirValidationCode,
 } from "../src/index.js";
 
@@ -36,10 +36,13 @@ function codes(result: ReturnType<typeof validateResource>): FhirValidationCode[
 }
 
 /** A stub terminology service that answers only for the value sets it is told about. */
-function stubService(map: Record<string, "in" | "not-in" | "unknown">): TerminologyService {
+function stubService(map: Record<string, "in" | "not-in" | "unknown">): FhirTerminologyService {
   return {
-    validateCode({ code }) {
-      return { membership: map[code ?? ""] ?? "unknown" };
+    validateCodeInValueSet({ code }) {
+      const answer = map[code] ?? "unknown";
+      return answer === "unknown"
+        ? { undetermined: true }
+        : { undetermined: false, result: answer === "in" };
     },
   };
 }
@@ -214,10 +217,10 @@ describe("membership checks (terminology service supplied)", () => {
 
   it("passes the value-set identity to the service, never a resource value", () => {
     const seen: string[] = [];
-    const spy: TerminologyService = {
-      validateCode(req) {
-        seen.push(req.valueSet);
-        return { membership: "unknown" };
+    const spy: FhirTerminologyService = {
+      validateCodeInValueSet(_coding, valueSet) {
+        seen.push(valueSet);
+        return { undetermined: true };
       },
     };
     check(

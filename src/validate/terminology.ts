@@ -55,7 +55,11 @@ import {
   type BindingStrength,
   type TerminologyBinding,
 } from "../terminology/bindings.js";
-import type { CodeValidationResult, TerminologyService } from "../terminology/service.js";
+import type {
+  FhirTerminologyService,
+  FhirValueSetMembership,
+  TerminologyService,
+} from "../terminology/service.js";
 import { isKnownSystem } from "../terminology/systems.js";
 import {
   ISSUE_SEVERITIES,
@@ -68,10 +72,12 @@ import {
 /** Terminology inputs to {@link collectTerminologyIssues}, both optional (both degrade cleanly). */
 export interface TerminologyOptions {
   /**
-   * A pluggable terminology service for value-set membership. **None is bundled**; with none
-   * supplied, membership checks are skipped and the layer degrades to the content-free system checks.
+   * A terminology service for value-set membership, in the shape of `@cosyte/terminology`. **None is
+   * bundled**; with none supplied, membership checks are skipped and the layer degrades to the
+   * content-free system checks. A service of the old `validateCode` shape is still taken for one
+   * minor release.
    */
-  readonly terminology?: TerminologyService;
+  readonly terminology?: FhirTerminologyService | TerminologyService;
   /** Extra element bindings, overriding the built-ins by path (profiles feed these). */
   readonly bindings?: readonly TerminologyBinding[];
 }
@@ -171,7 +177,7 @@ function locatedCodings(node: FhirNode, basePath: string): LocatedCoding[] {
 function checkCoding(
   coding: LocatedCoding,
   binding: TerminologyBinding,
-  service: TerminologyService | undefined,
+  service: FhirTerminologyService | TerminologyService | undefined,
   issues: ValidationIssue[],
 ): void {
   const { system, code, path } = coding;
@@ -206,10 +212,12 @@ function checkCoding(
 
   // System is expected (or a known system under a system-less binding): ask the service, if any.
   if (service === undefined || code === undefined) return;
-  const answer = service.validateCode({ valueSet: binding.valueSet, system, code });
-  // "in" or "unknown" → nothing, and no release record either (fail-safe: never guess). A declared
-  // release on such an answer is discarded with the answer; there is no finding to hang it on.
-  if (answer.membership !== "not-in") return;
+  const answer = membershipOf(service, { system, code }, binding.valueSet);
+  // Only a decided `result: false` is a finding. A member, an undetermined answer, and (from
+  // untyped JavaScript) any other shape → nothing, and no release record either (fail-safe: never
+  // guess). A declared release on such an answer is discarded with it; there is no finding to hang
+  // it on.
+  if (answer.undetermined !== false || answer.result !== false) return;
   const severity = notInSeverity(binding.strength);
   /* v8 ignore else -- unreachable: notInSeverity() answers every BindingStrength */
   if (severity !== undefined) {
@@ -226,6 +234,25 @@ function checkCoding(
 }
 
 /**
+ * Ask a service about one coding, in the shape of `@cosyte/terminology`'s answer. A service of the
+ * old `validateCode` shape, taken for one minor release, has its answer read into that shape:
+ * `"in"` and `"not-in"` are decided, `"unknown"` and anything else is undetermined.
+ */
+function membershipOf(
+  service: FhirTerminologyService | TerminologyService,
+  coding: { readonly system: string; readonly code: string },
+  valueSet: string,
+): FhirValueSetMembership {
+  if ("validateCodeInValueSet" in service) return service.validateCodeInValueSet(coding, valueSet);
+  const old = service.validateCode({ valueSet, ...coding });
+  if (old.membership !== "in" && old.membership !== "not-in") return { undetermined: true };
+  const decided = { undetermined: false as const, result: old.membership === "in" };
+  return old.systemVersion === undefined
+    ? decided
+    : { ...decided, systemVersion: old.systemVersion };
+}
+
+/**
  * Read the code-system release a service declared its answer was made against.
  *
  * The declaration is the service's own assertion and is preserved **exactly**: the string is not
@@ -239,7 +266,7 @@ function checkCoding(
  * because the library holds no code-system content from which any of those could be derived and
  * would be inventing currency the service never claimed.
  */
-function declaredRelease(answer: CodeValidationResult): CodeSystemVersionRecord {
+function declaredRelease(answer: { readonly systemVersion?: string }): CodeSystemVersionRecord {
   const declared: unknown = answer.systemVersion;
   if (typeof declared !== "string" || declared.trim() === "") return { declared: false };
   return { declared: true, version: declared };

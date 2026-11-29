@@ -40,5 +40,10 @@ export type {
   CodeMembership,
   CodeValidationRequest,
   CodeValidationResult,
+  FhirTerminologyCoding,
+  FhirTerminologyService,
+  FhirValueSetMemberDecided,
+  FhirValueSetMemberUndetermined,
+  FhirValueSetMembership,
   TerminologyService,
 } from "./service.js";

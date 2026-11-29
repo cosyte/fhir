@@ -21,7 +21,7 @@ import {
   shadowedProperties,
   unhandledModifierExtensions,
   validateResource,
-  type TerminologyService,
+  type FhirTerminologyService,
   type ValidationResult,
 } from "../src/index.js";
 import { writesProperty } from "../src/model/node.js";
@@ -44,10 +44,10 @@ describe("validateResource shares the safety walks within one call", () => {
     const inner = parseResource(RETRACTED);
     const alone = validateResource(inner);
     let nested: ValidationResult | undefined;
-    const service: TerminologyService = {
-      validateCode() {
+    const service: FhirTerminologyService = {
+      validateCodeInValueSet() {
         nested = validateResource(inner);
-        return { membership: "unknown" };
+        return { undetermined: true };
       },
     };
     const outer = parseResource(ORDER);

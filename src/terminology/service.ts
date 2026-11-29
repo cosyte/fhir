@@ -28,12 +28,19 @@
  * The library ships **no implementation**, wiring a real one is a consumer/`pathways` concern. This
  * module defines only the contract.
  *
+ * {@link FhirTerminologyService} is the contract: the shapes of `@cosyte/terminology`, taken by
+ * shape and never imported. The `validateCode` interface below it is the old contract, kept for one
+ * minor release.
+ *
  * @packageDocumentation
  */
 
 /**
  * A value-set membership question: is `(system, code)` a member of the value set identified by
  * `valueSet`? All three are plain identities, no PHI, no resource value.
+ *
+ * @deprecated Use {@link FhirTerminologyService} and its shapes, those of `@cosyte/terminology`.
+ *   Removed in the next minor release.
  */
 export interface CodeValidationRequest {
   /** The value set's canonical identity (URL / OID form), from the element's binding. */
@@ -47,6 +54,9 @@ export interface CodeValidationRequest {
 /**
  * A membership verdict. `"unknown"` is a first-class answer, not a failure, a conformant service
  * returns it whenever it cannot decide, and the validator degrades cleanly rather than guessing.
+ *
+ * @deprecated Use {@link FhirTerminologyService} and its shapes, those of `@cosyte/terminology`.
+ *   Removed in the next minor release.
  */
 export type CodeMembership =
   /** The code is a member of the value set. */
@@ -56,7 +66,12 @@ export type CodeMembership =
   /** The service cannot decide (value set / code system not loaded, offline, …). */
   | "unknown";
 
-/** The result of a {@link CodeValidationRequest}. */
+/**
+ * The result of a {@link CodeValidationRequest}.
+ *
+ * @deprecated Use {@link FhirTerminologyService} and its shapes, those of `@cosyte/terminology`.
+ *   Removed in the next minor release.
+ */
 export interface CodeValidationResult {
   /** Whether the code is in the value set, not in it, or undecidable. */
   readonly membership: CodeMembership;
@@ -118,6 +133,9 @@ export interface CodeValidationResult {
  *   },
  * };
  * ```
+ *
+ * @deprecated Use {@link FhirTerminologyService} and its shapes, those of `@cosyte/terminology`.
+ *   Removed in the next minor release.
  */
 export interface TerminologyService {
   /**
@@ -127,4 +145,112 @@ export interface TerminologyService {
    * @returns The membership verdict, `"unknown"` when it cannot decide.
    */
   validateCode(request: CodeValidationRequest): CodeValidationResult;
+}
+
+/**
+ * The coding a {@link FhirTerminologyService} is asked about: the shape of `@cosyte/terminology`'s
+ * `Coding`, with the two fields this library reads. It is never read from anything but the coding's
+ * own `system` and `code`, so no other document value reaches a service.
+ *
+ * @example
+ * ```ts
+ * import type { FhirTerminologyCoding } from "@cosyte/fhir";
+ * const coding: FhirTerminologyCoding = { system: "http://loinc.org", code: "8867-4" };
+ * ```
+ */
+export interface FhirTerminologyCoding {
+  /** The coding's `system` URI. */
+  readonly system: string;
+  /** The coding's `code`. */
+  readonly code: string;
+}
+
+/**
+ * A decided membership answer, in the shape of `@cosyte/terminology`'s `ValueSetMemberDecided`.
+ *
+ * @example
+ * ```ts
+ * import type { FhirValueSetMemberDecided } from "@cosyte/fhir";
+ * const answer: FhirValueSetMemberDecided = { undetermined: false, result: false };
+ * ```
+ */
+export interface FhirValueSetMemberDecided {
+  /** Membership was decided. */
+  readonly undetermined: false;
+  /** Whether the coding is a member of the value set. */
+  readonly result: boolean;
+  /**
+   * **Optional.** The code-system release the answer was made against, exactly as the service
+   * names it (`"2026-08-04"`, `"2.78"`). It is carried onto the `FHIR_CODE_NOT_IN_VALUESET` finding
+   * verbatim, and the library verifies nothing about it. Omitting it is conformant and is recorded
+   * as an undeclared release; no default is ever substituted. It is a code-system release, never a
+   * value read from the instance.
+   */
+  readonly systemVersion?: string;
+}
+
+/**
+ * An undetermined membership answer, in the shape of `@cosyte/terminology`'s
+ * `ValueSetMemberUndetermined`: the service could not decide, and the validator emits nothing.
+ * Other fields the service sets (a code, the coding, its diagnostics) are not read.
+ *
+ * @example
+ * ```ts
+ * import type { FhirValueSetMemberUndetermined } from "@cosyte/fhir";
+ * const answer: FhirValueSetMemberUndetermined = { undetermined: true };
+ * ```
+ */
+export interface FhirValueSetMemberUndetermined {
+  /** Membership could not be decided. */
+  readonly undetermined: true;
+}
+
+/**
+ * A membership answer, in the shape of `@cosyte/terminology`'s `ValueSetMembership`, so the result
+ * of its `validateCodeInValueSet` can be returned as it is.
+ *
+ * @example
+ * ```ts
+ * import type { FhirValueSetMembership } from "@cosyte/fhir";
+ * const unknown: FhirValueSetMembership = { undetermined: true };
+ * ```
+ */
+export type FhirValueSetMembership = FhirValueSetMemberDecided | FhirValueSetMemberUndetermined;
+
+/**
+ * The terminology service a caller supplies, the one seam through which value-set **content**
+ * enters the library. It takes the shapes of `@cosyte/terminology` without importing it: an
+ * adapter can hand the coding to that package's `validateCodeInValueSet` with the value set it
+ * holds for the URL, and return the answer as it is.
+ *
+ * An implementation MUST be **fail-safe**: when it cannot answer, it returns
+ * `{ undetermined: true }` rather than throwing or guessing. It receives only identities, never a
+ * resource or a patient value.
+ *
+ * @example
+ * ```ts
+ * import type { FhirTerminologyService } from "@cosyte/fhir";
+ *
+ * // A trivial service that only knows one value set; everything else is undetermined.
+ * const svc: FhirTerminologyService = {
+ *   validateCodeInValueSet(coding, valueSet) {
+ *     if (valueSet !== "http://example.org/vs/colors") return { undetermined: true };
+ *     return {
+ *       undetermined: false,
+ *       result: ["red", "green", "blue"].includes(coding.code),
+ *       systemVersion: "2026-08-04",
+ *     };
+ *   },
+ * };
+ * ```
+ */
+export interface FhirTerminologyService {
+  /**
+   * Decide whether a coding is a member of a value set.
+   *
+   * @param coding - The coding's `system` and `code`.
+   * @param valueSet - The value set's canonical URL, from the element's binding.
+   * @returns The membership answer, `{ undetermined: true }` when it cannot decide.
+   */
+  validateCodeInValueSet(coding: FhirTerminologyCoding, valueSet: string): FhirValueSetMembership;
 }
