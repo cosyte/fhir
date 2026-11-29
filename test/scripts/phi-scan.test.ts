@@ -721,20 +721,32 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
     const expected = all.filter((p) => !exempt.has(p));
     expect(expected.length).toBeGreaterThan(100);
 
+    // One mirror, with every exempt path carrying the payload in every run, so the exempt paths are
+    // silent while hits are reported. Each batch writes the payload into its own paths, commits,
+    // scans, and commits them clean again: building a fresh mirror per batch ran past the budget
+    // on a Windows runner.
+    const payloadFor = (rel: string): string => {
+      // Unique per path, since the engine reads one blob once.
+      const payload = `${PAYLOAD}at ${rel}\n`;
+      return rel === ALLOW_LIST_REL ? `${REAL_ALLOW_LIST}\n${payload}` : payload;
+    };
+    const root = mirror((rel) => (exempt.has(rel) ? payloadFor(rel) : clean(rel)));
+    const commitBatch = (batch: readonly string[], contentFor: (rel: string) => string): void => {
+      for (const rel of batch) write(root, rel, contentFor(rel));
+      git(root, ["add", "--", ...batch]);
+      git(root, ["commit", "-qm", "batch"]);
+    };
+
     const missed: string[] = [];
     for (let i = 0; i < expected.length; i += BATCH_PATHS) {
-      const batch = new Set(expected.slice(i, i + BATCH_PATHS));
-      // Unique per path, since the engine reads one blob once.
-      const root = mirror((rel) => {
-        if (!batch.has(rel) && !exempt.has(rel)) return clean(rel);
-        const payload = `${PAYLOAD}at ${rel}\n`;
-        return rel === ALLOW_LIST_REL ? `${REAL_ALLOW_LIST}\n${payload}` : payload;
-      });
+      const batch = expected.slice(i, i + BATCH_PATHS);
+      commitBatch(batch, payloadFor);
       const r = runIn(root, []);
       expect(r.code, `${r.stdout}${r.stderr}`).toBe(1);
       for (const p of exempt) expect(reported(r.stderr, p), p).toBe(false);
       for (const p of batch) if (!reported(r.stderr, p)) missed.push(p);
       expect(Buffer.byteLength(r.stderr)).toBeLessThan(REPORT_CEILING);
+      commitBatch(batch, clean);
     }
     expect(missed, `paths the sweep never reported: ${missed.join(", ")}`).toEqual([]);
   }, 300_000);
