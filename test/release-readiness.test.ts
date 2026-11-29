@@ -1699,33 +1699,62 @@ describe("this tree performs no publication and makes none inevitable", () => {
   const MEASURED_VERSION = "0.0.11";
 
   /**
-   * The one move the audit sanctions: the release it certified, read from the committed surface
+   * The move the audit itself sanctions: the release it certified, read from the committed surface
    * inventory rather than restated, and patches on that release's line. Changesets' version commit
    * moves `package.json` and the `VERSION` export together, so the release commit reads the
    * certified version and must pass here. A patch cannot change a public observable under the
    * classification rule above, and the surface tests hold the certified surface exactly in every
    * state, so a patch on the certified line keeps the certification. A new minor (or any other
    * version) is a release the audit never certified, and it reds until the surface is certified
-   * for it.
+   * for it or the release is approved by name in APPROVED_RELEASES below.
    */
   function isCertifiedMove(version: string): boolean {
-    const certified = /^(\d+)\.(\d+)\.(\d+)$/.exec(INVENTORY.certifiedFor);
+    return onReleaseLine(INVENTORY.certifiedFor, version);
+  }
+
+  /**
+   * Whether `version` is `base` or a later patch on its line: same major and minor, a patch at or
+   * above the base's, and no prerelease or other suffix. A malformed version on either side is not.
+   */
+  function onReleaseLine(base: string, version: string): boolean {
+    const line = /^(\d+)\.(\d+)\.(\d+)$/.exec(base);
     const candidate = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-    if (certified === null || candidate === null) return false;
+    if (line === null || candidate === null) return false;
     return (
-      candidate[1] === certified[1] &&
-      candidate[2] === certified[2] &&
-      Number(candidate[3]) >= Number(certified[3])
+      candidate[1] === line[1] &&
+      candidate[2] === line[2] &&
+      Number(candidate[3]) >= Number(line[3])
     );
   }
 
-  const accountedFor = (version: string): boolean =>
-    version === MEASURED_VERSION || isCertifiedMove(version);
+  /**
+   * A release approved by name, off the certified line, before its version commit was written. It
+   * admits that version and the patches on its line, since a patch needs no approval and cannot
+   * change a public observable under the classification rule above. Any other minor or major, a
+   * prerelease, and a malformed version are still refused until approved here or certified.
+   */
+  interface ApprovedRelease {
+    readonly version: string;
+    readonly approvedOn: string;
+  }
 
-  it("leaves package.json at the version this work measured, or on the release line it certified", () => {
+  /** Every approved release off the certified line. The 0.2.0 minor was approved on 2026-11-29. */
+  const APPROVED_RELEASES: readonly ApprovedRelease[] = [
+    { version: "0.2.0", approvedOn: "2026-11-29" },
+  ];
+
+  const accountedFor = (
+    version: string,
+    approved: readonly ApprovedRelease[] = APPROVED_RELEASES,
+  ): boolean =>
+    version === MEASURED_VERSION ||
+    isCertifiedMove(version) ||
+    approved.some((release) => onReleaseLine(release.version, version));
+
+  it("leaves package.json at the version this work measured, on the release line it certified, or on a release line approved by name", () => {
     expect(
       accountedFor(PACKAGE_JSON.version),
-      `package.json reads ${PACKAGE_JSON.version}, which is neither the measured ${MEASURED_VERSION} nor on the ${INVENTORY.certifiedFor} line the audit certified`,
+      `package.json reads ${PACKAGE_JSON.version}, which is neither the measured ${MEASURED_VERSION}, nor on the ${INVENTORY.certifiedFor} line the audit certified, nor on an approved release line (${APPROVED_RELEASES.map((release) => release.version).join(", ")})`,
     ).toBe(true);
   });
 
@@ -1737,9 +1766,22 @@ describe("this tree performs no publication and makes none inevitable", () => {
   it("has teeth: a version the audit neither measured nor certified is refused", () => {
     expect(accountedFor(MEASURED_VERSION)).toBe(true);
     expect(accountedFor(INVENTORY.certifiedFor)).toBe(true);
-    for (const uncertified of ["0.0.12", "0.0.10", "0.2.0", "1.0.0", "0.1.0-next.0", "0.1"]) {
+    for (const uncertified of ["0.0.12", "0.0.10", "1.0.0", "0.1.0-next.0", "0.1"]) {
       expect(accountedFor(uncertified), uncertified).toBe(false);
     }
+  });
+
+  it("accepts the approved 0.2.0 and its patches, and refuses any version nobody approved", () => {
+    expect(APPROVED_RELEASES.map((release) => release.version)).toEqual(["0.2.0"]);
+    for (const onApprovedLine of ["0.2.0", "0.2.1", "0.2.17"]) {
+      expect(accountedFor(onApprovedLine), onApprovedLine).toBe(true);
+    }
+    for (const unapproved of ["0.3.0", "0.2.0-next.0", "0.2", "1.0.0", "v0.2.1", "0.2.1.0"]) {
+      expect(accountedFor(unapproved), unapproved).toBe(false);
+    }
+    // Without its approval, the 0.2 line is refused like any other uncertified version.
+    expect(accountedFor("0.2.0", [])).toBe(false);
+    expect(accountedFor("0.2.1", [])).toBe(false);
   });
 
   it("leaves every classified changeset still pending in .changeset/", () => {
