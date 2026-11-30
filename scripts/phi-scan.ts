@@ -731,19 +731,48 @@ function scanJsonText(text: string, allow: Declared, sink: Sink): void {
 }
 
 function scanNdjsonText(text: string, allow: Declared, sink: Sink): void {
-  // A lone CR separates records too: JSON reads it as whitespace, so a file with CR line endings
-  // split on LF alone was one unparsable record, and no resource in it was read.
-  const lines = text.split(LINE_BREAK);
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = (lines[i] ?? "").trim();
-    if (line.length === 0) continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    walkResource(parsed, allow, sink, i + 1);
+  const lineOf = lineIndex(text);
+  // Records are split on LF (or CRLF). JSON reads a lone CR as whitespace, so a record may hold one,
+  // and a pretty-printed resource saved with CR endings is one record. Only a line that does not
+  // parse and holds a lone CR is split again on CR, which reads a file whose records end in CR.
+  const LF_RECORD = /\r?\n/g;
+  let at = 0;
+  for (const m of [...text.matchAll(LF_RECORD), null]) {
+    const stop = m === null ? text.length : m.index;
+    scanNdjsonRecord(text.slice(at, stop), at, lineOf, allow, sink);
+    if (m !== null) at = m.index + m[0].length;
+  }
+}
+
+/** Parse one record, or, when it does not parse and holds a lone CR, each CR-separated piece. */
+function scanNdjsonRecord(
+  record: string,
+  offset: number,
+  lineOf: (offset: number) => number,
+  allow: Declared,
+  sink: Sink,
+): void {
+  const parsed = parseJsonLine(record);
+  if (parsed !== undefined) {
+    walkResource(parsed.value, allow, sink, lineOf(offset));
+    return;
+  }
+  if (!record.includes("\r")) return;
+  let at = 0;
+  for (const piece of record.split("\r")) {
+    const value = parseJsonLine(piece);
+    if (value !== undefined) walkResource(value.value, allow, sink, lineOf(offset + at));
+    at += piece.length + 1;
+  }
+}
+
+/** The parsed value of a non-blank line, or `undefined` for a blank or unparsable one. */
+function parseJsonLine(line: string): { value: unknown } | undefined {
+  if (line.trim().length === 0) return undefined;
+  try {
+    return { value: JSON.parse(line) as unknown };
+  } catch {
+    return undefined;
   }
 }
 

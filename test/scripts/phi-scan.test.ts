@@ -243,6 +243,20 @@ describe("fhirDetector: NDJSON and XML fixtures", () => {
     ]);
   });
 
+  it("reads an NDJSON record that has a lone CR inside it as whitespace", () => {
+    const text = `{"resourceType":"Patient",\r"name":[{"family":"${SURNAME}"}]}\n`;
+    expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
+      { place: "name.family", rule: "name", line: 1 },
+    ]);
+  });
+
+  it("reads one pretty-printed resource saved with CR line endings, at its first line", () => {
+    const text = `${JSON.stringify({ resourceType: "Patient", name: [{ family: SURNAME }] }, null, 2).replaceAll("\n", "\r")}\r`;
+    expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
+      { place: "name.family", rule: "name", line: 1 },
+    ]);
+  });
+
   it("reads the PHI-bearing value attributes of an XML resource, with their lines", () => {
     const xml = [
       '<Patient xmlns="http://hl7.org/fhir">',
