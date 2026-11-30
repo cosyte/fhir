@@ -498,6 +498,36 @@ function runIn(cwd: string, args: string[]): RunResult {
 }
 
 /**
+ * A floor hit's locator, on the published engine and on the next one. A newer
+ * `@cosyte/script-utils` engine names the line a floor hit is on, as
+ * `segment=(ssn) line 1 (dashed SSN pattern)`, where an older one names none.
+ */
+function floorLine(kind: "ssn" | "email", rule: string): RegExp {
+  const escaped = rule.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\n  segment=\\(${kind}\\)( line \\d+)? \\(${escaped}\\)\\n`);
+}
+
+/**
+ * WHETHER THE INSTALLED ENGINE IS THE NEWER ONE, for the cases where the engine's
+ * behaviour changed and not only its wording. The engine release that added the
+ * count of files read to the clean line (`OK: no hits (4 file(s) scanned)`) also
+ * reads Markdown on both sweeping routes by default. So the count is the marker,
+ * read once from a clean scratch repository, and each case that branches on it
+ * holds each engine to that engine's own exact outcome rather than accepting
+ * either.
+ */
+let newerEngine: boolean | undefined;
+function engineIsNewer(): boolean {
+  if (newerEngine === undefined) {
+    const r = runIn(makeRepo(), []);
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/^\[phi-scan\] OK: no hits( \(\d+ file\(s\) scanned\))?\n$/);
+    newerEngine = r.stdout.includes("file(s) scanned");
+  }
+  return newerEngine;
+}
+
+/**
  * Run the scanner under this Node with `preload` loaded first, the way a test harness or a coverage
  * hook can load code beside it. Node only: Bun and Deno spell a preload differently and settle an
  * uncaught throw by their own rules.
@@ -616,8 +646,8 @@ describe("phi-scan: the command's exit codes and report", () => {
     expect(r.stderr).toContain(`  segment=address.line (${RULE.address})\n`);
     expect(r.stderr).toContain(`  segment=identifier.value (${RULE.ssn})\n`);
     expect(r.stderr).toContain("[phi-scan] HIT: src/notes.ts\n");
-    expect(r.stderr).toContain(`  segment=(ssn) (${RULE.floorSsn})\n`);
-    expect(r.stderr).toContain(`  segment=(email) (${RULE.floorEmail})\n`);
+    expect(r.stderr).toMatch(floorLine("ssn", RULE.floorSsn));
+    expect(r.stderr).toMatch(floorLine("email", RULE.floorEmail));
     for (const token of PLANTED) {
       expect(r.stdout, token).not.toContain(token);
       expect(r.stderr, token).not.toContain(token);
@@ -764,13 +794,23 @@ describe("phi-scan: the scope this repository scans", () => {
     expect(r.stderr).not.toContain("src/data.json");
   });
 
-  it("reads no Markdown on either sweeping route, and reads it when named", () => {
+  it("reads Markdown on the sweep on the newer engine only, never on --staged, and when named", () => {
+    // `--staged` leaves Markdown out by this repository's own `isStagedReadable`,
+    // on either engine. The whole-repository sweep left it out by the older
+    // engine's default, and the newer engine reads it.
     const root = makeRepo();
     write(root, "test/notes.md", `describes ${SSN} as a violator\n`);
     git(root, ["add", "--", "test/notes.md"]);
     expect(runIn(root, ["--staged"]).code).toBe(0);
     git(root, ["commit", "-qm", "notes"]);
-    expect(runIn(root, []).code).toBe(0);
+    const sweep = runIn(root, []);
+    if (engineIsNewer()) {
+      expect(sweep.code, sweep.stderr).toBe(1);
+      expect(sweep.stderr).toContain("HIT: test/notes.md\n");
+      expect(sweep.stderr).not.toContain(SSN);
+    } else {
+      expect(sweep.code, sweep.stderr).toBe(0);
+    }
     expect(runIn(root, ["test/notes.md"]).code).toBe(1);
   });
 
@@ -849,7 +889,11 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
 
   it("fires on every tracked path that is not exempt", () => {
     const all = realTrackedPaths();
-    const exempt = new Set(all.filter((p) => p.toLowerCase().endsWith(".md") || SENTINELS.has(p)));
+    // Markdown is exempt from the sweep on the older engine only; the newer one reads it.
+    const markdownExempt = !engineIsNewer();
+    const exempt = new Set(
+      all.filter((p) => (markdownExempt && p.toLowerCase().endsWith(".md")) || SENTINELS.has(p)),
+    );
     const expected = all.filter((p) => !exempt.has(p));
     expect(expected.length).toBeGreaterThan(100);
 
