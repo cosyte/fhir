@@ -37,13 +37,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { decodeSourceLiterals, isSourceLiteralContainer } from "@cosyte/script-utils/phi-scan";
 import type { AllowList, PhiFinding } from "@cosyte/script-utils/phi-scan";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { addressOnlyDeclarations, fhirDetector, lineIndex } from "../../scripts/phi-scan.js";
-import { tsx } from "../_runtime.js";
+import { IS_BUN, IS_DENO, tsx } from "../_runtime.js";
 
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
@@ -482,6 +483,31 @@ function runIn(cwd: string, args: string[]): RunResult {
   return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
+/**
+ * Run the scanner under this Node with `preload` loaded first, the way a test harness or a coverage
+ * hook can load code beside it. Node only: Bun and Deno spell a preload differently and settle an
+ * uncaught throw by their own rules.
+ */
+function runWithPreload(cwd: string, preload: string, timeoutMs: number): RunResult {
+  const file = join(cwd, ".preload.mjs");
+  writeFileSync(file, preload);
+  const r = spawnSync(process.execPath, ["--import", pathToFileURL(file).href, SCANNER_PATH], {
+    cwd,
+    encoding: "utf8",
+    timeout: timeoutMs,
+  });
+  return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+/** Throws once the scan has set its exit code, as a fault left behind by the scan would. */
+const LATE_FAULT = [
+  "const poll = () => {",
+  "  if (process.exitCode !== undefined) throw new Error('a late fault');",
+  "  setTimeout(poll, 1);",
+  "};",
+  "setTimeout(poll, 1);",
+].join("\n");
+
 function git(cwd: string, args: string[]): string {
   const r = spawnSync(
     "git",
@@ -643,6 +669,19 @@ describe("phi-scan: the command's exit codes and report", () => {
     commitAll(root, "src/notes.ts");
     const r = runIn(root, ["--allow-fixture", "src/notes.ts"]);
     expect(r.code, r.stderr).toBe(2);
+  });
+
+  it.skipIf(IS_BUN || IS_DENO)("keeps a refusal at exit 2 when a fault follows it", () => {
+    const root = makeRepo();
+    rmSync(join(root, "scripts", "phi-allow-list.txt"));
+    const r = runWithPreload(root, LATE_FAULT, 60_000);
+    expect(r.code, r.stderr).toBe(2);
+  });
+
+  it.skipIf(IS_BUN || IS_DENO)("refuses at exit 2 when a fault follows a clean scan", () => {
+    const r = runWithPreload(makeRepo(), LATE_FAULT, 60_000);
+    expect(r.code, r.stderr).toBe(2);
+    expect(r.stdout).toContain("OK: no hits");
   });
 
   it("agrees byte for byte under tsx, the runner `pnpm phi-scan` uses", { timeout: 30_000 }, () => {

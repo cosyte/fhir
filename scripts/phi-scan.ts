@@ -62,7 +62,9 @@
  * the dynamic import at the bottom of this file, inside the handler, so an engine that is not
  * installed refuses at 2 instead of taking node's own exit 1, which means hits found. The code is
  * set on `process.exitCode` rather than passed to `process.exit`, which can end the process before
- * a long report written to a pipe is flushed.
+ * a long report written to a pipe is flushed. A fault after the code is set (an error event from a
+ * stream, a rejection nobody handled) is refused at 2 too: left to node, it exits 1, which would
+ * turn a refusal or a clean scan into a report of hits.
  */
 
 import { readFileSync, realpathSync } from "node:fs";
@@ -892,16 +894,41 @@ function invokedAsCommand(): boolean {
   }
 }
 
+/** The exit code of a scan that refused or could not run. */
+const EXIT_REFUSE = 2;
+
 function refuseOnFailure(err: unknown): number {
   process.stderr.write(
     `[phi-scan] refusing the scan: it failed with an unexpected error: ${
       err instanceof Error ? err.message : String(err)
     }\n`,
   );
-  return 2;
+  return EXIT_REFUSE;
+}
+
+/** Whether a fault reached the process outside the scan's own promise chain. */
+let lateFault = false;
+
+/**
+ * Refuse over a fault the promise chain below cannot catch. Only the first one is written: when the
+ * fault is a broken stderr, writing about it raises another, and writing each of those would never
+ * end.
+ */
+function refuseLateFault(err: unknown): void {
+  if (!lateFault) {
+    lateFault = true;
+    try {
+      refuseOnFailure(err);
+    } catch {
+      // stderr itself may be what failed; the exit code still says the scan refused.
+    }
+  }
+  process.exitCode = EXIT_REFUSE;
 }
 
 if (invokedAsCommand()) {
+  process.on("uncaughtException", refuseLateFault);
+  process.on("unhandledRejection", refuseLateFault);
   void import("@cosyte/script-utils/phi-scan")
     .then((engine) => {
       let allowListText = "";
@@ -920,6 +947,6 @@ if (invokedAsCommand()) {
     })
     .catch(refuseOnFailure)
     .then((exitCode) => {
-      process.exitCode = exitCode;
+      process.exitCode = lateFault ? EXIT_REFUSE : exitCode;
     });
 }
