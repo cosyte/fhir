@@ -508,6 +508,9 @@ const LATE_FAULT = [
   "setTimeout(poll, 1);",
 ].join("\n");
 
+/** Holds the process open forever, as a timer or a socket nobody closed would. */
+const LEAKED_HANDLE = "setInterval(() => {}, 60_000);\n";
+
 function git(cwd: string, args: string[]): string {
   const r = spawnSync(
     "git",
@@ -683,6 +686,17 @@ describe("phi-scan: the command's exit codes and report", () => {
     expect(r.code, r.stderr).toBe(2);
     expect(r.stdout).toContain("OK: no hits");
   });
+
+  it.skipIf(IS_BUN || IS_DENO)(
+    "refuses at exit 2, rather than hanging, when a handle holds the process open",
+    { timeout: 45_000 },
+    () => {
+      const r = runWithPreload(makeRepo(), LEAKED_HANDLE, 30_000);
+      expect(r.code, r.stderr).toBe(2);
+      expect(r.stdout).toContain("OK: no hits");
+      expect(r.stderr).toContain("did not exit");
+    },
+  );
 
   it("agrees byte for byte under tsx, the runner `pnpm phi-scan` uses", { timeout: 30_000 }, () => {
     const root = makeRepo();

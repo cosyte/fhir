@@ -64,7 +64,10 @@
  * set on `process.exitCode` rather than passed to `process.exit`, which can end the process before
  * a long report written to a pipe is flushed. A fault after the code is set (an error event from a
  * stream, a rejection nobody handled) is refused at 2 too: left to node, it exits 1, which would
- * turn a refusal or a clean scan into a report of hits.
+ * turn a refusal or a clean scan into a report of hits. And a scan that has set its code but whose
+ * process is still running some seconds later, with its report written out, is refused at 2 and
+ * ended: something it loaded holds a handle open, and a gate that never exits blocks a commit or a
+ * CI job until it is killed, with no verdict.
  */
 
 import { readFileSync, realpathSync } from "node:fs";
@@ -926,6 +929,33 @@ function refuseLateFault(err: unknown): void {
   process.exitCode = EXIT_REFUSE;
 }
 
+/**
+ * How long a finished scan waits for its process to end on its own, in milliseconds, once its
+ * report is written out. A scan with nothing left open ends at once and never waits.
+ */
+const EXIT_GRACE_MS = 3_000;
+
+/**
+ * End the process at exit 2 if it is still running `EXIT_GRACE_MS` after the scan set its code.
+ * The timer is unreferenced, so it never holds the process open itself. While a slow reader has not
+ * yet taken the whole report, it waits again rather than cut the report short.
+ */
+function refuseIfStillRunning(): void {
+  const timer = setTimeout(() => {
+    if (process.stdout.writableLength > 0 || process.stderr.writableLength > 0) {
+      refuseIfStillRunning();
+      return;
+    }
+    process.exitCode = EXIT_REFUSE;
+    process.stderr.write(
+      "[phi-scan] refusing the scan: it finished, but the process did not exit, because something " +
+        "it loaded holds a handle open\n",
+      () => process.exit(EXIT_REFUSE),
+    );
+  }, EXIT_GRACE_MS);
+  timer.unref();
+}
+
 if (invokedAsCommand()) {
   process.on("uncaughtException", refuseLateFault);
   process.on("unhandledRejection", refuseLateFault);
@@ -948,5 +978,6 @@ if (invokedAsCommand()) {
     .catch(refuseOnFailure)
     .then((exitCode) => {
       process.exitCode = lateFault ? EXIT_REFUSE : exitCode;
+      refuseIfStillRunning();
     });
 }
