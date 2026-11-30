@@ -132,8 +132,8 @@ above.
   which is what stops entity NAMES (`amp`, `xxe`, `secret`) being reported as
   person names. Blanking to a space can only split a token apart and never join
   two, but **splitting is not the failure here, deletion is**: measured,
-  `<family value="Smith&Rodriguez;Jones"/>` reports `Smith` and `Jones` and loses
-  `Rodriguez`, where the same value spelled with spaces reports all three. The
+  `<family value="Doe&Roe;Synthfamily"/>` reads `Doe` and `Synthfamily` and loses
+  `Roe`, where the same value spelled with spaces reads all three. The
   residual is that run, not merely "a name spelled entirely as character
   references".
 - **Two source shapes the recogniser reads nothing in**, both measured at exit 0
@@ -152,7 +152,7 @@ above.
   top-level domain, so no TLD test separates them. A shape exclusion keyed on an
   all-caps local part plus a capitalised first domain label was written, measured
   and **reverted**: it silently covered every capitalised domain
-  (`JOHN_SMITH@Mercy.org`) in every source target, and because the dispatch
+  (an address shaped like `JANE_DOE@Example.org`) in every source target, and because the dispatch
   routes a fixture whose extension is not `.json` / `.xml` / `.ndjson` down the
   SAME branch as source, **it also lost a hit this scanner already had**
   (measured: exit 1 on base, exit 0 with the exclusion). A gate that detects less
@@ -163,10 +163,10 @@ above.
   carries repo-wide (less the markdown exemption), two further email-shaped
   domains became reachable:
   `cosyte.com`, this package's own contact address in `package.json`, now
-  declared; and `Mercy.org`, which is the example in the paragraph above. It no longer appears
-  in the scanner's source, and is not declared: an allow-list entry is global and
-  route-blind, so `EMAILDOMAIN mercy.org` would admit a plausible real hospital
-  domain in a fixture. A future one reds loud.
+  declared; and the capitalised hospital-shaped domain the paragraph above used to
+  quote. It no longer appears in the scanner's source, and is not declared: an allow-list
+  entry is global and route-blind, so an `EMAILDOMAIN` line for it would admit a plausible
+  real hospital domain in a fixture. A future one reds loud.
 - **Free-text PHI** in an opaque `Narrative.div` or an `Annotation.text` is
   covered only by the engine's dashed-SSN + email floor: a bare name in
   narrative prose is not caught structurally (the same limitation the HL7 scanner
