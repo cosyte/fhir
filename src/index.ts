@@ -17,7 +17,7 @@
  * console.log(VERSION);
  * ```
  */
-export const VERSION: string = "0.2.0";
+export const VERSION: string = "0.2.1";
 
 // The no-data-loss core: precision-preserving primitives + generic model.
 export { FhirDecimal, decimal, wouldLosePrecisionAsDouble } from "./model/decimal.js";
