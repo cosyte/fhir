@@ -37,13 +37,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { decodeSourceLiterals, isSourceLiteralContainer } from "@cosyte/script-utils/phi-scan";
 import type { AllowList, PhiFinding } from "@cosyte/script-utils/phi-scan";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { addressOnlyDeclarations, fhirDetector, lineIndex } from "../../scripts/phi-scan.js";
-import { tsx } from "../_runtime.js";
+import { IS_BUN, IS_DENO, tsx } from "../_runtime.js";
 
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
@@ -233,6 +234,29 @@ describe("fhirDetector: NDJSON and XML fixtures", () => {
     ]);
   });
 
+  it("reads each line of an NDJSON file with CR line endings as a resource", () => {
+    const text = [patient({ id: "a" }), patient({ name: [{ family: SURNAME }] })]
+      .map((line) => `${line.slice(0, -1)}\r`)
+      .join("");
+    expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
+      { place: "name.family", rule: "name", line: 2 },
+    ]);
+  });
+
+  it("reads an NDJSON record that has a lone CR inside it as whitespace", () => {
+    const text = `{"resourceType":"Patient",\r"name":[{"family":"${SURNAME}"}]}\n`;
+    expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
+      { place: "name.family", rule: "name", line: 1 },
+    ]);
+  });
+
+  it("reads one pretty-printed resource saved with CR line endings, at its first line", () => {
+    const text = `${JSON.stringify({ resourceType: "Patient", name: [{ family: SURNAME }] }, null, 2).replaceAll("\n", "\r")}\r`;
+    expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
+      { place: "name.family", rule: "name", line: 1 },
+    ]);
+  });
+
   it("reads the PHI-bearing value attributes of an XML resource, with their lines", () => {
     const xml = [
       '<Patient xmlns="http://hl7.org/fhir">',
@@ -406,6 +430,19 @@ describe("lineIndex", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(lineOf)).toEqual([1, 1, 2, 2, 2, 2, 3, 4]);
     expect(lineIndex("")(0)).toBe(1);
   });
+
+  it("ends a line at a lone carriage return too, as a file saved with CR line endings has", () => {
+    const text = "a\rbc\r\rd";
+    const lineOf = lineIndex(text);
+    expect([0, 1, 2, 3, 4, 5, 6].map(lineOf)).toEqual([1, 1, 2, 2, 2, 3, 4]);
+  });
+
+  it("names the line a value is on in a source file with CR line endings", () => {
+    const text = `const a = 1;\rconst b = 2;\rconst p = { family: "${SURNAME}" };\r`;
+    expect(detect("test/inline.test.ts", text)).toEqual([
+      { place: "source:name.family", rule: "name", line: 3 },
+    ]);
+  });
 });
 
 describe("fhirDetector: the floor cases the engine clears", () => {
@@ -459,6 +496,34 @@ function runIn(cwd: string, args: string[]): RunResult {
   const r = spawnSync(process.execPath, [SCANNER_PATH, ...args], { cwd, encoding: "utf8" });
   return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
+
+/**
+ * Run the scanner under this Node with `preload` loaded first, the way a test harness or a coverage
+ * hook can load code beside it. Node only: Bun and Deno spell a preload differently and settle an
+ * uncaught throw by their own rules.
+ */
+function runWithPreload(cwd: string, preload: string, timeoutMs: number): RunResult {
+  const file = join(cwd, ".preload.mjs");
+  writeFileSync(file, preload);
+  const r = spawnSync(process.execPath, ["--import", pathToFileURL(file).href, SCANNER_PATH], {
+    cwd,
+    encoding: "utf8",
+    timeout: timeoutMs,
+  });
+  return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+/** Throws once the scan has set its exit code, as a fault left behind by the scan would. */
+const LATE_FAULT = [
+  "const poll = () => {",
+  "  if (process.exitCode !== undefined) throw new Error('a late fault');",
+  "  setTimeout(poll, 1);",
+  "};",
+  "setTimeout(poll, 1);",
+].join("\n");
+
+/** Holds the process open forever, as a timer or a socket nobody closed would. */
+const LEAKED_HANDLE = "setInterval(() => {}, 60_000);\n";
 
 function git(cwd: string, args: string[]): string {
   const r = spawnSync(
@@ -622,6 +687,30 @@ describe("phi-scan: the command's exit codes and report", () => {
     const r = runIn(root, ["--allow-fixture", "src/notes.ts"]);
     expect(r.code, r.stderr).toBe(2);
   });
+
+  it.skipIf(IS_BUN || IS_DENO)("keeps a refusal at exit 2 when a fault follows it", () => {
+    const root = makeRepo();
+    rmSync(join(root, "scripts", "phi-allow-list.txt"));
+    const r = runWithPreload(root, LATE_FAULT, 60_000);
+    expect(r.code, r.stderr).toBe(2);
+  });
+
+  it.skipIf(IS_BUN || IS_DENO)("refuses at exit 2 when a fault follows a clean scan", () => {
+    const r = runWithPreload(makeRepo(), LATE_FAULT, 60_000);
+    expect(r.code, r.stderr).toBe(2);
+    expect(r.stdout).toContain("OK: no hits");
+  });
+
+  it.skipIf(IS_BUN || IS_DENO)(
+    "refuses at exit 2, rather than hanging, when a handle holds the process open",
+    { timeout: 45_000 },
+    () => {
+      const r = runWithPreload(makeRepo(), LEAKED_HANDLE, 30_000);
+      expect(r.code, r.stderr).toBe(2);
+      expect(r.stdout).toContain("OK: no hits");
+      expect(r.stderr).toContain("did not exit");
+    },
+  );
 
   it("agrees byte for byte under tsx, the runner `pnpm phi-scan` uses", { timeout: 30_000 }, () => {
     const root = makeRepo();

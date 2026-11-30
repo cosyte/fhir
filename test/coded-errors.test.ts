@@ -28,6 +28,7 @@ import {
 const MESSAGES: Readonly<Record<string, string>> = {
   FHIR_DECIMAL_INVALID: "The text is not a valid FHIR decimal literal.",
   FHIR_DECIMAL_NOT_INTEGER: "The decimal is not integer-valued, so it has no exact bigint.",
+  FHIR_DECIMAL_TOO_LARGE: "The decimal is too large to hold as an exact bigint.",
   FHIR_INTEGER64_INVALID: "The text is not a valid integer64 literal.",
   FHIR_INTEGER64_OUT_OF_RANGE: "The integer is outside the signed 64-bit range.",
 };
@@ -48,6 +49,11 @@ describe("value factories throw a coded FhirValueError that does not quote their
       "toBigInt",
       () => decimal("4111.5").toBigInt(),
       FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_NOT_INTEGER,
+    ],
+    [
+      "toBigInt past the bigint limit",
+      () => decimal("4111e99999999999").toBigInt(),
+      FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_TOO_LARGE,
     ],
     ["integer64 grammar", () => integer64("4111.0"), FHIR_VALUE_ERROR_CODES.FHIR_INTEGER64_INVALID],
     [

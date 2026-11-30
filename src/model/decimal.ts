@@ -158,8 +158,9 @@ export class FhirDecimal {
    * after accounting for the exponent). Throws a {@link FhirValueError} otherwise, a caller asking
    * for an integer view of `1.5` has a bug, and silently truncating would be a data-integrity hazard.
    *
-   * @throws {FhirValueError} `FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction, and
-   *   `FHIR_DECIMAL_INVALID` when its text is not a number.
+   * @throws {FhirValueError} `FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction,
+   *   `FHIR_DECIMAL_TOO_LARGE` when its exponent makes an integer too large for the runtime to hold
+   *   as a `bigint`, and `FHIR_DECIMAL_INVALID` when its text is not a number.
    * @example
    * ```ts
    * import { decimal } from "@cosyte/fhir";
@@ -173,12 +174,26 @@ export class FhirDecimal {
     // `0e9999999999999999999` returns 0n instead of exploding the exponentiation.
     if (parts.coefficient === 0n) return 0n;
     if (parts.scale === 0) return parts.coefficient;
-    if (parts.scale < 0) return parts.coefficient * 10n ** BigInt(-parts.scale);
-    const divisor = 10n ** BigInt(parts.scale);
-    if (parts.coefficient % divisor !== 0n) {
+    // Stryker disable next-line EqualityOperator: a scale of 0 has returned above, so `<` and `<=` choose alike
+    if (parts.scale < 0) {
+      // A huge exponent asks for more digits than a bigint can hold, and the runtime refuses with a
+      // native RangeError (or the exponent is past a double, and `BigInt` refuses it the same way).
+      try {
+        return parts.coefficient * 10n ** BigInt(-parts.scale);
+      } catch {
+        throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_TOO_LARGE);
+      }
+    }
+    // The value is an integer exactly when the coefficient ends in at least `scale` zeros. Counting
+    // them is bounded by the text's length, so a huge negative exponent builds no power of ten. The
+    // coefficient is not zero, so a digit other than `0` stops the count.
+    const digits = parts.coefficient.toString();
+    let end = digits.length;
+    while (digits[end - 1] === "0") end -= 1;
+    if (parts.scale > digits.length - end) {
       throw new FhirValueError(FHIR_VALUE_ERROR_CODES.FHIR_DECIMAL_NOT_INTEGER);
     }
-    return parts.coefficient / divisor;
+    return parts.coefficient / 10n ** BigInt(parts.scale);
   }
 
   /**

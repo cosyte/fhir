@@ -69,6 +69,33 @@ describe("FhirDecimal: lexical precision", () => {
     it("throws for a non-integer-valued decimal rather than truncating", () => {
       expect(() => decimal("1.5").toBigInt()).toThrow(FhirValueError);
     });
+
+    /** The code `toBigInt` throws for `raw`, or a note that it threw something else. */
+    function codeOf(raw: string): string {
+      try {
+        decimal(raw).toBigInt();
+      } catch (error) {
+        return error instanceof FhirValueError
+          ? error.code
+          : `not a FhirValueError: ${String(error)}`;
+      }
+      return "no throw";
+    }
+
+    it("reports a fraction under a huge negative exponent as not integer, without exponentiating", () => {
+      expect(codeOf("1e-99999999999")).toBe("FHIR_DECIMAL_NOT_INTEGER");
+      expect(codeOf(`25e-${"9".repeat(400)}`)).toBe("FHIR_DECIMAL_NOT_INTEGER");
+      expect(codeOf("1500e-3")).toBe("FHIR_DECIMAL_NOT_INTEGER");
+      expect(codeOf("101.5")).toBe("FHIR_DECIMAL_NOT_INTEGER");
+      expect(codeOf("-101.5")).toBe("FHIR_DECIMAL_NOT_INTEGER");
+      expect(decimal("1500e-2").toBigInt()).toBe(15n);
+      expect(decimal("-1500e-2").toBigInt()).toBe(-15n);
+    });
+
+    it("throws a coded error, never a native RangeError, for an integer too large to hold", () => {
+      expect(codeOf("5e99999999999")).toBe("FHIR_DECIMAL_TOO_LARGE");
+      expect(codeOf(`-5e${"9".repeat(400)}`)).toBe("FHIR_DECIMAL_TOO_LARGE");
+    });
   });
 
   describe("toNumber: the one deliberately-lossy path", () => {

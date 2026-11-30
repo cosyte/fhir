@@ -62,7 +62,12 @@
  * the dynamic import at the bottom of this file, inside the handler, so an engine that is not
  * installed refuses at 2 instead of taking node's own exit 1, which means hits found. The code is
  * set on `process.exitCode` rather than passed to `process.exit`, which can end the process before
- * a long report written to a pipe is flushed.
+ * a long report written to a pipe is flushed. A fault after the code is set (an error event from a
+ * stream, a rejection nobody handled) is refused at 2 too: left to node, it exits 1, which would
+ * turn a refusal or a clean scan into a report of hits. And a scan that has set its code but whose
+ * process is still running some seconds later, with its report written out, is refused at 2 and
+ * ended: something it loaded holds a handle open, and a gate that never exits blocks a commit or a
+ * CI job until it is killed, with no verdict.
  */
 
 import { readFileSync, realpathSync } from "node:fs";
@@ -204,13 +209,20 @@ function reEscape(s: string): string {
 }
 
 /**
+ * A line break as a file can spell one: CRLF, LF, or a lone CR. CRLF is tried first, so it is one
+ * break and never two.
+ */
+const LINE_BREAK = /\r\n|\r|\n/g;
+
+/**
  * The one-based line of an offset in `text`, as a function. The line starts are found once per
  * text and binary-searched, so a file with a value on every line costs time in proportion to its
  * length: counting the newlines from the start on every call made a 40,000-line file take seconds.
+ * A lone CR ends a line as LF does, so a file saved with CR line endings names the right line.
  */
 export function lineIndex(text: string): (offset: number) => number {
   const starts = [0];
-  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  for (const m of text.matchAll(LINE_BREAK)) starts.push(m.index + m[0].length);
   return (offset) => {
     let lo = 0;
     let hi = starts.length - 1;
@@ -719,17 +731,48 @@ function scanJsonText(text: string, allow: Declared, sink: Sink): void {
 }
 
 function scanNdjsonText(text: string, allow: Declared, sink: Sink): void {
-  const lines = text.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = (lines[i] ?? "").trim();
-    if (line.length === 0) continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    walkResource(parsed, allow, sink, i + 1);
+  const lineOf = lineIndex(text);
+  // Records are split on LF (or CRLF). JSON reads a lone CR as whitespace, so a record may hold one,
+  // and a pretty-printed resource saved with CR endings is one record. Only a line that does not
+  // parse and holds a lone CR is split again on CR, which reads a file whose records end in CR.
+  const LF_RECORD = /\r?\n/g;
+  let at = 0;
+  for (const m of [...text.matchAll(LF_RECORD), null]) {
+    const stop = m === null ? text.length : m.index;
+    scanNdjsonRecord(text.slice(at, stop), at, lineOf, allow, sink);
+    if (m !== null) at = m.index + m[0].length;
+  }
+}
+
+/** Parse one record, or, when it does not parse and holds a lone CR, each CR-separated piece. */
+function scanNdjsonRecord(
+  record: string,
+  offset: number,
+  lineOf: (offset: number) => number,
+  allow: Declared,
+  sink: Sink,
+): void {
+  const parsed = parseJsonLine(record);
+  if (parsed !== undefined) {
+    walkResource(parsed.value, allow, sink, lineOf(offset));
+    return;
+  }
+  if (!record.includes("\r")) return;
+  let at = 0;
+  for (const piece of record.split("\r")) {
+    const value = parseJsonLine(piece);
+    if (value !== undefined) walkResource(value.value, allow, sink, lineOf(offset + at));
+    at += piece.length + 1;
+  }
+}
+
+/** The parsed value of a non-blank line, or `undefined` for a blank or unparsable one. */
+function parseJsonLine(line: string): { value: unknown } | undefined {
+  if (line.trim().length === 0) return undefined;
+  try {
+    return { value: JSON.parse(line) as unknown };
+  } catch {
+    return undefined;
   }
 }
 
@@ -883,16 +926,68 @@ function invokedAsCommand(): boolean {
   }
 }
 
+/** The exit code of a scan that refused or could not run. */
+const EXIT_REFUSE = 2;
+
 function refuseOnFailure(err: unknown): number {
   process.stderr.write(
     `[phi-scan] refusing the scan: it failed with an unexpected error: ${
       err instanceof Error ? err.message : String(err)
     }\n`,
   );
-  return 2;
+  return EXIT_REFUSE;
+}
+
+/** Whether a fault reached the process outside the scan's own promise chain. */
+let lateFault = false;
+
+/**
+ * Refuse over a fault the promise chain below cannot catch. Only the first one is written: when the
+ * fault is a broken stderr, writing about it raises another, and writing each of those would never
+ * end.
+ */
+function refuseLateFault(err: unknown): void {
+  if (!lateFault) {
+    lateFault = true;
+    try {
+      refuseOnFailure(err);
+    } catch {
+      // stderr itself may be what failed; the exit code still says the scan refused.
+    }
+  }
+  process.exitCode = EXIT_REFUSE;
+}
+
+/**
+ * How long a finished scan waits for its process to end on its own, in milliseconds, once its
+ * report is written out. A scan with nothing left open ends at once and never waits.
+ */
+const EXIT_GRACE_MS = 3_000;
+
+/**
+ * End the process at exit 2 if it is still running `EXIT_GRACE_MS` after the scan set its code.
+ * The timer is unreferenced, so it never holds the process open itself. While a slow reader has not
+ * yet taken the whole report, it waits again rather than cut the report short.
+ */
+function refuseIfStillRunning(): void {
+  const timer = setTimeout(() => {
+    if (process.stdout.writableLength > 0 || process.stderr.writableLength > 0) {
+      refuseIfStillRunning();
+      return;
+    }
+    process.exitCode = EXIT_REFUSE;
+    process.stderr.write(
+      "[phi-scan] refusing the scan: it finished, but the process did not exit, because something " +
+        "it loaded holds a handle open\n",
+      () => process.exit(EXIT_REFUSE),
+    );
+  }, EXIT_GRACE_MS);
+  timer.unref();
 }
 
 if (invokedAsCommand()) {
+  process.on("uncaughtException", refuseLateFault);
+  process.on("unhandledRejection", refuseLateFault);
   void import("@cosyte/script-utils/phi-scan")
     .then((engine) => {
       let allowListText = "";
@@ -911,6 +1006,7 @@ if (invokedAsCommand()) {
     })
     .catch(refuseOnFailure)
     .then((exitCode) => {
-      process.exitCode = exitCode;
+      process.exitCode = lateFault ? EXIT_REFUSE : exitCode;
+      refuseIfStillRunning();
     });
 }
