@@ -233,6 +233,15 @@ describe("fhirDetector: NDJSON and XML fixtures", () => {
     ]);
   });
 
+  it("reads each line of an NDJSON file with CR line endings as a resource", () => {
+    const text = [patient({ id: "a" }), patient({ name: [{ family: SURNAME }] })]
+      .map((line) => line.replace("\n", "\r"))
+      .join("");
+    expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
+      { place: "name.family", rule: "name", line: 2 },
+    ]);
+  });
+
   it("reads the PHI-bearing value attributes of an XML resource, with their lines", () => {
     const xml = [
       '<Patient xmlns="http://hl7.org/fhir">',
@@ -405,6 +414,19 @@ describe("lineIndex", () => {
     const lineOf = lineIndex(text);
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(lineOf)).toEqual([1, 1, 2, 2, 2, 2, 3, 4]);
     expect(lineIndex("")(0)).toBe(1);
+  });
+
+  it("ends a line at a lone carriage return too, as a file saved with CR line endings has", () => {
+    const text = "a\rbc\r\rd";
+    const lineOf = lineIndex(text);
+    expect([0, 1, 2, 3, 4, 5, 6].map(lineOf)).toEqual([1, 1, 2, 2, 2, 3, 4]);
+  });
+
+  it("names the line a value is on in a source file with CR line endings", () => {
+    const text = `const a = 1;\rconst b = 2;\rconst p = { family: "${SURNAME}" };\r`;
+    expect(detect("test/inline.test.ts", text)).toEqual([
+      { place: "source:name.family", rule: "name", line: 3 },
+    ]);
   });
 });
 

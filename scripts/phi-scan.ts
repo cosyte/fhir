@@ -204,13 +204,20 @@ function reEscape(s: string): string {
 }
 
 /**
+ * A line break as a file can spell one: CRLF, LF, or a lone CR. CRLF is tried first, so it is one
+ * break and never two.
+ */
+const LINE_BREAK = /\r\n|\r|\n/g;
+
+/**
  * The one-based line of an offset in `text`, as a function. The line starts are found once per
  * text and binary-searched, so a file with a value on every line costs time in proportion to its
  * length: counting the newlines from the start on every call made a 40,000-line file take seconds.
+ * A lone CR ends a line as LF does, so a file saved with CR line endings names the right line.
  */
 export function lineIndex(text: string): (offset: number) => number {
   const starts = [0];
-  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  for (const m of text.matchAll(LINE_BREAK)) starts.push(m.index + m[0].length);
   return (offset) => {
     let lo = 0;
     let hi = starts.length - 1;
@@ -719,7 +726,9 @@ function scanJsonText(text: string, allow: Declared, sink: Sink): void {
 }
 
 function scanNdjsonText(text: string, allow: Declared, sink: Sink): void {
-  const lines = text.split(/\r?\n/);
+  // A lone CR separates records too: JSON reads it as whitespace, so a file with CR line endings
+  // split on LF alone was one unparsable record, and no resource in it was read.
+  const lines = text.split(LINE_BREAK);
   for (let i = 0; i < lines.length; i += 1) {
     const line = (lines[i] ?? "").trim();
     if (line.length === 0) continue;
