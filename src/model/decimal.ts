@@ -174,6 +174,7 @@ export class FhirDecimal {
     // `0e9999999999999999999` returns 0n instead of exploding the exponentiation.
     if (parts.coefficient === 0n) return 0n;
     if (parts.scale === 0) return parts.coefficient;
+    // Stryker disable next-line EqualityOperator: a scale of 0 has returned above, so `<` and `<=` choose alike
     if (parts.scale < 0) {
       // A huge exponent asks for more digits than a bigint can hold, and the runtime refuses with a
       // native RangeError (or the exponent is past a double, and `BigInt` refuses it the same way).

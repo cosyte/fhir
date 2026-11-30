@@ -22,6 +22,8 @@ export const FHIR_VALUE_ERROR_CODES = {
 export type FhirValueErrorCode =
   (typeof FHIR_VALUE_ERROR_CODES)[keyof typeof FHIR_VALUE_ERROR_CODES];
 
+// Stryker disable all: a module-level table, evaluated once when the module loads, which the
+// mutation runner does not reload per mutant; test/coded-errors.test.ts pins every message.
 /** The fixed message of each code. The text handed to a factory never appears in one. */
 const MESSAGES: Readonly<Record<FhirValueErrorCode, string>> = {
   FHIR_DECIMAL_INVALID: "The text is not a valid FHIR decimal literal.",
@@ -30,6 +32,7 @@ const MESSAGES: Readonly<Record<FhirValueErrorCode, string>> = {
   FHIR_INTEGER64_INVALID: "The text is not a valid integer64 literal.",
   FHIR_INTEGER64_OUT_OF_RANGE: "The integer is outside the signed 64-bit range.",
 };
+// Stryker restore all
 
 /**
  * Thrown by `decimal()`, `integer64()` and `FhirDecimal.toBigInt()` when the value cannot be held
