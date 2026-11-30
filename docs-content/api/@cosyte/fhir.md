@@ -194,8 +194,9 @@ for an integer view of `1.5` has a bug, and silently truncating would be a data-
 
 ###### Throws
 
-`FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction, and
-  `FHIR_DECIMAL_INVALID` when its text is not a number.
+`FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction,
+  `FHIR_DECIMAL_TOO_LARGE` when its exponent makes an integer too large for the runtime to hold
+  as a `bigint`, and `FHIR_DECIMAL_INVALID` when its text is not a number.
 
 ###### Example
 
@@ -6421,6 +6422,12 @@ Stable codes for [FhirValueError](#fhirvalueerror): the reasons a value factory 
 > `readonly` **FHIR\_DECIMAL\_NOT\_INTEGER**: `"FHIR_DECIMAL_NOT_INTEGER"` = `"FHIR_DECIMAL_NOT_INTEGER"`
 
 `FhirDecimal.toBigInt()` was asked for an integer view of a decimal with a fraction.
+
+##### FHIR\_DECIMAL\_TOO\_LARGE
+
+> `readonly` **FHIR\_DECIMAL\_TOO\_LARGE**: `"FHIR_DECIMAL_TOO_LARGE"` = `"FHIR_DECIMAL_TOO_LARGE"`
+
+`FhirDecimal.toBigInt()` was asked for an integer too large for the runtime to hold.
 
 ##### FHIR\_INTEGER64\_INVALID
 
