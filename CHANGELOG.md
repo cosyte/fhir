@@ -2274,7 +2274,8 @@ of XML, unit conversion, and executing a transaction Bundle.
   addition to", and it made the gate detect LESS than the one it replaced**: a shape exclusion
   scoped in intent to source files in fact reached any fixture whose extension is not `.json` /
   `.xml` / `.ndjson`, because those route down the same branch, and a fixture carrying
-  `JOHN_SMITH@Mercy.org` went from exit 1 to exit 0. It is reverted. A single declared
+  an all-caps address at an undeclared capitalised domain (shaped like `JANE_DOE@Example.org`)
+  went from exit 1 to exit 0. It is reverted. A single declared
   `EMAILDOMAIN` covers the one live occurrence with a blast radius of one domain, and both halves
   are pinned. Three characterization tests over declared gaps went red and were rewritten, which is
   that mechanism working. No published behaviour changes.
