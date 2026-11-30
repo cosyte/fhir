@@ -7676,7 +7676,7 @@ Use [FHIR\_VALIDATION\_CODES](#fhir_validation_codes). Each old key maps to the 
 
 ### VERSION
 
-> `const` **VERSION**: `string` = `"0.2.0"`
+> `const` **VERSION**: `string` = `"0.2.1"`
 
 Library version string, synced with `package.json#version` at build time by
 `cosyte-process sync-version` (wired into the Changesets `version` script). Exported now so
