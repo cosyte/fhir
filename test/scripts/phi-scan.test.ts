@@ -236,7 +236,7 @@ describe("fhirDetector: NDJSON and XML fixtures", () => {
 
   it("reads each line of an NDJSON file with CR line endings as a resource", () => {
     const text = [patient({ id: "a" }), patient({ name: [{ family: SURNAME }] })]
-      .map((line) => line.replace("\n", "\r"))
+      .map((line) => `${line.slice(0, -1)}\r`)
       .join("");
     expect(detect("test/__fixtures__/export.ndjson", text)).toEqual([
       { place: "name.family", rule: "name", line: 2 },
