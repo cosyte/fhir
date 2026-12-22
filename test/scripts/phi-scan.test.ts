@@ -915,9 +915,23 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
     return root;
   }
 
-  /** Whether the report names `path`, bare or with the label the index route adds. */
-  function reported(stderr: string, path: string): boolean {
-    return stderr.includes(`HIT: ${path}\n`) || stderr.includes(`HIT: ${path} (`);
+  /**
+   * The segments the report lists under each path it names, with the label the index route adds to a
+   * path taken off.
+   */
+  function reportedSegments(stderr: string): Map<string, Set<string>> {
+    const byPath = new Map<string, Set<string>>();
+    for (const block of stderr.split("[phi-scan] HIT: ").slice(1)) {
+      const [named = "", ...lines] = block.split("\n");
+      const path = named.replace(/ \(git index[^)]*\)$/, "");
+      const segments = byPath.get(path) ?? new Set<string>();
+      for (const line of lines) {
+        const segment = /^ {2}segment=(\S+) /.exec(line)?.[1];
+        if (segment !== undefined) segments.add(segment);
+      }
+      byPath.set(path, segments);
+    }
+    return byPath;
   }
 
   const clean = (rel: string): string =>
@@ -929,14 +943,12 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
   }, 60_000);
 
   /**
-   * The corpus is swept in batches, each one scan, to keep the run inside its budget on a Windows
-   * runner. The scanner sets `process.exitCode` rather than calling `process.exit`, so a report
-   * written to a pipe is flushed whole and a batch's size cannot drop its tail. Every non-exempt
-   * tracked path is still asserted to be named, and every exempt one to be silent while hits are
-   * reported.
+   * Every path carries the payload from the mirror's one commit, and one scan reads them all, since
+   * git is what costs time on a Windows runner. Each path must be named with both of the payload's
+   * findings, so a hit in one path, or by one rule, cannot stand in for another. The scanner sets
+   * `process.exitCode` rather than calling `process.exit`, so a report written to a pipe is flushed
+   * whole and its size cannot drop its tail.
    */
-  const BATCH_PATHS = 40;
-
   it("fires on every tracked path that is not exempt", () => {
     const all = realTrackedPaths();
     // Markdown is exempt from the sweep on the older engine only; the newer one reads it.
@@ -947,32 +959,117 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
     const expected = all.filter((p) => !exempt.has(p));
     expect(expected.length).toBeGreaterThan(100);
 
-    // One mirror, with every exempt path carrying the payload in every run, so the exempt paths are
-    // silent while hits are reported. Each batch writes the payload into its own paths, commits,
-    // scans, and commits them clean again: building a fresh mirror per batch ran past the budget
-    // on a Windows runner.
-    const payloadFor = (rel: string): string => {
+    const root = mirror((rel) => {
       // Unique per path, since the engine reads one blob once.
       const payload = `${PAYLOAD}at ${rel}\n`;
       return rel === ALLOW_LIST_REL ? `${REAL_ALLOW_LIST}\n${payload}` : payload;
-    };
-    const root = mirror((rel) => (exempt.has(rel) ? payloadFor(rel) : clean(rel)));
-    const commitBatch = (batch: readonly string[], contentFor: (rel: string) => string): void => {
-      for (const rel of batch) write(root, rel, contentFor(rel));
-      git(root, ["add", "--", ...batch]);
-      git(root, ["commit", "-qm", "batch"]);
-    };
+    });
+    const r = runIn(root, []);
+    // A refusal prints its own reason and names no path.
+    expect([0, 1], `${r.stdout}${r.stderr}`).toContain(r.code);
+    const found = reportedSegments(r.stderr);
 
-    const missed: string[] = [];
-    for (let i = 0; i < expected.length; i += BATCH_PATHS) {
-      const batch = expected.slice(i, i + BATCH_PATHS);
-      commitBatch(batch, payloadFor);
-      const r = runIn(root, []);
-      expect(r.code, `${r.stdout}${r.stderr}`).toBe(1);
-      for (const p of exempt) expect(reported(r.stderr, p), p).toBe(false);
-      for (const p of batch) if (!reported(r.stderr, p)) missed.push(p);
-      commitBatch(batch, clean);
+    // The lists come before the exit code of a hit, so a failure names every path that is wrong.
+    const missed = expected.flatMap((p) => {
+      const lacking = ["(ssn)", "(email)"].filter((segment) => !found.get(p)?.has(segment));
+      return lacking.length === 0 ? [] : [`${p} ${lacking.join(" ")}`];
+    });
+    expect(missed, `paths the sweep did not report in full:\n${missed.join("\n")}`).toEqual([]);
+    const wronglyRead = [...exempt].filter((p) => found.has(p));
+    expect(wronglyRead, `exempt paths the sweep reported:\n${wronglyRead.join("\n")}`).toEqual([]);
+    expect(r.code, `${r.stdout}${r.stderr}`).toBe(1);
+  }, 60_000);
+});
+
+describe("phi-scan: a start that names no script file still scans", { timeout: 60_000 }, () => {
+  // The script asks `process.argv[1]` whether it is the command. In each start below that names no
+  // file, so the answer has to be yes: a no exits 0 with nothing scanned, which reads as clean.
+  const startRoots: string[] = [];
+
+  afterAll(() => {
+    for (const root of startRoots) rmSync(root, { recursive: true, force: true });
+  });
+
+  /** Start tsx with `args` in a repository that holds this scanner, its engine and one violator. */
+  function startOverViolator(
+    args: readonly string[],
+    input = "",
+  ): { code: number | null; stdout: string; stderr: string } {
+    const root = mkdtempSync(join(realpathSync(tmpdir()), "phi-scan-start-"));
+    startRoots.push(root);
+    // A folder with the script's name, which `scripts/phi-scan` then names in place of the script.
+    for (const folder of ["scripts/phi-scan", "src", "test/fixtures", "docs-content"]) {
+      mkdirSync(join(root, folder), { recursive: true });
     }
-    expect(missed, `paths the sweep never reported: ${missed.join(", ")}`).toEqual([]);
-  }, 300_000);
+    for (const name of ["package.json", "scripts/phi-scan.ts", "scripts/phi-allow-list.txt"]) {
+      copyFileSync(join(process.cwd(), name), join(root, name));
+    }
+    symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "junction");
+    const files = {
+      ".gitignore": "node_modules\n",
+      "README.md": "# Placeholder\n",
+      "docs-content/page.md": "# Placeholder\n",
+      "src/ordinary.ts": "export const answer = 42;\n",
+      "test/fixtures/ordinary.txt": "placeholder\n",
+      "test/importer.ts": 'import "../scripts/phi-scan.ts";\n',
+      "test/violator.ts": `export const id = "${["123", "45", "6789"].join("-")}";\n`,
+    };
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+    const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    for (const step of [
+      ["init", "-q"],
+      ["add", "."],
+      [...identity, "-c", "commit.gpgsign=false", "commit", "-qm", "base"],
+    ]) {
+      const done = spawnSync("git", step, { cwd: root, encoding: "utf8" });
+      expect(done.status, done.stderr).toBe(0);
+    }
+    const tsx = join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
+    const run = spawnSync(process.execPath, [tsx, ...args], {
+      cwd: root,
+      encoding: "utf8",
+      input,
+      timeout: 30_000,
+    });
+    return { code: run.status, stdout: run.stdout, stderr: run.stderr };
+  }
+
+  function expectReport(run: { code: number | null; stdout: string; stderr: string }): void {
+    expect(run.code, `${run.stdout}${run.stderr}`).toBe(1);
+    expect(run.stderr).toContain("HIT: test/violator.ts");
+  }
+
+  // Skipped on Deno, which will not start a folder's name.
+  it.skipIf("Deno" in globalThis)(
+    "by its name without the extension, beside a folder of that name",
+    () => {
+      expectReport(startOverViolator(["scripts/phi-scan"]));
+    },
+  );
+
+  // Skipped on Bun and Deno, where tsx given no argument never reads its standard input.
+  it.skipIf("Deno" in globalThis || process.versions["bun"] !== undefined)(
+    "from standard input, with no argument",
+    () => {
+      const source = readFileSync(join(process.cwd(), "scripts", "phi-scan.ts"), "utf8");
+      expectReport(startOverViolator([], source));
+    },
+  );
+
+  // Skipped on Deno, which does not load the module: it ignores `--import` beside `-e`, and it has no
+  // `import()` in the inline script it runs for tsx.
+  it.skipIf("Deno" in globalThis)("by --import, ahead of an inline script", () => {
+    expectReport(startOverViolator(["--import", "./scripts/phi-scan.ts", "-e", "0"]));
+  });
+
+  it.skipIf("Deno" in globalThis)("by an import() in an inline script", () => {
+    expectReport(startOverViolator(["-e", 'import("./scripts/phi-scan.ts")']));
+  });
+
+  it("but scans nothing when another script file imports it", () => {
+    const run = startOverViolator(["test/importer.ts"]);
+    expect(run.code, run.stderr).toBe(0);
+    // Node may warn here about tsx itself, so only the scanner's own output is looked for.
+    expect(run.stdout + run.stderr).not.toContain("[phi-scan]");
+  });
 });
