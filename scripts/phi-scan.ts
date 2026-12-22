@@ -75,7 +75,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Types only, erased at run time. The engine itself is loaded by the dynamic import at the bottom.
-import type { AllowList, PhiDetector, PhiFinding, PhiRule } from "@cosyte/script-utils/phi-scan";
+import type {
+  AllowList,
+  PhiDetector,
+  PhiFinding,
+  PhiRule,
+  PhiScanConfig,
+} from "@cosyte/script-utils/phi-scan";
 
 // ---------------------------------------------------------------------------
 // Scope
@@ -915,6 +921,44 @@ export function fhirDetector(
 // The scan
 // ---------------------------------------------------------------------------
 
+/** What a scan needs of the engine, passed in so this file never loads it outside the handler. */
+export interface Engine extends EngineHelpers {
+  runPhiScan: (config: PhiScanConfig) => number;
+}
+
+/**
+ * One whole scan with this repository's axes: the engine prints its report and this returns the exit
+ * code. It keeps nothing between calls, so the gate's own test can run many scans in one process.
+ * The command passes no options; a test names the repository to scan and the arguments, which
+ * otherwise come from the process.
+ *
+ * @param engine - The engine's module.
+ * @param options - The repository root and arguments, when not the process's own.
+ * @returns 0 clean, 1 hits found, 2 refusal or invocation error.
+ * @example
+ * scan(engine, { repoRoot: "/tmp/scratch", argv: ["--staged"] });
+ */
+export function scan(
+  engine: Engine,
+  options: Pick<PhiScanConfig, "repoRoot" | "argv"> = {},
+): number {
+  const repoRoot = options.repoRoot ?? process.cwd();
+  let allowListText = "";
+  try {
+    allowListText = readFileSync(join(repoRoot, "scripts", "phi-allow-list.txt"), "utf8");
+  } catch {
+    // The engine refuses a run whose allow-list it cannot read.
+  }
+  return engine.runPhiScan({
+    ...options,
+    exitCodes: { clean: 0, hits: 1, refuse: 2 },
+    scanRoots: SCAN_ROOTS,
+    isStagedReadable,
+    excludedPaths: SENTINEL_FILES,
+    detectors: [fhirDetector(engine, addressOnlyDeclarations(allowListText))],
+  });
+}
+
 /** Whether node was pointed at this file, rather than a test importing the detector. */
 function invokedAsCommand(): boolean {
   const entry = process.argv[1];
@@ -989,21 +1033,7 @@ if (invokedAsCommand()) {
   process.on("uncaughtException", refuseLateFault);
   process.on("unhandledRejection", refuseLateFault);
   void import("@cosyte/script-utils/phi-scan")
-    .then((engine) => {
-      let allowListText = "";
-      try {
-        allowListText = readFileSync(join(process.cwd(), "scripts", "phi-allow-list.txt"), "utf8");
-      } catch {
-        // The engine refuses a run whose allow-list it cannot read.
-      }
-      return engine.runPhiScan({
-        exitCodes: { clean: 0, hits: 1, refuse: 2 },
-        scanRoots: SCAN_ROOTS,
-        isStagedReadable,
-        excludedPaths: SENTINEL_FILES,
-        detectors: [fhirDetector(engine, addressOnlyDeclarations(allowListText))],
-      });
-    })
+    .then((engine) => scan(engine))
     .catch(refuseOnFailure)
     .then((exitCode) => {
       process.exitCode = lateFault ? EXIT_REFUSE : exitCode;
