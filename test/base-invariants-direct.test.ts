@@ -128,7 +128,7 @@ describe("ele-1 and ext-1, decided directly", () => {
     for (const resource of HAND_BUILT) expectAgreement(resource);
   });
 
-  // Drawing the documents is most of the time each takes, so each property is three tests.
+  // Drawing the documents is most of the time each takes, so each property is several tests.
   it.each(propertyParts({ seed: 7101, numRuns: 150 }, 3))(
     "agree with the engine at every node of generated resources, $cases",
     (part) => {
@@ -148,14 +148,17 @@ describe("ele-1 and ext-1, decided directly", () => {
     },
   );
 
-  it("agree with the engine at every node of XML", () => {
-    fc.assert(
-      fc.property(resourceXml(), (text) => {
-        expectAgreement(parseResourceXml(text));
-      }),
-      propertyRun({ seed: 7103, numRuns: 100 }),
-    );
-  });
+  it.each(propertyParts({ seed: 7103, numRuns: 100 }, 2))(
+    "agree with the engine at every node of XML, $cases",
+    (part) => {
+      fc.assert(
+        fc.property(resourceXml(), (text) => {
+          expectAgreement(parseResourceXml(text));
+        }),
+        propertyRun(part),
+      );
+    },
+  );
 
   it("are decided directly, and only those two", () => {
     const node = complex([]);

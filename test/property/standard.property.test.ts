@@ -86,6 +86,9 @@ const TIMEOUT = propertyTimeout();
  */
 const HALVES = propertyParts({}, 2);
 
+/** The same, as four tests of 25, for the two properties whose cases take longest. */
+const QUARTERS = propertyParts({}, 4);
+
 const JSON_FATAL: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
 const XML_FATAL: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
 const ISSUES: ReadonlySet<string> = new Set(Object.values(FHIR_WARNING_CODES));
@@ -177,7 +180,7 @@ describe("property: round trip", () => {
     TIMEOUT,
   );
 
-  it.each(HALVES)(
+  it.each(QUARTERS)(
     "JSON: the same holds for any generated Bundle, $cases",
     (part) => {
       roundTripProperty({
@@ -271,16 +274,17 @@ describe("property: idempotent normalize", () => {
     TIMEOUT,
   );
 
-  it.each(HALVES)(
+  it.each(QUARTERS)(
     "XML: serialize(parse(raw)) is a fixed point for messy XML, and reads equivalent to the clean spelling, $cases",
     (part) => {
       idempotentNormalizeProperty({
         arbitrary: resourceXml(),
         normalize: (raw) => {
-          const once = normalizeXml(raw);
-          assert.ok(once !== undefined, "messy XML was refused");
+          const read = readXml(raw);
+          const once = read === undefined ? undefined : write(read, serializeResourceXml);
+          assert.ok(read !== undefined && once !== undefined, "messy XML was refused");
           assert.ok(
-            nodesEquivalent(parseResourceXml(raw), parseResourceXml(once)),
+            nodesEquivalent(read, parseResourceXml(once)),
             "the messy spelling reads differently from its normal form",
           );
           return once;
