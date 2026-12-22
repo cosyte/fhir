@@ -45,14 +45,23 @@ function nodesOf(node: FhirNode): FhirNode[] {
   return out;
 }
 
-/** Both constraints, direct and by the engine, at every node of `resource`. */
+/**
+ * Both constraints, direct and by the engine, at every node of `resource`. Every node is compared,
+ * and the disagreements are asserted once, so a failure names each one.
+ */
 function expectAgreement(resource: FhirComplex): void {
-  for (const node of nodesOf(resource)) {
+  const disagreements: string[] = [];
+  nodesOf(resource).forEach((node, i) => {
     for (const key of ["ele-1", "ext-1"]) {
       const { engine, direct } = baseConstraintOutcomes(key, node, resource);
-      expect(direct).toBe(engine);
+      if (direct !== engine) {
+        disagreements.push(
+          `${key} at node ${String(i)}: engine ${engine}, direct ${String(direct)}`,
+        );
+      }
     }
-  }
+  });
+  expect(disagreements).toEqual([]);
 }
 
 const ext = complex([
@@ -126,13 +135,16 @@ describe("ele-1 and ext-1, decided directly", () => {
     );
   });
 
-  it("agree with the engine at every node of messy JSON and of XML", () => {
+  it("agree with the engine at every node of messy JSON", () => {
     fc.assert(
       fc.property(resourceJson(), (text) => {
         expectAgreement(parseResource(text));
       }),
       propertyRun({ seed: 7102, numRuns: 150 }),
     );
+  });
+
+  it("agree with the engine at every node of XML", () => {
     fc.assert(
       fc.property(resourceXml(), (text) => {
         expectAgreement(parseResourceXml(text));

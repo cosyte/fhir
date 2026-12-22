@@ -123,20 +123,27 @@ describe("readRawJsonLazily", () => {
     for (const item of items) expect(Object.getOwnPropertyNames(item)).toEqual(["t"]);
   });
 
-  it("agrees with readRawJson, read in full or by parseResource, on messy and hostile text", () => {
-    fc.assert(
-      fc.property(fc.oneof(resourceJson(), hostileInput({ format: "json" })), (text) => {
-        const lazily = outcome(() => plain(readRawJsonLazily(text)));
-        expect(lazily).toEqual(outcome(() => plain(readRawJson(text))));
-        if ("result" in (lazily as object)) {
-          expect(outcome(() => parseResource(text))).toEqual(
-            outcome(() => parseResource(readRawJson(text))),
-          );
-        }
-      }),
-      propertyRun({ numRuns: 300, seed: 7011 }),
-    );
-  });
+  // Two tests, not one over either kind of text: drawing the documents is most of the time each takes.
+  it.each([
+    ["messy", resourceJson()],
+    ["hostile", hostileInput({ format: "json" })],
+  ] as const)(
+    "agrees with readRawJson, read in full or by parseResource, on %s text",
+    (_kind, texts) => {
+      fc.assert(
+        fc.property(texts, (text) => {
+          const lazily = outcome(() => plain(readRawJsonLazily(text)));
+          expect(lazily).toEqual(outcome(() => plain(readRawJson(text))));
+          if ("result" in (lazily as object)) {
+            expect(outcome(() => parseResource(text))).toEqual(
+              outcome(() => parseResource(readRawJson(text))),
+            );
+          }
+        }),
+        propertyRun({ numRuns: 150, seed: 7011 }),
+      );
+    },
+  );
 
   it("reads one document after another, through refusals and growth, as each reads alone", () => {
     const texts = [...DOCUMENTS, ...MALFORMED, `[${"0,".repeat(5_000)}0]`];
