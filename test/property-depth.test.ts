@@ -8,6 +8,9 @@
  *
  * - every `fc.assert` and `fc.check` under `test/` takes its options from a `propertyRun(...)`
  *   call, directly or through a constant of the same file set to one;
+ * - a property split over several tests states its count to `propertyParts(...)`, whose parts are run
+ *   options: `fc.assert` still takes them through `propertyRun(...)`, and a shared runner reads the
+ *   depth itself;
  * - a `numRuns` anywhere else under `test/` is a fixed sample size, not a property's depth, and is
  *   listed below with the reason it stays fixed.
  *
@@ -47,22 +50,17 @@ function tsFiles(dir: string): string[] {
   });
 }
 
-function parse(path: string): ts.SourceFile {
-  return ts.createSourceFile(
-    path,
-    readFileSync(join(ROOT, path), "utf8"),
-    ts.ScriptTarget.ES2022,
-    true,
-  );
-}
-
-function isPropertyRunCall(node: ts.Node | undefined): boolean {
+function isCallOf(node: ts.Node | undefined, names: readonly string[]): boolean {
   return (
     node !== undefined &&
     ts.isCallExpression(node) &&
     ts.isIdentifier(node.expression) &&
-    node.expression.text === "propertyRun"
+    names.includes(node.expression.text)
   );
+}
+
+function isPropertyRunCall(node: ts.Node | undefined): boolean {
+  return isCallOf(node, ["propertyRun"]);
 }
 
 function isFcCall(node: ts.CallExpression, names: readonly string[]): boolean {
@@ -77,7 +75,11 @@ function isFcCall(node: ts.CallExpression, names: readonly string[]): boolean {
 
 /** Where a property in `file` does not read the shared depth, as `path:line` with the reason. */
 function depthFindings(path: string): string[] {
-  const file = parse(path);
+  const text = readFileSync(join(ROOT, path), "utf8");
+  // A finding is an `fc` call or a `numRuns`, so a file that names neither has none, and parsing it
+  // would be most of this test's time.
+  if (!/\bfc\b|numRuns/u.test(text)) return [];
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.ES2022, true);
   const fromPropertyRun = new Set<string>();
   const findings: string[] = [];
   const at = (node: ts.Node): string =>
@@ -95,7 +97,7 @@ function depthFindings(path: string): string[] {
   };
   collect(file);
 
-  const check = (node: ts.Node, insidePropertyRun: boolean): void => {
+  const check = (node: ts.Node, insideRunOptions: boolean): void => {
     if (ts.isCallExpression(node) && isFcCall(node, ["assert", "check"])) {
       const options = node.arguments[1];
       const reads =
@@ -104,14 +106,15 @@ function depthFindings(path: string): string[] {
       if (!reads) findings.push(`${at(node)}: its options are not a propertyRun(...) call`);
     }
     if (
-      !insidePropertyRun &&
+      !insideRunOptions &&
       ts.isPropertyAssignment(node) &&
       node.name.getText(file) === "numRuns" &&
       FIXED_SAMPLES[path] === undefined
     ) {
       findings.push(`${at(node)}: a numRuns outside propertyRun(...)`);
     }
-    ts.forEachChild(node, (child) => check(child, insidePropertyRun || isPropertyRunCall(node)));
+    const states = insideRunOptions || isCallOf(node, ["propertyRun", "propertyParts"]);
+    ts.forEachChild(node, (child) => check(child, states));
   };
   check(file, false);
   return findings;
