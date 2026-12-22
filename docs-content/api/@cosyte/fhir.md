@@ -194,7 +194,7 @@ for an integer view of `1.5` has a bug, and silently truncating would be a data-
 
 ###### Throws
 
-`FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction,
+`FhirValueError` `FHIR_DECIMAL_NOT_INTEGER` when the decimal has a fraction,
   `FHIR_DECIMAL_TOO_LARGE` when its exponent makes an integer too large for the runtime to hold
   as a `bigint`, and `FHIR_DECIMAL_INVALID` when its text is not a number.
 
@@ -5358,7 +5358,7 @@ The modeled [StructureDefinition](#structuredefinition).
 
 #### Throws
 
-when the spec is malformed (missing `url`/`type`/element `path`, a bad
+`FhirInvalidProfileError` when the spec is malformed (missing `url`/`type`/element `path`, a bad
   cardinality, or a `max` below `min`).
 
 #### Example
@@ -7979,7 +7979,7 @@ The resource (or a readout already computed for it).
 
 #### Throws
 
-when any of the shapes named above is present.
+`FhirSafetyError` when any of the shapes named above is present.
 
 #### Example
 
@@ -8688,7 +8688,7 @@ The exact decimal literal, e.g. `"0.010"`, `"-3.14"`, `"1e3"`, `"42"`.
 
 #### Throws
 
-`FHIR_DECIMAL_INVALID` when `raw` is not a valid JSON number. The error
+`FhirValueError` `FHIR_DECIMAL_INVALID` when `raw` is not a valid JSON number. The error
   does not quote `raw`.
 
 #### Example
@@ -8756,7 +8756,7 @@ The modeled [StructureDefinition](#structuredefinition).
 
 #### Throws
 
-when the spec is malformed (missing `url`/`type`/element `path`, a bad
+`FhirInvalidProfileError` when the spec is malformed (missing `url`/`type`/element `path`, a bad
   cardinality, or a `max` below `min`).
 
 #### Example
@@ -9004,7 +9004,7 @@ The flattened, constraint-applied element list.
 
 #### Throws
 
-when the base cannot be resolved, or a `baseDefinition` cycle is found.
+`FhirProfileError` when the base cannot be resolved, or a `baseDefinition` cycle is found.
 
 #### Example
 
@@ -9230,7 +9230,7 @@ The exact integer literal, e.g. `"9223372036854775807"`, `"-42"`.
 
 #### Throws
 
-`FHIR_INTEGER64_INVALID` when `raw` is not a signed-integer literal, and
+`FhirValueError` `FHIR_INTEGER64_INVALID` when `raw` is not a signed-integer literal, and
   `FHIR_INTEGER64_OUT_OF_RANGE` when it is outside the signed 64-bit range.
 
 #### Example
@@ -10345,7 +10345,7 @@ The parsed expression tree.
 
 #### Throws
 
-when the expression is malformed or uses a token the bounded subset
+`FhirPathError` when the expression is malformed or uses a token the bounded subset
   does not recognize, the caller's fail-safe reports the invariant *unchecked*, never passed.
 
 #### Example
@@ -10522,7 +10522,7 @@ Strict mode and tighter limits, as for `parseResource`; see `FhirParseOptions`. 
 
 #### Throws
 
-`FHIR_INVALID_OPTIONS` when a limit is not a whole number from 1 to the
+`FhirCodecError` `FHIR_INVALID_OPTIONS` when a limit is not a whole number from 1 to the
   reader's default, and, in strict mode, the first warning's code.
 
 #### Example
@@ -11256,14 +11256,14 @@ Compact JSON text, decimals byte-exact, primitive metadata split back into `_`-s
 
 #### Throws
 
-With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the XML reader
+`FhirSerializeError` With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the XML reader
   MARKED as having lost character data. JSON has no character-data channel, so the member would
   simply be absent and the finding would be lost across a round trip. Text the reader drops WITHOUT
   marking (character data that is `String.trim()`-empty) is not covered, because there is no marker.
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
   a repeated property name shadowed. This writer walks `properties` only, so
   `{"status":"final","status":"entered-in-error"}` came back as `{"status":"final"}`: the
   retraction absent, and `valid` and `safeToSummarize` both moved from `false` to `true`.
@@ -11274,7 +11274,7 @@ With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
   root the XML reader read out of a vocabulary other than FHIR's. JSON has no namespace, so the
   resource was written as FHIR and the re-read read `safeToSummarize: true` where the XML read
   declined. **Changed in a patch**: this writer used to emit such a model. `serializeResourceXml`
@@ -11282,7 +11282,7 @@ With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
   element the XML reader read from a namespace other than its parent's, which `readSafety`
   declines. `<status xmlns="urn:vendor" value="final"/>` inside a FHIR resource used to come back
   as `"status":"final"` and re-read safe. `serializeResourceXml` refuses it on the same code.
@@ -11369,7 +11369,7 @@ Canonical FHIR XML text.
 
 #### Throws
 
-With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the reader
+`FhirSerializeError` With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the reader
   MARKED as having lost character data. There is no conformant XML for it (§2.6.1: an element
   present in the resource SHALL have a value attribute, child elements, or extensions), and
   emitting the element as unfilled would lose the `FHIR_DROPPED_ELEMENT_TEXT` finding across a round
@@ -11378,7 +11378,7 @@ With `FHIR_DROPPED_ELEMENT_TEXT` if the model carries a node the reader
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_ELEMENT_NAME` if any tag position holds a name
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_ELEMENT_NAME` if any tag position holds a name
   that cannot be written as a tag without changing which elements the document holds: it would
   either fail to re-read at all, or re-read as DIFFERENT elements. The second is why this refuses
   rather than reports. [serializeResource](#serializeresource) escapes a member name, so this refusal never
@@ -11388,7 +11388,7 @@ With `FHIR_UNSERIALIZABLE_ELEMENT_NAME` if any tag position holds a name
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_DIV_MARKUP` if a `div` property carries a string
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_DIV_MARKUP` if a `div` property carries a string
   that would not be spliced in as the one `div` element the property names. It would carry other
   elements into the document, or leave markup that does not re-read. Refused rather than repaired
   for the same reason as a name: escaping it would author a text node where the sender wrote
@@ -11397,7 +11397,7 @@ With `FHIR_UNSERIALIZABLE_DIV_MARKUP` if a `div` property carries a string
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE` if the model carries a shape the
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE` if the model carries a shape the
   JSON reader marked at a position FHIR JSON gives no meaning to: an array inside an array, a
   scalar or `null` where FHIR JSON has an object (a complex element's position or a primitive's
   `_`-sibling), or a `null` in a primitive's value channel that padded nothing. XML has no array of
@@ -11413,7 +11413,7 @@ With `FHIR_UNSERIALIZABLE_JSON_ONLY_SHAPE` if the model carries a shape the
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_ARRAY_WRAPPER` if the model carries an array
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_ARRAY_WRAPPER` if the model carries an array
   wrapper around a `0..1` element, at a location this library already reports as
   `FHIR_ARRAY_WRAPPED_SCALAR`, that XML has no repeated element to spell back: one holding fewer than
   two items, or any wrapper on `resourceType`, where the type is the tag and a tag cannot be
@@ -11432,7 +11432,7 @@ With `FHIR_UNSERIALIZABLE_ARRAY_WRAPPER` if the model carries an array
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
   a repeated property name shadowed. This writer walks `properties` only, so
   `{"status":"final","status":"entered-in-error"}` came back as `<status value="final"/>`: the
   retraction absent, and `valid` and `safeToSummarize` both moved from `false` to `true`. This
@@ -11443,7 +11443,7 @@ With `FHIR_UNSERIALIZABLE_SHADOWED_PROPERTY` if the model carries a member
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
   element wrote is not a string: the one `resourceTypeOf` reads, since it is a `find`. FHIR XML
   has no `resourceType` element (the type IS the tag) so this writer skips that property at
   every element, and with no string to name the tag the root fell back to `Resource`:
@@ -11458,7 +11458,7 @@ With `FHIR_UNSERIALIZABLE_RESOURCE_TYPE` if the first `resourceType` an
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
   root the XML reader read out of a vocabulary that resolved to something other than FHIR's, by a
   default declaration or by a bound prefix. FHIR XML puts the resource in the FHIR namespace and
   this writer has no vendor binding to write instead, so
@@ -11474,7 +11474,7 @@ With `FHIR_UNSERIALIZABLE_FOREIGN_ROOT` if the model holds a resource whose
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_CHOICE_WRAPPER` if the model carries an array
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_CHOICE_WRAPPER` if the model carries an array
   wrapper around an `Observation.value[x]` choice, at a location this library already reports as
   `FHIR_ARRAY_WRAPPED_CHOICE`, that XML has no repeated element to spell back: one holding fewer than
   two items. `{"resourceType":"Observation","status":"final","valueQuantity":[{"value":5,
@@ -11489,7 +11489,7 @@ With `FHIR_UNSERIALIZABLE_CHOICE_WRAPPER` if the model carries an array
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_PREFIXED_NAME` if any tag position holds a name
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_PREFIXED_NAME` if any tag position holds a name
   carrying a colon, other than `xml:` followed by a local part with no colon in it. XML reads the
   colon as a namespace prefix and the model carries no binding for this writer to declare one
   with, so it used to write the prefix bound to nothing: `<v:x value="1"/>`, `<:x/>`, `<a:b:c/>`,
@@ -11512,7 +11512,7 @@ With `FHIR_UNSERIALIZABLE_PREFIXED_NAME` if any tag position holds a name
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_DIV_PREFIX` if a `div` property carries a string
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_DIV_PREFIX` if a `div` property carries a string
   that passes the `FHIR_UNSERIALIZABLE_DIV_MARKUP` check above and whose markup names, on an element or
   on an attribute, a namespace prefix no declaration inside the string binds (`xml` is bound by
   definition, and an `xmlns` or `xmlns:p` attribute is a declaration, not a prefixed name). The
@@ -11532,7 +11532,7 @@ With `FHIR_UNSERIALIZABLE_DIV_PREFIX` if a `div` property carries a string
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_XML_NAME` if any tag position holds a name that
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_XML_NAME` if any tag position holds a name that
   is not an XML 1.0 `Name` (production [5]) and that neither breaks the tag nor carries a colon:
   `a&b`, `1abc`, `-x`, `.x`, `a"b`, a name beginning U+00B7, a name carrying U+0000 or an unpaired
   surrogate. Each used to be written verbatim, and this library's own reader read each back
@@ -11550,7 +11550,7 @@ With `FHIR_UNSERIALIZABLE_XML_NAME` if any tag position holds a name that
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_XML_CHARACTER` if a value this writer emits as an
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_XML_CHARACTER` if a value this writer emits as an
   attribute value (a primitive's `value`, an `id` written as an attribute, an `Extension.url`) or
   a `div` string that passes both `div` checks above carries a code point outside XML 1.0 `Char`
   (production [2]): U+0000 to U+0008, U+000B, U+000C, U+000E to U+001F, an unpaired surrogate,
@@ -11572,7 +11572,7 @@ With `FHIR_UNSERIALIZABLE_XML_CHARACTER` if a value this writer emits as an
 
 #### Throws
 
-With `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
+`FhirSerializeError` With `FHIR_UNSERIALIZABLE_FOREIGN_NAMESPACE` if the model carries an
   element the XML reader read from a namespace other than its parent's, which `readSafety`
   declines. This writer would emit it in the FHIR namespace, so
   `<status xmlns="urn:vendor" value="final"/>` came back as `<status value="final"/>` and the
@@ -11674,7 +11674,7 @@ The snapshot element list.
 
 #### Throws
 
-when generation is required but no (or an insufficient) resolver is given.
+`FhirProfileError` when generation is required but no (or an insufficient) resolver is given.
 
 #### Example
 
@@ -11783,7 +11783,7 @@ The tokens, in order (no end-of-input sentinel, the parser tracks its own positi
 
 #### Throws
 
-on any character the bounded subset does not recognize, so an
+`FhirPathError` on any character the bounded subset does not recognize, so an
   out-of-subset construct fails loudly rather than mis-lexing into a wrong parse.
 
 #### Example
