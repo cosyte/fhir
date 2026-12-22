@@ -53,6 +53,7 @@ import {
   type XmlStyle,
 } from "../src/arbitraries/text.js";
 import { carriesExtension } from "../src/arbitraries/values.js";
+import { propertyRun } from "./_property-run.js";
 import { SOURCE_IS_INSTRUMENTED } from "./_runtime.js";
 
 const root = join(import.meta.dirname, "..");
@@ -229,6 +230,26 @@ describe("resourceType and resource", () => {
       if (abated)
         expect(JSON.stringify(doc["clinicalStatus"])).toMatch(/inactive|remission|resolved/u);
     }
+  });
+});
+
+describe("a type's generator, built once for each arbitrary", () => {
+  it.each(RESOURCE_TYPES)("draws and shrinks a %s as an arbitrary that never drew does", (type) => {
+    const options = { types: [type], maxRepeats: 2 };
+    const used = resourceJson(options);
+    const failure = (arb: fc.Arbitrary<string>): unknown => {
+      const run = fc.check(
+        fc.property(arb, (text) => text.length < 400),
+        propertyRun({ numRuns: 100, seed: 20261222 }, {}),
+      );
+      return [run.failed, run.counterexamplePath, run.numShrinks, run.counterexample];
+    };
+    const first = failure(used);
+    expect(first).toEqual([true, expect.any(String), expect.any(Number), [expect.any(String)]]);
+    draw(used, 20, 1);
+    expect(failure(used)).toEqual(first);
+    expect(failure(resourceJson(options))).toEqual(first);
+    expect(draw(used, 20)).toEqual(draw(resourceJson(options), 20));
   });
 });
 

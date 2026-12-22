@@ -707,7 +707,8 @@ const BUILDERS: Readonly<
 };
 
 /**
- * Generate a resource as a raw JSON tree.
+ * Generate a resource as a raw JSON tree. A type's generator is built the first time the type is
+ * drawn and kept with the arbitrary returned, since building one costs more than drawing from it.
  *
  * @internal
  */
@@ -715,7 +716,12 @@ export function resourceTree(options: ResourceOptions = {}): Arbitrary<RawJson> 
   const shape = shapeOf(options);
   const types =
     options.types !== undefined && options.types.length > 0 ? options.types : RESOURCE_TYPES;
-  return fc.constantFrom(...types).chain((type) => BUILDERS[type](shape));
+  const built = new Map<ResourceType, Arbitrary<RawJson>>();
+  return fc.constantFrom(...types).chain((type) => {
+    const tree = built.get(type) ?? BUILDERS[type](shape);
+    built.set(type, tree);
+    return tree;
+  });
 }
 
 /**
