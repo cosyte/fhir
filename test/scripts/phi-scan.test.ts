@@ -758,6 +758,56 @@ describe("phi-scan: the command's exit codes and report", () => {
   });
 });
 
+describe("phi-scan: the command when it is started another way, or without its engine", () => {
+  /** A repository with one violation on disk. */
+  function dirtyRepo(): string {
+    const root = makeRepo();
+    write(root, "src/notes.ts", `// ${SSN}\n`);
+    return root;
+  }
+
+  /** Run `script` under tsx, the runner `pnpm phi-scan` uses. */
+  function runUnderTsx(cwd: string, script: string): RunResult {
+    const [command, argv] = tsx([script]);
+    const r = spawnSync(command, argv, { cwd, encoding: "utf8" });
+    return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+  }
+
+  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
+  // scan nothing and exit 0, which is "clean", so each other way to name it runs over a violation.
+  //
+  // Skipped on Deno, where neither way reaches the comparison: Deno looks for the engine beside the
+  // link and does not find it, and will not start a file named without its extension.
+  it.skipIf(IS_DENO)("still scans when it is started through a symbolic link", () => {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), "fhir-phi-scan-link-"));
+    repos.push(dir);
+    const link = join(dir, "linked-phi-scan.ts");
+    symlinkSync(SCANNER_PATH, link);
+    const r = runUnderTsx(dirtyRepo(), link);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("HIT: src/notes.ts");
+  });
+
+  it.skipIf(IS_DENO)("still scans when it is started by its path without the extension", () => {
+    const r = runUnderTsx(dirtyRepo(), SCANNER_PATH.replace(/\.ts$/, ""));
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("HIT: src/notes.ts");
+  });
+
+  it("refuses at exit 2 when the engine is not installed", () => {
+    const root = dirtyRepo();
+    // Empty, and there so that Bun looks no further: with no such directory it installs the package.
+    mkdirSync(join(root, "node_modules"));
+    write(root, "package.json", '{ "type": "module" }\n');
+    const script = join(root, "scripts", "phi-scan.ts");
+    copyFileSync(SCANNER_PATH, script);
+    const r = runUnderTsx(root, script);
+    expect(r.code, r.stderr).toBe(2);
+    expect(r.stderr).toContain("refusing the scan: it failed with an unexpected error");
+    expect(r.stderr).not.toContain("HIT:");
+  });
+});
+
 describe("phi-scan: the scope this repository scans", () => {
   it("gives test/__fixtures__ the structured scan and test/fixtures only the source pass", () => {
     // A 9-digit identifier is read by the structured scan and by nothing in the source pass.
