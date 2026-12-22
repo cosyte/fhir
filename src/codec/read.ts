@@ -208,6 +208,11 @@ export function withWarnings(root: FhirComplex, issues: readonly FhirIssue[]): F
  * Freeze a model in place, every node, property, list and value object under it, so a returned
  * model cannot be changed at run time any more than its `readonly` types allow at compile time.
  *
+ * The walk counts by index. `for...of` allocates an iterator for each list and a result for each
+ * step wherever the engine has not optimized this code, which is the case on the first read after a
+ * full collection: that was a fifth of what a read of a small resource allocated, and freezing a
+ * node allocates nothing itself.
+ *
  * @internal
  */
 export function deepFreeze(node: FhirNode): void {
@@ -216,21 +221,24 @@ export function deepFreeze(node: FhirNode): void {
     freezeProperties(node.properties);
     if (node.duplicates !== undefined) freezeProperties(node.duplicates);
   } else if (node.kind === "list") {
-    Object.freeze(node.items);
-    for (const item of node.items) deepFreeze(item);
+    freezeNodes(node.items);
   } else {
     if (typeof node.value === "object") Object.freeze(node.value);
-    if (node.extension !== undefined) {
-      Object.freeze(node.extension);
-      for (const extension of node.extension) deepFreeze(extension);
-    }
+    if (node.extension !== undefined) freezeNodes(node.extension);
   }
+}
+
+/** Freeze a list of nodes, and each node in it. */
+function freezeNodes(nodes: readonly FhirNode[]): void {
+  Object.freeze(nodes);
+  for (let i = 0; i < nodes.length; i++) deepFreeze(nodes[i] as FhirNode);
 }
 
 /** Freeze a property list, each property, and each property's value. */
 function freezeProperties(properties: readonly FhirProperty[]): void {
   Object.freeze(properties);
-  for (const property of properties) {
+  for (let i = 0; i < properties.length; i++) {
+    const property = properties[i] as FhirProperty;
     Object.freeze(property);
     deepFreeze(property.value);
   }
