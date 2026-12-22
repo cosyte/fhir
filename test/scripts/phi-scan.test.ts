@@ -915,9 +915,23 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
     return root;
   }
 
-  /** Whether the report names `path`, bare or with the label the index route adds. */
-  function reported(stderr: string, path: string): boolean {
-    return stderr.includes(`HIT: ${path}\n`) || stderr.includes(`HIT: ${path} (`);
+  /**
+   * The segments the report lists under each path it names, with the label the index route adds to a
+   * path taken off.
+   */
+  function reportedSegments(stderr: string): Map<string, Set<string>> {
+    const byPath = new Map<string, Set<string>>();
+    for (const block of stderr.split("[phi-scan] HIT: ").slice(1)) {
+      const [named = "", ...lines] = block.split("\n");
+      const path = named.replace(/ \(git index[^)]*\)$/, "");
+      const segments = byPath.get(path) ?? new Set<string>();
+      for (const line of lines) {
+        const segment = /^ {2}segment=(\S+) /.exec(line)?.[1];
+        if (segment !== undefined) segments.add(segment);
+      }
+      byPath.set(path, segments);
+    }
+    return byPath;
   }
 
   const clean = (rel: string): string =>
@@ -929,14 +943,12 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
   }, 60_000);
 
   /**
-   * The corpus is swept in batches, each one scan, to keep the run inside its budget on a Windows
-   * runner. The scanner sets `process.exitCode` rather than calling `process.exit`, so a report
-   * written to a pipe is flushed whole and a batch's size cannot drop its tail. Every non-exempt
-   * tracked path is still asserted to be named, and every exempt one to be silent while hits are
-   * reported.
+   * Every path carries the payload from the mirror's one commit, and one scan reads them all, since
+   * git is what costs time on a Windows runner. Each path must be named with both of the payload's
+   * findings, so a hit in one path, or by one rule, cannot stand in for another. The scanner sets
+   * `process.exitCode` rather than calling `process.exit`, so a report written to a pipe is flushed
+   * whole and its size cannot drop its tail.
    */
-  const BATCH_PATHS = 40;
-
   it("fires on every tracked path that is not exempt", () => {
     const all = realTrackedPaths();
     // Markdown is exempt from the sweep on the older engine only; the newer one reads it.
@@ -947,32 +959,24 @@ describe("phi-scan: the positive control fires on this repository's own corpus s
     const expected = all.filter((p) => !exempt.has(p));
     expect(expected.length).toBeGreaterThan(100);
 
-    // One mirror, with every exempt path carrying the payload in every run, so the exempt paths are
-    // silent while hits are reported. Each batch writes the payload into its own paths, commits,
-    // scans, and commits them clean again: building a fresh mirror per batch ran past the budget
-    // on a Windows runner.
-    const payloadFor = (rel: string): string => {
+    const root = mirror((rel) => {
       // Unique per path, since the engine reads one blob once.
       const payload = `${PAYLOAD}at ${rel}\n`;
       return rel === ALLOW_LIST_REL ? `${REAL_ALLOW_LIST}\n${payload}` : payload;
-    };
-    const root = mirror((rel) => (exempt.has(rel) ? payloadFor(rel) : clean(rel)));
-    const commitBatch = (batch: readonly string[], contentFor: (rel: string) => string): void => {
-      for (const rel of batch) write(root, rel, contentFor(rel));
-      git(root, ["add", "--", ...batch]);
-      git(root, ["commit", "-qm", "batch"]);
-    };
+    });
+    const r = runIn(root, []);
+    // A refusal prints its own reason and names no path.
+    expect([0, 1], `${r.stdout}${r.stderr}`).toContain(r.code);
+    const found = reportedSegments(r.stderr);
 
-    const missed: string[] = [];
-    for (let i = 0; i < expected.length; i += BATCH_PATHS) {
-      const batch = expected.slice(i, i + BATCH_PATHS);
-      commitBatch(batch, payloadFor);
-      const r = runIn(root, []);
-      expect(r.code, `${r.stdout}${r.stderr}`).toBe(1);
-      for (const p of exempt) expect(reported(r.stderr, p), p).toBe(false);
-      for (const p of batch) if (!reported(r.stderr, p)) missed.push(p);
-      commitBatch(batch, clean);
-    }
-    expect(missed, `paths the sweep never reported: ${missed.join(", ")}`).toEqual([]);
-  }, 300_000);
+    // The lists come before the exit code of a hit, so a failure names every path that is wrong.
+    const missed = expected.flatMap((p) => {
+      const lacking = ["(ssn)", "(email)"].filter((segment) => !found.get(p)?.has(segment));
+      return lacking.length === 0 ? [] : [`${p} ${lacking.join(" ")}`];
+    });
+    expect(missed, `paths the sweep did not report in full:\n${missed.join("\n")}`).toEqual([]);
+    const wronglyRead = [...exempt].filter((p) => found.has(p));
+    expect(wronglyRead, `exempt paths the sweep reported:\n${wronglyRead.join("\n")}`).toEqual([]);
+    expect(r.code, `${r.stdout}${r.stderr}`).toBe(1);
+  }, 60_000);
 });
