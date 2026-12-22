@@ -5,6 +5,8 @@
  * offset, before anything is made.
  */
 
+import { isDeepStrictEqual } from "node:util";
+
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
@@ -49,6 +51,15 @@ function outcome(read: () => unknown): unknown {
       expression: e.expression,
     };
   }
+}
+
+/**
+ * Asserts that `actual` equals `expected`, compared first by Node's strict deep comparison, which is
+ * stricter than the matcher and costs a fraction of it on a whole tree. The matcher decides, and
+ * says what differs, wherever that comparison finds a difference.
+ */
+function expectEqual(actual: unknown, expected: unknown): void {
+  if (!isDeepStrictEqual(actual, expected)) expect(actual).toEqual(expected);
 }
 
 const DOCUMENTS: readonly string[] = [
@@ -127,9 +138,13 @@ describe("readRawJsonLazily", () => {
     fc.assert(
       fc.property(fc.oneof(resourceJson(), hostileInput({ format: "json" })), (text) => {
         const lazily = outcome(() => plain(readRawJsonLazily(text)));
-        expect(lazily).toEqual(outcome(() => plain(readRawJson(text))));
+        expectEqual(
+          lazily,
+          outcome(() => plain(readRawJson(text))),
+        );
         if ("result" in (lazily as object)) {
-          expect(outcome(() => parseResource(text))).toEqual(
+          expectEqual(
+            outcome(() => parseResource(text)),
             outcome(() => parseResource(readRawJson(text))),
           );
         }
