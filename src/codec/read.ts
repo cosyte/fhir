@@ -209,9 +209,8 @@ export function withWarnings(root: FhirComplex, issues: readonly FhirIssue[]): F
  * model cannot be changed at run time any more than its `readonly` types allow at compile time.
  *
  * The walk counts by index. `for...of` allocates an iterator for each list and a result for each
- * step wherever the engine has not optimized this code, which is the case on the first read after a
- * full collection: that was a fifth of what a read of a small resource allocated, and freezing a
- * node allocates nothing itself.
+ * step unless the engine removes them, and here it did not: they were a fifth of what a read of a
+ * small resource allocated. Freezing a node allocates nothing itself.
  *
  * @internal
  */
