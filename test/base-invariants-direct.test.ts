@@ -46,8 +46,8 @@ function nodesOf(node: FhirNode): FhirNode[] {
 }
 
 /**
- * Both constraints, direct and by the engine, at every node of `resource`. Every node is compared
- * and the disagreements asserted once: an assertion a node costs more than the comparison it makes.
+ * Both constraints, direct and by the engine, at every node of `resource`. Every node is compared,
+ * and the disagreements are asserted once, so a failure names each one.
  */
 function expectAgreement(resource: FhirComplex): void {
   const disagreements: string[] = [];
