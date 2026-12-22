@@ -1,0 +1,48 @@
+name: Heap reading
+
+# Temporary, removed before merge: the small-resource heap test on the base and on this branch, on
+# each Node.js version, on three runners each, five processes a build.
+
+on:
+  push:
+    branches: [perf/heap-freeze]
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24", "26"]
+        runner: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Base and head, in turns
+        shell: bash
+        env:
+          NODE_LINE: ${{ matrix.node }}
+        run: |
+          read_heap() {
+            pnpm exec vitest run --config vitest.perf.config.ts test/perf/small-resource-heap.perf.ts 2>&1 |
+              grep -ao 'B: [0-9]* B above the floor, [0-9.]*x$' | sort -u | sed "s/^/READING node ${NODE_LINE} $1 /" || true
+          }
+          cp src/codec/read.ts "${RUNNER_TEMP}/head.ts"
+          for _ in 1 2 3 4 5; do
+            git show origin/main:src/codec/read.ts > src/codec/read.ts
+            read_heap base
+            cp "${RUNNER_TEMP}/head.ts" src/codec/read.ts
+            read_heap head
+          done
