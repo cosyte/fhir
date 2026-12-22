@@ -381,11 +381,25 @@ export function extensions(shape: Shape, freq = 5): Arbitrary<Members> {
 }
 
 /**
- * A primitive's metadata (the `_` sibling): an `id`, extensions, or both.
+ * The metadata generator of each shape in use. A shape is made for one call of a public generator
+ * and goes when that call's arbitrary does, and its entry here goes with it.
+ */
+const META_OF_SHAPE = new WeakMap<Shape, Arbitrary<RawJson>>();
+
+/**
+ * A primitive's metadata (the `_` sibling): an `id`, extensions, or both. One generator serves every
+ * primitive of a shape: a resource has dozens, and each generator of its own would be kept as long.
  *
  * @internal
  */
-function primitiveMeta(): Arbitrary<RawJson> {
+function primitiveMeta(shape: Shape): Arbitrary<RawJson> {
+  const meta = META_OF_SHAPE.get(shape) ?? buildPrimitiveMeta();
+  META_OF_SHAPE.set(shape, meta);
+  return meta;
+}
+
+/** Build what {@link primitiveMeta} hands out. */
+function buildPrimitiveMeta(): Arbitrary<RawJson> {
   return fc
     .record(
       {
@@ -440,7 +454,7 @@ export function primitiveElement(
 ): Arbitrary<Members> {
   if (!shape.extensions) return value.map((v) => [member(name, v)]);
   return fc
-    .tuple(value, fc.option(primitiveMeta(), { nil: undefined, freq: 6 }), fc.nat(4))
+    .tuple(value, fc.option(primitiveMeta(shape), { nil: undefined, freq: 6 }), fc.nat(4))
     .map(([v, meta, roll]): Members => {
       if (meta === undefined) return [member(name, v)];
       if (options.absent === true && roll === 0 && carriesExtension(meta))
@@ -463,7 +477,7 @@ export function primitiveList(
   const item = shape.extensions
     ? fc.tuple(
         fc.option(value, { nil: undefined, freq: 8 }),
-        fc.option(primitiveMeta(), { nil: undefined, freq: 4 }),
+        fc.option(primitiveMeta(shape), { nil: undefined, freq: 4 }),
       )
     : value.map((v): [RawJson | undefined, RawJson | undefined] => [v, undefined]);
   return fc

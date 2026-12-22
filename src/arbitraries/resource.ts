@@ -707,15 +707,31 @@ const BUILDERS: Readonly<
 };
 
 /**
- * Generate a resource as a raw JSON tree.
+ * Generate a resource as a raw JSON tree. A type's generator is built the first time the type is
+ * drawn and kept with the arbitrary returned, since building one costs more than drawing from it.
+ *
+ * fast-check reads its global settings while a generator is built, so those kept are dropped when
+ * the settings change: what a seed draws depends on the settings in force, never on earlier draws.
  *
  * @internal
  */
 export function resourceTree(options: ResourceOptions = {}): Arbitrary<RawJson> {
-  const shape = shapeOf(options);
+  let shape = shapeOf(options);
   const types =
     options.types !== undefined && options.types.length > 0 ? options.types : RESOURCE_TYPES;
-  return fc.constantFrom(...types).chain((type) => BUILDERS[type](shape));
+  const built = new Map<ResourceType, Arbitrary<RawJson>>();
+  let settings: unknown;
+  return fc.constantFrom(...types).chain((type) => {
+    if (settings !== fc.readConfigureGlobal()) {
+      settings = fc.readConfigureGlobal();
+      built.clear();
+      // A new shape, so that the metadata generator kept under the old one is dropped too.
+      shape = { ...shape };
+    }
+    const tree = built.get(type) ?? BUILDERS[type](shape);
+    built.set(type, tree);
+    return tree;
+  });
 }
 
 /**

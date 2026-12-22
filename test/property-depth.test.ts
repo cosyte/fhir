@@ -35,6 +35,8 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FIXED_SAMPLES: Readonly<Record<string, string>> = {
   "test/_output-corpus.ts":
     "the output corpus is drawn on fixed seeds and its digests are recorded, so its size is part of the record",
+  "test/arbitraries-built-once.test.ts":
+    "each test draws a fixed sample, large enough to reach every resource type, and counts what it built",
   "test/arbitraries.test.ts":
     "each test draws a fixed sample and checks what it holds; the generators' properties run in test/property",
 };
