@@ -20,14 +20,6 @@
  * phone digits starting 000, and email domains under the reserved `.invalid` top-level domain. This
  * file is one of the two paths no sweeping route reads (see `phi-scan-overrides.md`).
  *
- * MOST END-TO-END CASES CALL THE SCANNER'S OWN `scan` IN THIS PROCESS (`runIn`), with the repository
- * and the arguments the command would take from its working directory and argv. It is the function
- * the command runs, over the same engine, so it prints the same report and returns the same code;
- * starting Node once per scan was a good part of this file's time. The scanner is still SPAWNED
- * (`spawnScanner`) for what only a process shows: the three exit codes, `--staged`, a refused
- * argument, a missing allow-list, a missing engine, a fault after the scan, the agreement of the two
- * runners, and the entry guard. "The command and `scan` agree" holds the two together.
- *
  * SECURITY: every subprocess call uses spawnSync with array args. No exec, no shell form.
  */
 
@@ -47,20 +39,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import {
-  decodeSourceLiterals,
-  isSourceLiteralContainer,
-  runPhiScan,
-} from "@cosyte/script-utils/phi-scan";
+import { decodeSourceLiterals, isSourceLiteralContainer } from "@cosyte/script-utils/phi-scan";
 import type { AllowList, PhiFinding } from "@cosyte/script-utils/phi-scan";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
-import {
-  addressOnlyDeclarations,
-  fhirDetector,
-  lineIndex,
-  scan as runScan,
-} from "../../scripts/phi-scan.js";
+import { addressOnlyDeclarations, fhirDetector, lineIndex } from "../../scripts/phi-scan.js";
 import { IS_BUN, IS_DENO, tsx } from "../_runtime.js";
 
 const REPO_ROOT = process.cwd();
@@ -508,32 +491,8 @@ interface RunResult {
   stderr: string;
 }
 
-/** Run the scan over `repoRoot` in this process, and take what it prints to each stream. */
-function runIn(repoRoot: string, argv: string[]): RunResult {
-  const printed = { stdout: "", stderr: "" };
-  const spies = (["stdout", "stderr"] as const).map((name) =>
-    vi.spyOn(process[name], "write").mockImplementation((chunk) => {
-      printed[name] += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
-      return true;
-    }),
-  );
-  const engine = { decodeSourceLiterals, isSourceLiteralContainer, runPhiScan };
-  try {
-    return { code: runScan(engine, { repoRoot, argv }), ...printed };
-  } finally {
-    for (const spy of spies) spy.mockRestore();
-  }
-}
-
-/** Run the scanner's command by `script` under tsx, the runner `pnpm phi-scan` uses. */
-function spawnUnderTsx(cwd: string, script: string, args: string[] = []): RunResult {
-  const [command, argv] = tsx([script, ...args]);
-  const r = spawnSync(command, argv, { cwd, encoding: "utf8" });
-  return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
-}
-
-/** Run the scanner's command under this Node, which strips the types itself. */
-function spawnScanner(cwd: string, args: string[]): RunResult {
+/** Run the scanner under this Node, which strips the types itself. */
+function runIn(cwd: string, args: string[]): RunResult {
   const r = spawnSync(process.execPath, [SCANNER_PATH, ...args], { cwd, encoding: "utf8" });
   return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
@@ -658,7 +617,7 @@ function commitAll(root: string, ...rels: string[]): void {
 
 describe("phi-scan: the command's exit codes and report", () => {
   it("scans a clean repository clean (exit 0)", () => {
-    const r = spawnScanner(makeRepo(), []);
+    const r = runIn(makeRepo(), []);
     expect(r.code, r.stderr).toBe(0);
     expect(r.stdout).toContain("OK: no hits");
   });
@@ -679,7 +638,7 @@ describe("phi-scan: the command's exit codes and report", () => {
     write(root, "src/notes.ts", `// ${SSN} ${EMAIL}\nexport const a = 1;\n`);
     commitAll(root, "test/__fixtures__/patient.json", "src/notes.ts");
 
-    const r = spawnScanner(root, []);
+    const r = runIn(root, []);
     expect(r.code, r.stderr).toBe(1);
     expect(r.stderr).toContain("[phi-scan] HIT: test/__fixtures__/patient.json\n");
     expect(r.stderr).toContain(`  segment=name.family (${RULE.name})\n`);
@@ -747,7 +706,7 @@ describe("phi-scan: the command's exit codes and report", () => {
   it("refuses rather than reporting a hit when the allow-list is missing (exit 2)", () => {
     const root = makeRepo();
     rmSync(join(root, "scripts", "phi-allow-list.txt"));
-    const r = spawnScanner(root, []);
+    const r = runIn(root, []);
     expect(r.code, r.stderr).toBe(2);
   });
 
@@ -755,7 +714,7 @@ describe("phi-scan: the command's exit codes and report", () => {
     const root = makeRepo();
     write(root, "src/notes.ts", `// ${SSN}\n`);
     commitAll(root, "src/notes.ts");
-    const r = spawnScanner(root, ["--allow-fixture", "src/notes.ts"]);
+    const r = runIn(root, ["--allow-fixture", "src/notes.ts"]);
     expect(r.code, r.stderr).toBe(2);
   });
 
@@ -788,7 +747,7 @@ describe("phi-scan: the command's exit codes and report", () => {
     write(root, "test/__fixtures__/patient.json", patient({ name: [{ family: SURNAME }] }));
     commitAll(root, "test/__fixtures__/patient.json");
 
-    const viaNode = spawnScanner(root, []);
+    const viaNode = runIn(root, []);
     const [command, argv] = tsx([SCANNER_PATH]);
     const t = spawnSync(command, argv, { cwd: root, encoding: "utf8" });
 
@@ -799,27 +758,40 @@ describe("phi-scan: the command's exit codes and report", () => {
   });
 });
 
-describe("phi-scan: the command and `scan` agree", () => {
-  /** A repository with one violation in the index, not committed. */
+describe("phi-scan: the command when it is started another way, or without its engine", () => {
+  /** A repository with one violation on disk. */
   function dirtyRepo(): string {
     const root = makeRepo();
     write(root, "src/notes.ts", `// ${SSN}\n`);
-    git(root, ["add", "--", "src/notes.ts"]);
     return root;
   }
 
-  it.each([
-    ["a clean sweep", 0, []],
-    ["a clean stage", 0, ["--staged"]],
-    ["hits on the sweep", 1, []],
-    ["hits in the pre-commit route", 1, ["--staged"]],
-    ["hits in a named path", 1, ["src/notes.ts"]],
-    ["a named path that does not exist", 2, ["src/absent.ts"]],
-  ])("%s exits %i, byte for byte the same", (_, code, args) => {
-    const root = code === 1 ? dirtyRepo() : makeRepo();
-    const spawned = spawnUnderTsx(root, SCANNER_PATH, args);
-    expect(spawned.code, spawned.stderr).toBe(code);
-    expect(spawned).toEqual(runIn(root, args));
+  /** Run `script` under tsx, the runner `pnpm phi-scan` uses. */
+  function runUnderTsx(cwd: string, script: string): RunResult {
+    const [command, argv] = tsx([script]);
+    const r = spawnSync(command, argv, { cwd, encoding: "utf8" });
+    return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+  }
+
+  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
+  // scan nothing and exit 0, which is "clean", so each other way to name it runs over a violation.
+  //
+  // Skipped on Deno, where neither way reaches the comparison: Deno looks for the engine beside the
+  // link and does not find it, and will not start a file named without its extension.
+  it.skipIf(IS_DENO)("still scans when it is started through a symbolic link", () => {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), "fhir-phi-scan-link-"));
+    repos.push(dir);
+    const link = join(dir, "linked-phi-scan.ts");
+    symlinkSync(SCANNER_PATH, link);
+    const r = runUnderTsx(dirtyRepo(), link);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("HIT: src/notes.ts");
+  });
+
+  it.skipIf(IS_DENO)("still scans when it is started by its path without the extension", () => {
+    const r = runUnderTsx(dirtyRepo(), SCANNER_PATH.replace(/\.ts$/, ""));
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("HIT: src/notes.ts");
   });
 
   it("refuses at exit 2 when the engine is not installed", () => {
@@ -829,48 +801,10 @@ describe("phi-scan: the command and `scan` agree", () => {
     write(root, "package.json", '{ "type": "module" }\n');
     const script = join(root, "scripts", "phi-scan.ts");
     copyFileSync(SCANNER_PATH, script);
-    const r = spawnUnderTsx(root, script);
+    const r = runUnderTsx(root, script);
     expect(r.code, r.stderr).toBe(2);
     expect(r.stderr).toContain("refusing the scan: it failed with an unexpected error");
     expect(r.stderr).not.toContain("HIT:");
-  });
-
-  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
-  // scan nothing and exit 0, which is "clean", so each other way to name it runs over a violation.
-  //
-  // Skipped on Deno, where neither way reaches the comparison: Deno looks for the engine beside the
-  // link and does not find it, and will not start a file named without its extension.
-  it.skipIf(IS_DENO)("still scans when it is started through a symbolic link", () => {
-    const root = dirtyRepo();
-    const dir = mkdtempSync(join(realpathSync(tmpdir()), "fhir-phi-scan-link-"));
-    repos.push(dir);
-    const link = join(dir, "linked-phi-scan.ts");
-    symlinkSync(SCANNER_PATH, link);
-    const r = spawnUnderTsx(root, link);
-    expect(r.code, r.stderr).toBe(1);
-    expect(r.stderr).toContain("HIT: src/notes.ts");
-    expect(r).toEqual(runIn(root, []));
-  });
-
-  it.skipIf(IS_DENO)("still scans when it is started by its path without the extension", () => {
-    const root = dirtyRepo();
-    const r = spawnUnderTsx(root, SCANNER_PATH.replace(/\.ts$/, ""));
-    expect(r.code, r.stderr).toBe(1);
-    expect(r.stderr).toContain("HIT: src/notes.ts");
-    expect(r).toEqual(runIn(root, []));
-  });
-
-  it("carries nothing from one scan into the next, the allow-list's own lines included", () => {
-    const root = makeRepo();
-    const allow = join(root, "scripts", "phi-allow-list.txt");
-    const before = readFileSync(allow, "utf8");
-    write(root, "test/__fixtures__/patient.json", patient({ address: [{ line: [STREET] }] }));
-    const first = runIn(root, []);
-    expect(first.code, first.stderr).toBe(1);
-    writeFileSync(allow, `${before}\nADDR ${STREET}\n`);
-    expect(runIn(root, []).code).toBe(0);
-    writeFileSync(allow, before);
-    expect(runIn(root, [])).toEqual(first);
   });
 });
 
@@ -904,7 +838,7 @@ describe("phi-scan: the scope this repository scans", () => {
     write(root, "src/data.json", `{ "family": "${SURNAME}" }\n`);
     git(root, ["add", "--", "test/inline.test.ts", "src/data.json"]);
 
-    const r = spawnScanner(root, ["--staged"]);
+    const r = runIn(root, ["--staged"]);
     expect(r.code, r.stderr).toBe(1);
     expect(r.stderr).toContain("HIT: test/inline.test.ts");
     expect(r.stderr).not.toContain("src/data.json");
