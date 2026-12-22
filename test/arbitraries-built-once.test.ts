@@ -6,7 +6,7 @@
  */
 
 import fc from "fast-check";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RESOURCE_TYPES, bundle, resource, resourceJson } from "../src/arbitraries/index.js";
 
@@ -45,6 +45,10 @@ describe("a resource type's generator", () => {
     count.metadata = 0;
   });
 
+  afterEach(() => {
+    fc.resetConfigureGlobal();
+  });
+
   it.each([
     ["resource", () => resource(LEAN)],
     ["bundle", () => bundle(LEAN)],
@@ -71,5 +75,22 @@ describe("a resource type's generator", () => {
     expect(count.metadata).toBe(1);
     drawAll(resourceJson(options));
     expect(count.metadata).toBe(2);
+  });
+
+  it("is built again when fast-check's global settings change, so no earlier draw shows", () => {
+    const options = { types: ["Patient"], maxRepeats: 2 } as const;
+    const [drawn, undrawn] = [resourceJson(options), resourceJson(options)];
+    const draw = (arb: fc.Arbitrary<string>): string[] => fc.sample(arb, { seed: 3, numRuns: 20 });
+    const before = draw(drawn);
+    expect([count.built, count.metadata]).toEqual([1, 1]);
+
+    fc.configureGlobal({ baseSize: "xsmall", defaultSizeToMaxWhenMaxSpecified: false });
+    const after = draw(drawn);
+    expect([count.built, count.metadata]).toEqual([2, 2]);
+    expect(after).not.toEqual(before);
+    expect(after).toEqual(draw(undrawn));
+
+    fc.resetConfigureGlobal();
+    expect(draw(drawn)).toEqual(before);
   });
 });
