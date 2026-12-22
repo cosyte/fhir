@@ -74,10 +74,20 @@ import {
 } from "../../src/arbitraries/index.js";
 import { cleanBundleJson, cleanResourceJson } from "../../src/arbitraries/resource.js";
 
-import { propertyTimeout } from "../_property-run.js";
+import { propertyParts, propertyTimeout } from "../_property-run.js";
 
 /** Each test's budget, scaled to the depth `COSYTE_PROPERTY_RUNS` sets. */
 const TIMEOUT = propertyTimeout();
+
+/**
+ * The 100 cases of a property over generated or messy documents, as two tests of 50. Drawing a
+ * document is most of a case's time, and on a slow Windows runner under coverage 100 of them took
+ * more than half the budget.
+ */
+const HALVES = propertyParts({}, 2);
+
+/** The same, as four tests of 25, for the two properties whose cases take longest. */
+const QUARTERS = propertyParts({}, 4);
 
 const JSON_FATAL: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
 const XML_FATAL: ReadonlySet<string> = new Set(Object.values(FHIR_FATAL_CODES));
@@ -157,25 +167,35 @@ function assertUsable(read: FhirResource): void {
 }
 
 describe("property: round trip", () => {
-  it(
-    "JSON: parse(serialize(m)) deep-equals m for any generated resource, and writing again changes nothing",
-    () => {
-      roundTripProperty({ arbitrary: resource(), serialize: serializeResource, parse: parseClean });
+  it.each(HALVES)(
+    "JSON: parse(serialize(m)) deep-equals m for any generated resource, and writing again changes nothing, $cases",
+    (part) => {
+      roundTripProperty({
+        arbitrary: resource(),
+        serialize: serializeResource,
+        parse: parseClean,
+        ...part,
+      });
     },
     TIMEOUT,
   );
 
-  it(
-    "JSON: the same holds for any generated Bundle",
-    () => {
-      roundTripProperty({ arbitrary: bundle(), serialize: serializeResource, parse: parseClean });
+  it.each(QUARTERS)(
+    "JSON: the same holds for any generated Bundle, $cases",
+    (part) => {
+      roundTripProperty({
+        arbitrary: bundle(),
+        serialize: serializeResource,
+        parse: parseClean,
+        ...part,
+      });
     },
     TIMEOUT,
   );
 
-  it(
-    "XML: the model read back from serializeResourceXml(m) is nodesEquivalent to m, and writing again changes nothing",
-    () => {
+  it.each(HALVES)(
+    "XML: the model read back from serializeResourceXml(m) is nodesEquivalent to m, and writing again changes nothing, $cases",
+    (part) => {
       roundTripProperty({
         arbitrary: resource(),
         serialize: serializeResourceXml,
@@ -185,14 +205,15 @@ describe("property: round trip", () => {
           return read;
         },
         equals: nodesEquivalent,
+        ...part,
       });
     },
     TIMEOUT,
   );
 
-  it(
-    "a generated resource is written apart from the library's writer, reads with no repair, and validates with no error in strict mode",
-    () => {
+  it.each(HALVES)(
+    "a generated resource is written apart from the library's writer, reads with no repair, and validates with no error in strict mode, $cases",
+    (part) => {
       // This holds the generator to account: if the reader repaired anything in the text, or the
       // resource broke a rule the validator knows, the round trips above could be passing over a
       // repair or over a document that is not FHIR.
@@ -207,7 +228,7 @@ describe("property: round trip", () => {
           );
           assert.deepStrictEqual(errors, []);
         }),
-        {},
+        part,
       );
     },
     TIMEOUT,
@@ -224,9 +245,9 @@ describe("property: idempotent normalize", () => {
     return read === undefined ? undefined : write(read, serializeResourceXml);
   };
 
-  it(
-    "JSON: serialize(parse(raw)) is a fixed point for messy JSON",
-    () => {
+  it.each(HALVES)(
+    "JSON: serialize(parse(raw)) is a fixed point for messy JSON, $cases",
+    (part) => {
       idempotentNormalizeProperty({
         arbitrary: resourceJson(),
         normalize: (raw) => {
@@ -234,6 +255,7 @@ describe("property: idempotent normalize", () => {
           assert.ok(once !== undefined, "messy JSON was refused");
           return once;
         },
+        ...part,
       });
     },
     TIMEOUT,
@@ -252,20 +274,22 @@ describe("property: idempotent normalize", () => {
     TIMEOUT,
   );
 
-  it(
-    "XML: serialize(parse(raw)) is a fixed point for messy XML, and reads equivalent to the clean spelling",
-    () => {
+  it.each(QUARTERS)(
+    "XML: serialize(parse(raw)) is a fixed point for messy XML, and reads equivalent to the clean spelling, $cases",
+    (part) => {
       idempotentNormalizeProperty({
         arbitrary: resourceXml(),
         normalize: (raw) => {
-          const once = normalizeXml(raw);
-          assert.ok(once !== undefined, "messy XML was refused");
+          const read = readXml(raw);
+          const once = read === undefined ? undefined : write(read, serializeResourceXml);
+          assert.ok(read !== undefined && once !== undefined, "messy XML was refused");
           assert.ok(
-            nodesEquivalent(parseResourceXml(raw), parseResourceXml(once)),
+            nodesEquivalent(read, parseResourceXml(once)),
             "the messy spelling reads differently from its normal form",
           );
           return once;
         },
+        ...part,
       });
     },
     TIMEOUT,
@@ -337,18 +361,31 @@ describe("property: never throws in lenient mode", () => {
     TIMEOUT,
   );
 
-  it(
-    "messy JSON and messy XML always read, with registered issues",
-    () => {
+  it.each(HALVES)(
+    "messy JSON always reads, with registered issues, $cases",
+    (part) => {
       assertProperty(
-        "never throws in lenient mode (messy text)",
-        fc.property(resourceJson(), resourceXml(), (json, xml) => {
+        "never throws in lenient mode (messy JSON)",
+        fc.property(resourceJson(), (json) => {
           assertUsable(parseResource(json));
+        }),
+        part,
+      );
+    },
+    TIMEOUT,
+  );
+
+  it.each(HALVES)(
+    "messy XML always reads, with no issue, $cases",
+    (part) => {
+      assertProperty(
+        "never throws in lenient mode (messy XML)",
+        fc.property(resourceXml(), (xml) => {
           const read = parseResourceXml(xml);
           assert.deepStrictEqual(read.warnings, []);
           assertUsable(read);
         }),
-        {},
+        part,
       );
     },
     TIMEOUT,

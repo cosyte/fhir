@@ -16,6 +16,7 @@ import {
   type FhirComplex,
   type FhirNode,
 } from "../src/index.js";
+import { propertyParts } from "./_property-run.js";
 
 /** Every object reachable from a node, the node included. */
 function objectsOf(node: FhirNode, out: object[] = []): object[] {
@@ -128,12 +129,16 @@ describe("immutability, as the shared property states it", () => {
     ],
   ];
 
-  it.each(levels)("holds for any messy JSON document at %s", (_, mutate) => {
-    immutabilityProperty({
-      arbitrary: resourceJson(),
-      parse: (text: string) => parseResource(text),
-      mutate,
-      getSnapshot: (model: FhirComplex) => JSON.stringify(model),
+  // Two tests a level: drawing the documents is most of the time each takes.
+  describe.each(levels)("holds for any messy JSON document at %s", (_, mutate) => {
+    it.each(propertyParts({}, 2))("$cases", (part) => {
+      immutabilityProperty({
+        arbitrary: resourceJson(),
+        parse: (text: string) => parseResource(text),
+        mutate,
+        getSnapshot: (model: FhirComplex) => JSON.stringify(model),
+        ...part,
+      });
     });
   });
 });

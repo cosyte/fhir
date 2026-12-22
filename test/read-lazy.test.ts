@@ -12,7 +12,7 @@ import { hostileInput, resourceJson } from "../src/arbitraries/text.js";
 import { readRawJsonLazily } from "../src/codec/raw-json.js";
 import { FhirCodecError, parseResource, readRawJson, type RawJson } from "../src/index.js";
 import { transactionBundle } from "../bench/shapes.mjs";
-import { propertyRun } from "./_property-run.js";
+import { propertyParts, propertyRun } from "./_property-run.js";
 
 /** The tree read in full, as plain data. */
 function plain(node: RawJson): unknown {
@@ -123,13 +123,22 @@ describe("readRawJsonLazily", () => {
     for (const item of items) expect(Object.getOwnPropertyNames(item)).toEqual(["t"]);
   });
 
-  // Two tests, not one over either kind of text: drawing the documents is most of the time each takes.
+  // Several tests, not one over either kind of text: drawing the documents is most of the time each
+  // takes, and a messy one takes longest.
   it.each([
-    ["messy", resourceJson()],
-    ["hostile", hostileInput({ format: "json" })],
-  ] as const)(
-    "agrees with readRawJson, read in full or by parseResource, on %s text",
-    (_kind, texts) => {
+    ...propertyParts({ numRuns: 150, seed: 7011 }, 3).map((part) => ({
+      kind: "messy",
+      texts: resourceJson(),
+      ...part,
+    })),
+    ...propertyParts({ numRuns: 150, seed: 7011 }, 1).map((part) => ({
+      kind: "hostile",
+      texts: hostileInput({ format: "json" }),
+      ...part,
+    })),
+  ])(
+    "agrees with readRawJson, read in full or by parseResource, on $kind text, $cases",
+    ({ texts, ...part }) => {
       fc.assert(
         fc.property(texts, (text) => {
           const lazily = outcome(() => plain(readRawJsonLazily(text)));
@@ -140,7 +149,7 @@ describe("readRawJsonLazily", () => {
             );
           }
         }),
-        propertyRun({ numRuns: 150, seed: 7011 }),
+        propertyRun(part),
       );
     },
   );

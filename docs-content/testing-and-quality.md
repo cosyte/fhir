@@ -114,7 +114,8 @@ How the floors and the runs are kept, for a change to the repository:
   `test/mutation-suite.test.ts` fails on one that does not.
 - Every property takes its count and seed from `propertyRun` in `test/_property-run.ts`, or from
   `assertProperty` in `@cosyte/test-utils`, and `test/property-depth.test.ts` fails on one that does
-  not, and on a `v8 ignore` comment with no reason.
+  not, and on a `v8 ignore` comment with no reason. A property whose documents take long to draw is
+  several tests that share its count (`propertyParts`), and one test again in the nightly run.
 
 The differential needs Java and the reference validator's jar, which it finds through an environment
 variable; `pnpm corpus:fetch` fetches the third-party corpora, and the `differential` job in the
